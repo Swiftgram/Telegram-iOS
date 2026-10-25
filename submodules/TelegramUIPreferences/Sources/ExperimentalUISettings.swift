@@ -101,6 +101,7 @@ public struct ExperimentalUISettings: Codable, Equatable {
     /// Debug Settings ▸ "Widget engine": 0 the server's key (`ios_widgets_engine`), 1 QuickJS, 2 JavaScriptCore where it
     /// is available (MessageWidgetEngine.Override's raw values).
     public var widgetEngine: Int32
+    public var useNativeTextInput: Bool // MARK: Swiftgram
     public var coreListChatBackend: Bool
     public var coreListScrollTrace: Bool
     public var chatMediaEditorLegacy: Bool
@@ -199,6 +200,7 @@ public struct ExperimentalUISettings: Codable, Equatable {
             useInputDecEngine: false,
             widgetsInExtension: false,
             widgetEngine: 0,
+            useNativeTextInput: false, // MARK: Swiftgram
             coreListChatBackend: false,
             coreListScrollTrace: false,
             chatMediaEditorLegacy: false,
@@ -275,6 +277,7 @@ public struct ExperimentalUISettings: Codable, Equatable {
         useInputDecEngine: Bool,
         widgetsInExtension: Bool,
         widgetEngine: Int32,
+        useNativeTextInput: Bool, // MARK: Swiftgram
         coreListChatBackend: Bool,
         coreListScrollTrace: Bool,
         chatMediaEditorLegacy: Bool,
@@ -351,6 +354,7 @@ public struct ExperimentalUISettings: Codable, Equatable {
         self.useInputDecEngine = useInputDecEngine
         self.widgetsInExtension = widgetsInExtension
         self.widgetEngine = widgetEngine
+        self.useNativeTextInput = useNativeTextInput // MARK: Swiftgram
         self.coreListChatBackend = coreListChatBackend
         self.coreListScrollTrace = coreListScrollTrace
         self.chatMediaEditorLegacy = chatMediaEditorLegacy
@@ -434,6 +438,7 @@ public struct ExperimentalUISettings: Codable, Equatable {
         self.useInputDecEngine = try container.decodeIfPresent(Bool.self, forKey: "useInputDecEngine") ?? false
         self.widgetsInExtension = try container.decodeIfPresent(Bool.self, forKey: "widgetsInExtension") ?? false
         self.widgetEngine = try container.decodeIfPresent(Int32.self, forKey: "widgetEngine") ?? 0
+        self.useNativeTextInput = try container.decodeIfPresent(Bool.self, forKey: "useNativeTextInput") ?? false // MARK: Swiftgram
         self.coreListChatBackend = try container.decodeIfPresent(Bool.self, forKey: "coreListChatBackend") ?? false
         self.coreListScrollTrace = try container.decodeIfPresent(Bool.self, forKey: "coreListScrollTrace") ?? false
         self.chatMediaEditorLegacy = try container.decodeIfPresent(Bool.self, forKey: "chatMediaEditorLegacy") ?? false
@@ -514,6 +519,7 @@ public struct ExperimentalUISettings: Codable, Equatable {
         try container.encodeIfPresent(self.useInputDecEngine, forKey: "useInputDecEngine")
         try container.encodeIfPresent(self.widgetsInExtension, forKey: "widgetsInExtension")
         try container.encodeIfPresent(self.widgetEngine, forKey: "widgetEngine")
+        try container.encodeIfPresent(self.useNativeTextInput, forKey: "useNativeTextInput") // MARK: Swiftgram
         try container.encodeIfPresent(self.coreListChatBackend, forKey: "coreListChatBackend")
         try container.encodeIfPresent(self.coreListScrollTrace, forKey: "coreListScrollTrace")
         try container.encodeIfPresent(self.chatMediaEditorLegacy, forKey: "chatMediaEditorLegacy")
