@@ -310,6 +310,9 @@ public final class HorizontalTabsComponent: Component {
     /// cross-fade: for a theme update that must not cross-fade (Profile v2's look switch).
     public let tintsTitles: Bool
 
+    // Taken when the component is built, so a change of the setting makes it differ from the previous one.
+    fileprivate let sgCompactFolderNames = SGSimpleSettings.shared.compactFolderNames // MARK: Swiftgram
+
     public init(
         context: AccountContext?,
         theme: PresentationTheme,
@@ -352,6 +355,11 @@ public final class HorizontalTabsComponent: Component {
         if lhs.tintsTitles != rhs.tintsTitles {
             return false
         }
+        // MARK: Swiftgram
+        if lhs.sgCompactFolderNames != rhs.sgCompactFolderNames {
+            return false
+        }
+        //
         return true
     }
     
@@ -1166,6 +1174,7 @@ private final class ItemComponent: Component {
     let isSelected: Bool
     let editing: Editing?
     let tintsTitles: Bool
+    let sgCompactFolderNames = SGSimpleSettings.shared.compactFolderNames // MARK: Swiftgram
 
     init(context: AccountContext?, theme: PresentationTheme, tab: HorizontalTabsComponent.Tab, isSelected: Bool, editing: Editing?, tintsTitles: Bool) {
         self.context = context
@@ -1192,9 +1201,14 @@ private final class ItemComponent: Component {
         if lhs.editing != rhs.editing {
             return false
         }
+        // MARK: Swiftgram
+        if lhs.sgCompactFolderNames != rhs.sgCompactFolderNames {
+            return false
+        }
+        //
         return true
     }
-    
+
     final class View: UIView {
         let extractedContainerView: ContextExtractedContentContainingView
         let containerView: ContextControllerSourceView
