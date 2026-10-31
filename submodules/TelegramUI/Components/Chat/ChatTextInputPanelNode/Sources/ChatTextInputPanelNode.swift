@@ -4270,7 +4270,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         var isAIButtonVisible = false
         var attachmentPillHeight: CGFloat = 40.0
         let inputHasNonWhitespaceText = !(self.richTextInputNode?.inputContentIsEmptyWhitespaceTrimmed ?? true)
-        if self.isAIEnabled, inputHasNonWhitespaceText, !isDictating, !(self.dictationStorage?.hidesAttachmentAIButton ?? false), let node = self.richTextInputNode {
+        if self.isAIEnabled, !SGSimpleSettings.shared.hideAIButton /* MARK: Swiftgram */, inputHasNonWhitespaceText, !isDictating, !(self.dictationStorage?.hidesAttachmentAIButton ?? false), let node = self.richTextInputNode {
             let threeLineHeight = self.threeLineFieldHeight(forWidth: baseWidth, node: node, metrics: metrics, bottomInset: bottomInset, textFieldInsets: textFieldInsets)
             if textInputHeight >= threeLineHeight - 0.5 {
                 isAIButtonVisible = true
@@ -4293,7 +4293,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         }
 
         // AI button in the TOP 40x40 slot of the capsule (fades in with the 3-line rule).
-        if self.isAIEnabled {
+        if self.isAIEnabled, !SGSimpleSettings.shared.hideAIButton { // MARK: Swiftgram
             let aiButton: (button: HighlightTrackingButton, icon: UIImageView)
             if let current = self.attachmentAIButton {
                 aiButton = current
@@ -6773,7 +6773,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
     /// is text + entities only, and, as in Telegram Android, the editor of rich blocks is not offered for it
     /// (issue #236; the edit itself never saves a caption as a rich message, `chatComposerEditRoute`).
     private func isExpandInputAvailable(_ interfaceState: ChatPresentationInterfaceState?) -> Bool {
-        guard self.enableRichTextInput && self.isAIEnabled else {
+        guard self.enableRichTextInput && self.isAIEnabled && !SGSimpleSettings.shared.hideRichTextEditor else { // MARK: Swiftgram
             return false
         }
         if case .media = interfaceState?.editMessageState?.content {
