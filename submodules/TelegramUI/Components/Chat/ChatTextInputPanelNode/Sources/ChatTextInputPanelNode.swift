@@ -3747,7 +3747,11 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         // Undo is giving the voice draft back: the field's emptied text area (its placeholder) is gone at once.
         var isVoiceDraftReturning = false
         if let _ = interfaceState.interfaceState.mediaDraftState {
-            let mediaPreviewPanelFrame = CGRect(origin: CGPoint(x: 0.0, y: contentHeight), size: CGSize(width: chatTextInputMediaPreviewWidth(fieldWidth: textInputWidth, sendButtonWidth: sendActionButtonsSize.width), height: 40.0))
+            // MARK: Swiftgram
+            // A merged left slot puts the delete button inside the field, where the preview must not cover it.
+            let sgMediaPreviewPanelLeftOffset: CGFloat = mergeLeftSlot ? 40.0 : 0.0
+            //
+            let mediaPreviewPanelFrame = CGRect(origin: CGPoint(x: sgMediaPreviewPanelLeftOffset, y: contentHeight), size: CGSize(width: chatTextInputMediaPreviewWidth(fieldWidth: textInputWidth, sendButtonWidth: sendActionButtonsSize.width) - sgMediaPreviewPanelLeftOffset, height: 40.0)) // MARK: Swiftgram
             var mediaPreviewPanelTransition = transition
 
             let mediaPreviewPanelNode: ChatRecordingPreviewInputPanelNodeImpl
