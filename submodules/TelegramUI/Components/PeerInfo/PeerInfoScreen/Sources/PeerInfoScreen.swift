@@ -7900,12 +7900,16 @@ extension PeerInfoScreenNode {
         
         for controller in navigationController.viewControllers.reversed() {
             if let chatController = controller as? ChatController, let chatPeerId = chatController.chatLocation.peerId, [Namespaces.Peer.CloudGroup, Namespaces.Peer.CloudChannel].contains(chatPeerId.namespace) {
-                return self.context.engine.peers.fetchChannelParticipant(peerId: chatPeerId, participantId: self.peerId)
-                |> mapToSignal { participant -> Signal<(String?, Int32?), NoError> in
+                let sgPresentationData = self.presentationData
+                return combineLatest(
+                    self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: chatPeerId)),
+                    self.context.engine.peers.fetchChannelParticipant(peerId: chatPeerId, participantId: self.peerId)
+                )
+                |> map { sgChatPeer, participant -> (String?, Int32?) in
                     if let participant = participant, case let .member(_, invitedAt, _, _, _, _) = participant {
-                        return .single((chatController.overlayTitle, invitedAt))
+                        return (sgChatPeer?.displayTitle(strings: sgPresentationData.strings, displayOrder: sgPresentationData.nameDisplayOrder), invitedAt)
                     } else {
-                        return .single((nil, nil))
+                        return (nil, nil)
                     }
                 }
 
