@@ -1,0 +1,211 @@
+name: Build Clean Swiftgram Fork
+
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: 'Режим сборки (начни с debug_sim_arm64, затем debug_arm64 / release_arm64)'
+        required: true
+        default: 'debug_arm64'
+        type: choice
+        options:
+          - debug_sim_arm64
+          - debug_arm64
+          - release_arm64
+      use_disk_cache:
+        description: 'Использовать actions/cache + --cacheDir (осторожно: занимает место на 14 GB диске)'
+        required: true
+        default: false
+        type: boolean
+      build_number:
+        description: 'Build number'
+        required: false
+        default: '1'
+        type: string
+
+jobs:
+  build:
+    name: Build Swiftgram (${{ inputs.configuration }})
+    runs-on: macos-26
+    timeout-minutes: 360
+
+    steps:
+      - name: Free up disk space on macOS runner
+        run: |
+          echo "=== Disk BEFORE cleanup ==="
+          df -h
+          # Удаляем Android SDK/NDK, Homebrew кэши и все симуляторы (для arm64-сборки они не нужны;
+          # при debug_sim_arm64 SDK iphonesimulator внутри Xcode_26.2.app остаётся на месте).
+          sudo rm -rf /Users/runner/Library/Android 2>/dev/null || true
+          sudo rm -rf /Users/runner/hostedtoolcache/Android* 2>/dev/null || true
+          xcrun simctl delete all 2>/dev/null || true
+          sudo rm -rf /Library/Developer/CoreSimulator/Volumes/* 2>/dev/null || true
+          # Оставляем только Xcode 26.2 (при наличии места можно не трогать, но лишние Xcode весят десятки ГБ)
+          for app in /Applications/Xcode_*.app; do
+            if [ "$app" != "/Applications/Xcode_26.2.app" ] && [ -e "$app" ]; then
+              echo "Removing unused $app"
+              sudo rm -rf "$app" || true
+            fi
+          done
+          brew cleanup --prune=all 2>/dev/null || true
+          echo "=== Disk AFTER cleanup ==="
+          df -h
+
+      - name: Select Xcode 26.2
+        run: |
+          ls -d /Applications/Xcode*.app
+          if [ -d "/Applications/Xcode_26.2.app" ]; then
+            sudo xcode-select -s /Applications/Xcode_26.2.app/Contents/Developer
+          else
+            echo "::warning::Xcode_26.2.app not found, using default Xcode"
+          fi
+          xcode-select -p
+          xcodebuild -version
+
+      - name: Checkout repository with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Restore Bazel disk cache (optional)
+        if: ${{ inputs.use_disk_cache }}
+        uses: actions/cache@v4
+        with:
+          path: ~/telegram-bazel-cache
+          key: bazel-${{ runner.os }}-${{ inputs.configuration }}-${{ hashFiles('versions.json', 'MODULE.bazel', 'MODULE.bazel.lock') }}
+          restore-keys: |
+            bazel-${{ runner.os }}-${{ inputs.configuration }}-
+
+      - name: Prepare build configuration JSON
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+        run: |
+          python3 - <<'EOF'
+          import glob, json, os, plistlib, re
+
+          api_id = os.environ.get("TG_API_ID", "").strip()
+          api_hash = os.environ.get("TG_API_HASH", "").strip()
+          if not api_id or not api_hash:
+              raise SystemExit("ERROR: Добавь TG_API_ID и TG_API_HASH в Settings -> Secrets and variables -> Actions.")
+
+          profiles = sorted(glob.glob("build-system/fake-codesigning/profiles/*.mobileprovision"))
+          if not profiles:
+              raise SystemExit("ERROR: Не найдены .mobileprovision в build-system/fake-codesigning/profiles")
+
+          main_profile = next(
+              (p for p in profiles if os.path.basename(p) in ("Telegram.mobileprovision", "Swiftgram.mobileprovision")),
+              profiles[0]
+          )
+          raw = open(main_profile, "rb").read()
+          start = raw.find(b"<plist")
+          end = raw.find(b"</plist>") + len(b"</plist>")
+          plist = plistlib.loads(raw[start:end])
+
+          team_id = plist["TeamIdentifier"][0]
+          app_id = plist["Entitlements"]["application-identifier"]
+          bundle_id = re.sub(rf"^{re.escape(team_id)}\.", "", app_id)
+
+          config = {
+              "bundle_id": bundle_id,
+              "api_id": api_id,
+              "api_hash": api_hash,
+              "team_id": team_id,
+              "is_internal_build": "true",
+              "is_appstore_build": "false",
+              "appstore_id": "0",
+              "app_specific_url_scheme": "tg",
+              "premium_iap_product_id": "",
+              "enable_siri": False,
+              "enable_icloud": False,
+              "sg_config": ""
+          }
+
+          os.makedirs("build-input", exist_ok=True)
+          with open("build-input/ci-configuration.json", "w") as f:
+              json.dump(config, f, indent=2)
+
+          print(f"Using profile={main_profile} -> bundle_id={bundle_id}, team_id={team_id}")
+          EOF
+
+      - name: Setup temporary keychain & verification profiles (for device builds)
+        if: ${{ inputs.configuration != 'debug_sim_arm64' }}
+        run: |
+          mkdir -p build-input/ci-codesigning/certs
+          mkdir -p build-input/ci-codesigning/profiles
+          cp -R build-system/fake-codesigning/certs/* build-input/ci-codesigning/certs/
+
+          KEYCHAIN_PATH="$RUNNER_TEMP/build.keychain-db"
+          KEYCHAIN_PASS="ci-temp-pass"
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          # Добавляем временный keychain в список поиска рядом с login.keychain
+          security list-keychains -d user -s "$KEYCHAIN_PATH" $(security list-keychains -d user | tr -d '"')
+
+          for p12 in build-input/ci-codesigning/certs/*.p12; do
+            echo "Importing $p12..."
+            security import "$p12" -k "$KEYCHAIN_PATH" -P "" -T /usr/bin/codesign -T /usr/bin/security || \
+            security import "$p12" -k "$KEYCHAIN_PATH" -P "123456" -T /usr/bin/codesign -T /usr/bin/security
+          done
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security find-identity -v -p codesigning "$KEYCHAIN_PATH"
+
+          # Переподписываем fake-профили под SelfSigned.p12 встроенной командой Make.py
+          python3 build-system/Make/Make.py \
+            --overrideXcodeVersion \
+            generate-verification-profiles \
+            --configurationPath=build-input/ci-configuration.json \
+            --codesigningInformationPath=build-system/fake-codesigning \
+            --destination=build-input/ci-codesigning/profiles
+
+      - name: Build Swiftgram
+        run: |
+          set -o pipefail
+          mkdir -p build-artifacts
+          CACHE_FLAG=""
+          if [ "${{ inputs.use_disk_cache }}" = "true" ]; then
+            mkdir -p "$HOME/telegram-bazel-cache"
+            CACHE_FLAG="--cacheDir=$HOME/telegram-bazel-cache"
+          fi
+
+          if [ "${{ inputs.configuration }}" = "debug_sim_arm64" ]; then
+            python3 build-system/Make/Make.py \
+              --overrideXcodeVersion \
+              $CACHE_FLAG \
+              build \
+              --configurationPath=build-input/ci-configuration.json \
+              --codesigningInformationPath=build-system/fake-codesigning \
+              --disableProvisioningProfiles \
+              --buildNumber="${{ inputs.build_number }}" \
+              --configuration=debug_sim_arm64 \
+              --outputBuildArtifactsPath=build-artifacts
+          else
+            python3 build-system/Make/Make.py \
+              --overrideXcodeVersion \
+              $CACHE_FLAG \
+              build \
+              --configurationPath=build-input/ci-configuration.json \
+              --codesigningInformationPath=build-input/ci-codesigning \
+              --buildNumber="${{ inputs.build_number }}" \
+              --configuration="${{ inputs.configuration }}" \
+              --outputBuildArtifactsPath=build-artifacts
+          fi
+
+      - name: Check disk & artifacts after build
+        if: always()
+        run: |
+          df -h
+          ls -lh build-artifacts || true
+          ls -lh bazel-bin/Telegram || true
+
+      - name: Upload build artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Swiftgram-${{ inputs.configuration }}-${{ inputs.build_number }}
+          path: |
+            build-artifacts/Swiftgram.ipa
+            build-artifacts/Swiftgram.DSYMs.zip
+          if-no-files-found: warn
