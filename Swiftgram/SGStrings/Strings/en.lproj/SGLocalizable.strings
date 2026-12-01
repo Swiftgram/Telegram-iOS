@@ -53,6 +53,8 @@
 "Settings.Translation.Backend.system" = "System";
 "Settings.Translation.Backend.Notice" = "Swiftgram will fallback to %@ if selected translation service is not available.";
 
+"Settings.Transcription.Unavailable" = "On-device transcription and language downloads aren't available right now.";
+
 "Stories.Warning.Author" = "Author";
 "Stories.Warning.ViewStory" = "View Story?";
 /* Author will be able to see that you viewed their Story */

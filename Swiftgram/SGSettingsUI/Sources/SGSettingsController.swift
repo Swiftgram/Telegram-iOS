@@ -21,6 +21,8 @@ import AccountContext
 import AppBundle
 import WebKit
 import PeerNameColorScreen
+import SpeechToTextSettingsScreen
+import ChatInputDictation
 import UndoUI
 
 
@@ -128,6 +130,7 @@ private enum SGSliderSetting: String {
 private enum SGDisclosureLink: String {
     case contentSettings
     case languageSettings
+    case transcriptionSettings
 }
 
 private struct PeerNameColorScreenState: Equatable {
@@ -230,6 +233,7 @@ private func SGControllerEntries(presentationData: PresentationData, callListSet
     entries.append(.notice(id: id.count, section: .translation, text: i18n("Common.NoTelegramPremiumNeeded", lang, strings.Settings_Premium)))
 
     entries.append(.header(id: id.count, section: .voiceMessages, text: strings.Privacy_VoiceMessages.uppercased(), badge: nil))
+    entries.append(.disclosure(id: id.count, section: .voiceMessages, link: .transcriptionSettings, text: strings.SpeechToText_Title))
     entries.append(.toggle(id: id.count, section: .voiceMessages, settingName: .forceBuiltInMic, value: SGSimpleSettings.shared.forceBuiltInMic, text: i18n("Settings.forceBuiltInMic", lang), enabled: true))
     entries.append(.notice(id: id.count, section: .voiceMessages, text: i18n("Settings.forceBuiltInMic.Notice", lang)))
 
@@ -664,6 +668,20 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
         switch (link) {
             case .languageSettings:
                 pushControllerImpl?(context.sharedContext.makeLocalizationListController(context: context))
+            case .transcriptionSettings:
+                if ChatInputDictationModels.isOfferedOnDevice(context: context) {
+                    pushControllerImpl?(SpeechToTextSettingsScreen(context: context))
+                } else {
+                    context.engine.messages.requestTranscriptionModelsRefresh()
+                    let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+                    let message = i18n("Settings.Transcription.Unavailable", presentationData.strings.baseLanguageCode)
+                    presentControllerImpl?(UndoOverlayController(
+                        presentationData: presentationData,
+                        content: .info(title: nil, text: message, timeout: nil, customUndoText: nil),
+                        elevatedLayout: false,
+                        action: { _ in return false }
+                    ), nil)
+                }
             case .contentSettings:
                 let _ = (getSGSettingsURL(context: context) |> deliverOnMainQueue).start(next: { [weak context] url in
                     guard let strongContext = context else {

@@ -34,6 +34,8 @@ swift_library(
         "//submodules/AccountContext:AccountContext",
         "//submodules/AppBundle:AppBundle",
         "//submodules/TelegramUI/Components/Settings/PeerNameColorScreen",
+        "//submodules/TelegramUI/Components/Settings/SpeechToTextSettingsScreen",
+        "//submodules/TelegramUI/Components/Chat/ChatInputDictation",
         "//submodules/UndoUI:UndoUI",
     ],
     visibility = [
