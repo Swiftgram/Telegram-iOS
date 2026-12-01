@@ -107,9 +107,11 @@ final class ChatListV2FoldersTests: XCTestCase {
 
     // MARK: - Where the list is a tab and the tab bar takes swipes
 
-    private func tabListDirections(folderCount: Int = 3, storyPosting: Bool = true, isRoot: Bool = true, offset: ChatListV2ScrollOffset = .known(54.0), storiesInset: CGFloat = 0.0, moving: Bool = false, firstSelected: Bool = false, lastSelected: Bool = false, editing: Bool = false) -> ChatListV2PagerDirections {
-        return chatListV2PagerDirections(folderCount: folderCount, storyPostingAvailable: storyPosting, hasActiveCall: false, isRoot: isRoot, offset: offset, storiesInset: storiesInset, isListMoving: moving, firstFolderSelected: firstSelected, isEditing: editing, lastFolderSelected: lastSelected, leavesOutwardSwipesToTabs: true)
+    // MARK: Swiftgram
+    private func tabListDirections(folderCount: Int = 3, storyPosting: Bool = true, isRoot: Bool = true, offset: ChatListV2ScrollOffset = .known(54.0), storiesInset: CGFloat = 0.0, moving: Bool = false, firstSelected: Bool = false, lastSelected: Bool = false, editing: Bool = false, sgStartsAtLeftEdge: Bool = false, sgHasActiveCall: Bool = false) -> ChatListV2PagerDirections {
+        return chatListV2PagerDirections(folderCount: folderCount, storyPostingAvailable: storyPosting, hasActiveCall: sgHasActiveCall, isRoot: isRoot, offset: offset, storiesInset: storiesInset, isListMoving: moving, firstFolderSelected: firstSelected, isEditing: editing, lastFolderSelected: lastSelected, leavesOutwardSwipesToTabs: true, sgStartsAtLeftEdge: sgStartsAtLeftEdge)
     }
+    //
 
     /// A tab's first and last folder leave the swipe away from the other folders to the tab bar, the middle ones keep
     /// both, moving or not.
@@ -121,20 +123,27 @@ final class ChatListV2FoldersTests: XCTestCase {
         XCTAssertEqual(self.tabListDirections(moving: true), .both)
     }
 
-    /// With one folder every swipe is the tab bar's: the story camera's swipe from the left edge gives way.
-    func testATabWithOneFolderLeavesEverySwipeToTheTabs() {
+    /// With one folder, center swipes belong to the tab bar. // MARK: Swiftgram
+    func testATabWithOneFolderLeavesCenterSwipesToTheTabs() { // MARK: Swiftgram
         XCTAssertEqual(self.tabListDirections(folderCount: 1, firstSelected: true, lastSelected: true), .none)
         XCTAssertEqual(self.directions(folderCount: 1, storyPosting: true), .rightFromLeftEdge, "a list that is no tab keeps the camera")
     }
 
-    /// At a tab's first folder the pager has no rightward direction, so its drag cannot open the story camera.
-    func testATabsFirstFolderDoesNotOpenTheStoryCamera() {
-        let directions = self.tabListDirections(firstSelected: true)
-        XCTAssertNotEqual(directions, .both)
-        XCTAssertNotEqual(directions, .towardsPrevious)
-        XCTAssertNotEqual(directions, .rightFromLeftEdge)
-        XCTAssertFalse(chatListV2PagerOpensStoryCamera(isCompact: true, firstFolderSelected: true, allowsRightward: false, storyPostingAvailable: true, hasActiveCall: false))
+    // MARK: Swiftgram
+    func testSGStoryCameraKeepsTheLeftEdgeWhenTabsSwipe() {
+        XCTAssertEqual(self.tabListDirections(firstSelected: true, sgStartsAtLeftEdge: true), .rightFromLeftEdge)
+        XCTAssertEqual(self.tabListDirections(folderCount: 1, firstSelected: true, lastSelected: true, sgStartsAtLeftEdge: true), .rightFromLeftEdge)
+        XCTAssertEqual(self.tabListDirections(firstSelected: true), .towardsNext, "a center swipe still belongs to the tab bar")
     }
+
+    func testSGStoryCameraEdgeRespectsPostingAndGestureGates() {
+        XCTAssertEqual(self.tabListDirections(storyPosting: false, firstSelected: true, sgStartsAtLeftEdge: true), .towardsNext)
+        XCTAssertEqual(self.tabListDirections(firstSelected: true, sgStartsAtLeftEdge: true, sgHasActiveCall: true), .towardsNext)
+        XCTAssertEqual(self.tabListDirections(moving: true, firstSelected: true, sgStartsAtLeftEdge: true), .towardsNext)
+        XCTAssertEqual(self.tabListDirections(firstSelected: true, editing: true, sgStartsAtLeftEdge: true), .none)
+        XCTAssertEqual(self.tabListDirections(sgStartsAtLeftEdge: true), .both, "not the first folder")
+    }
+    //
 
     func testATabListKeepsThePagersOwnRefusals() {
         XCTAssertEqual(self.tabListDirections(isRoot: false), .none)

@@ -76,16 +76,25 @@ public enum ChatListV2PagerDirections: Equatable {
 ///
 /// Where the list is a tab and the tab bar takes swipes (`leavesOutwardSwipesToTabs`), the swipe away from the other
 /// folders at the first and the last folder (`lastFolderSelected`) is the tab bar's swipe between tabs
-/// (`chatListV2TabSwipeDirections`), and so is every swipe with one folder: the story camera's swipe gives way to it
-/// (`chatListV2PagerOpensStoryCamera` needs a rightward direction, which the first folder no longer has). On the last
-/// folder a free account may switch to, with locked ones after it, the swipe on stays the pager's: it shows the folders
-/// limit (that folder is not the order's last).
-public func chatListV2PagerDirections(folderCount: Int, storyPostingAvailable: Bool, hasActiveCall: Bool, isRoot: Bool, offset: ChatListV2ScrollOffset, storiesInset: CGFloat, isListMoving: Bool, firstFolderSelected: Bool, isEditing: Bool, lastFolderSelected: Bool = false, leavesOutwardSwipesToTabs: Bool = false) -> ChatListV2PagerDirections {
+/// (`chatListV2TabSwipeDirections`). On the last folder a free account may switch to, with locked ones after it, the
+/// swipe on stays the pager's: it shows the folders limit (that folder is not the order's last).
+// MARK: Swiftgram
+/// The first folder can reserve the left edge for the story camera. With one folder, center swipes stay with the tab bar.
+//
+public func chatListV2PagerDirections(folderCount: Int, storyPostingAvailable: Bool, hasActiveCall: Bool, isRoot: Bool, offset: ChatListV2ScrollOffset, storiesInset: CGFloat, isListMoving: Bool, firstFolderSelected: Bool, isEditing: Bool, lastFolderSelected: Bool = false, leavesOutwardSwipesToTabs: Bool = false, sgStartsAtLeftEdge: Bool = false /* MARK: Swiftgram */) -> ChatListV2PagerDirections {
+    // MARK: Swiftgram — Check common gates before reserving the left edge for Stories. Tab swipes start in the center.
+    if isEditing || !isRoot {
+        return .none
+    }
+    if case let .known(value) = offset, value < -storiesInset {
+        return .none
+    }
+    if sgStartsAtLeftEdge && firstFolderSelected && storyPostingAvailable && !hasActiveCall && !isListMoving {
+        return .rightFromLeftEdge
+    }
+    //
     if leavesOutwardSwipesToTabs {
-        if isEditing || !isRoot || folderCount <= 1 {
-            return .none
-        }
-        if case let .known(value) = offset, value < -storiesInset {
+        if folderCount <= 1 {
             return .none
         }
         if firstFolderSelected {
@@ -95,13 +104,7 @@ public func chatListV2PagerDirections(folderCount: Int, storyPostingAvailable: B
         }
         return .both
     }
-    if isEditing || !isRoot {
-        return .none
-    }
     if !(folderCount > 1 || (storyPostingAvailable && !hasActiveCall)) {
-        return .none
-    }
-    if case let .known(value) = offset, value < -storiesInset {
         return .none
     }
     if isListMoving {

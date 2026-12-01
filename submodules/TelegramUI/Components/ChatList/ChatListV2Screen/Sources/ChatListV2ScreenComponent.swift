@@ -252,9 +252,11 @@ final class ChatListV2ScreenComponent: Component {
             }
             #endif
 
-            let pagerRecognizer = InteractiveTransitionGestureRecognizer(target: self, action: #selector(self.pagerGesture(_:)), allowedDirections: { [weak self] _ in
-                return self?.pagerDirections() ?? []
-            }, edgeWidth: SGSimpleSettings.shared.disableChatSwipeOptions ? .widthMultiplier(factor: 1.0 / 6.0, min: 0.0, max: 0.0) : .widthMultiplier(factor: 1.0 / 6.0, min: 22.0, max: 80.0)) // MARK: Swiftgram
+            // MARK: Swiftgram
+            let pagerRecognizer = InteractiveTransitionGestureRecognizer(target: self, action: #selector(self.pagerGesture(_:)), allowedDirections: { [weak self] point in
+                return self?.pagerDirections(at: point) ?? []
+            }, edgeWidth: SGSimpleSettings.shared.disableChatSwipeOptions ? .constant(0.0) : .widthMultiplier(factor: Self.sgPagerEdgeFraction, min: Self.sgPagerEdgeMin, max: Self.sgPagerEdgeMax))
+            //
             pagerRecognizer.delegate = self
             pagerRecognizer.delaysTouchesBegan = false
             pagerRecognizer.cancelsTouchesInView = true
@@ -994,7 +996,13 @@ final class ChatListV2ScreenComponent: Component {
 
         // MARK: The pager (CLCN:559-823)
 
-        private func pagerDirections() -> InteractiveTransitionGestureRecognizerDirections {
+        // MARK: Swiftgram
+        private static let sgPagerEdgeFraction: CGFloat = 1.0 / 6.0
+        private static let sgPagerEdgeMin: CGFloat = 22.0
+        private static let sgPagerEdgeMax: CGFloat = 80.0
+        //
+
+        private func pagerDirections(at point: CGPoint) -> InteractiveTransitionGestureRecognizerDirections { // MARK: Swiftgram
             guard let component = self.component, let page = self.page, self.inlinePage == nil, self.activeSearch == nil else { // MARK: Swiftgram
                 return []
             }
@@ -1008,6 +1016,9 @@ final class ChatListV2ScreenComponent: Component {
             } else {
                 isRoot = false
             }
+            // MARK: Swiftgram
+            let width = self.pagesContainer.bounds.width
+            let startsAtLeftEdge = point.x < max(Self.sgPagerEdgeMin, min(width * Self.sgPagerEdgeFraction, Self.sgPagerEdgeMax))
             let directions = chatListV2PagerDirections(
                 folderCount: order.count,
                 storyPostingAvailable: (self.environment?.controller() as? ChatListV2Screen)?.sgCanSwipeToStoryCamera ?? false, // MARK: Swiftgram
@@ -1019,10 +1030,15 @@ final class ChatListV2ScreenComponent: Component {
                 firstFolderSelected: order.first == component.shared.selectedFolder,
                 isEditing: page.data.interactionHost.currentState.editing,
                 lastFolderSelected: order.last == component.shared.selectedFolder,
-                // Where this list is a tab and the tab bar takes swipes in this layout (compact, the horizontal bar), the
-                // outward swipes are the tab bar's; anywhere else as before, the story camera included.
-                leavesOutwardSwipesToTabs: (self.environment?.controller()?.parent as? TabBarController)?.takesSwipesBetweenTabs ?? false
+                // On the horizontal tab bar, outward center swipes switch tabs; the left edge can open the story camera.
+                leavesOutwardSwipesToTabs: (self.environment?.controller()?.parent as? TabBarController)?.takesSwipesBetweenTabs ?? false,
+                sgStartsAtLeftEdge: self.environment?.metrics.widthClass == .compact && startsAtLeftEdge
             )
+            if directions == .rightFromLeftEdge && SGSimpleSettings.shared.disableChatSwipeOptions {
+                // The recognizer has no edge region with row swipes disabled; only this touch gets a rightward direction.
+                return startsAtLeftEdge ? [.rightCenter] : []
+            }
+            //
             return ChatListV2ScreenComponent.View.recognizerDirections(directions)
         }
 
@@ -1107,6 +1123,7 @@ final class ChatListV2ScreenComponent: Component {
                 hasActiveCall: component.context.sharedContext.callManager?.hasActiveCall ?? false
             )
             let hasLiveStream = canOpenStoryCamera && screen.chatListHeaderView()?.storyPeerListView()?.isLiveStreaming == true
+            let sgCameraOnly = canOpenStoryCamera && recognizer.currentAllowedDirections.subtracting(.right).isEmpty // MARK: Swiftgram
             switch recognizer.state {
             case .began:
                 screen.dismissAllUndoControllers()
@@ -1121,6 +1138,11 @@ final class ChatListV2ScreenComponent: Component {
                         }
                     }
                 }
+                // MARK: Swiftgram
+                if sgCameraOnly {
+                    return
+                }
+                //
                 if abs(presentedFraction) > 0.001 {
                     // A swipe caught a settling switch: it goes on from where the pages are.
                     self.pagerFractionOffset = presentedFraction
@@ -1158,7 +1180,7 @@ final class ChatListV2ScreenComponent: Component {
                     } else if translation <= 0.0 && cameraIsAlreadyOpened {
                         screen.storyCameraPanGestureChanged(transitionFraction: 0.0)
                     }
-                    if cameraIsAlreadyOpened || (screen.hasStoryCameraTransition && self.pagerFraction.isZero && self.pagerFractionOffset.isZero && !self.isPagerDragging) {
+                    if sgCameraOnly || cameraIsAlreadyOpened || (screen.hasStoryCameraTransition && self.pagerFraction.isZero && self.pagerFractionOffset.isZero && !self.isPagerDragging) { // MARK: Swiftgram
                         return
                     }
                 }
@@ -1199,6 +1221,7 @@ final class ChatListV2ScreenComponent: Component {
                     }
                     return
                 }
+                guard !sgCameraOnly else { return } // MARK: Swiftgram
                 let index = chatListV2PagerReleaseIndex(translation: translation, velocity: velocity, width: size.width, selectedIndex: selectedIndex, maxIndex: maxIndex)
                 self.isPagerDragging = false
                 if index != selectedIndex, index < order.count {
