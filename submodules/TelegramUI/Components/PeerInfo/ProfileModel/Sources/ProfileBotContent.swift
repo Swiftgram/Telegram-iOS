@@ -196,6 +196,10 @@ public func profileSectionRowInteraction(_ row: ProfileSectionRow) -> ProfileRow
     case .groupSettings:
         // Today's Group Settings enters edit mode (`PeerInfoProfileItems.swift:864`, slice 5c).
         return ProfileRowInteraction(tap: .perform(.editProfile), menu: [])
+    // MARK: Swiftgram
+    case .sgRecentActions:
+        return ProfileRowInteraction(tap: .perform(.openGroupRecentActions), menu: [])
+    //
     case .member:
         // A member's row is `profileMemberRowInteraction`, which reads the member.
         return ProfileRowInteraction(tap: .none, menu: [])

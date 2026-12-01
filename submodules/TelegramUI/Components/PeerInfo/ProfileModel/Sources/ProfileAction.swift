@@ -105,6 +105,12 @@ public enum ProfileAction: Equatable {
     case copyNote
     /// A group's or channel's `https://t.me/<name>` copied ("Link copied", slice 5a).
     case copyGroupLink
+    // MARK: Swiftgram
+    case sgCopyProfileValue(text: String, copiedTitle: String)
+    case sgCopyProfileLink(String)
+    case sgOpenDatacenterInfo
+    case sgShowHiddenPinnedMessages
+    //
 
     // A group (slice 5b)
     case leaveGroup

@@ -25,13 +25,18 @@ final class ProfileChannelEditTests: XCTestCase {
         XCTAssertEqual(Array(profileChannelEditSections(f)[0].prefix(2)), [.channelType(isPublic: false), .groupInviteLinks(count: 3)])
     }
 
-    /// An admin who may change the info: the settings rows, no members' rows, no Delete, no community.
+    // MARK: Swiftgram
+    private let memberRowsWithoutCounts: [ProfileEditRow] = [.groupAdmins(count: nil), .channelSubscribers(count: nil), .groupRemovedUsers(count: nil), .groupRecentActions]
+
+    /// An admin without ban rights still sees the members' rows; editing the info does not grant owner-only rows.
     func test_channelEdit_adminChangeInfo() {
         let f = ProfileChannelEditFacts(isAdmin: true, canChangeInfo: true, discussion: .title("Chat"), reactions: .limited(3), directMessages: .free)
         XCTAssertEqual(profileChannelEditSections(f), [
-            [.channelType(isPublic: false), .channelDiscussion(.title("Chat")), .channelReactions(.limited(3)), .channelAppearance(needsBoost: false), .channelAutoTranslate(isOn: false, isLocked: true), .channelDirectMessages(.free)]
+            [.channelType(isPublic: false), .channelDiscussion(.title("Chat")), .channelReactions(.limited(3)), .channelAppearance(needsBoost: false), .channelAutoTranslate(isOn: false, isLocked: true), .channelDirectMessages(.free)],
+            self.memberRowsWithoutCounts
         ])
     }
+    //
 
     /// An admin who may ban: Administrators, Subscribers, Requests (with requests), Removed Users, Recent Actions.
     func test_channelEdit_adminBanUsers() {
@@ -45,24 +50,26 @@ final class ProfileChannelEditTests: XCTestCase {
     func test_channelEdit_adminInviteUsers_publicOrNot() {
         for hasUsername in [false, true] {
             let f = ProfileChannelEditFacts(isAdmin: true, hasUsername: hasUsername, adminCanInviteUsers: true)
-            XCTAssertEqual(profileChannelEditSections(f), [[.groupInviteLinks(count: 0)]])
+            XCTAssertEqual(profileChannelEditSections(f), [[.groupInviteLinks(count: 0)], self.memberRowsWithoutCounts]) // MARK: Swiftgram
         }
     }
 
-    /// An admin who may manage welcome messages only: Welcome alone (6c review M2's pin).
+    // MARK: Swiftgram
     func test_channelEdit_adminWelcomeOnly() {
-        XCTAssertEqual(profileChannelEditSections(ProfileChannelEditFacts(isAdmin: true, canManageWelcomeMessages: true, welcomeText: "Hi")), [[.groupWelcomeMessages(text: "Hi")]])
+        XCTAssertEqual(profileChannelEditSections(ProfileChannelEditFacts(isAdmin: true, canManageWelcomeMessages: true, welcomeText: "Hi")), [[.groupWelcomeMessages(text: "Hi")], self.memberRowsWithoutCounts])
     }
 
-    /// An admin with only other rights (post, edit, delete, calls, stories, direct): no rows at all.
-    func test_channelEdit_adminOtherRightsOnly_noRows() {
-        XCTAssertEqual(profileChannelEditSections(ProfileChannelEditFacts(isAdmin: true)), [])
-        XCTAssertEqual(profileChannelEditPageSections(ProfileChannelEdit(title: "News", about: nil, canEditInfo: false, facts: ProfileChannelEditFacts(isAdmin: true))), [])
+    func test_channelEdit_adminOtherRightsOnly_memberRows() {
+        let facts = ProfileChannelEditFacts(isAdmin: true)
+        XCTAssertEqual(profileChannelEditSections(facts), [self.memberRowsWithoutCounts])
+        XCTAssertEqual(profileChannelEditPageSections(ProfileChannelEdit(title: "News", about: nil, canEditInfo: false, facts: facts)), [self.memberRowsWithoutCounts])
+        XCTAssertEqual(profileChannelEditSections(ProfileChannelEditFacts()), [])
     }
+    //
 
     /// Statistics and Boosts for any role with `canViewStats`, between Requests and Removed Users.
     func test_channelEdit_statisticsAnyRole() {
-        XCTAssertEqual(profileChannelEditSections(ProfileChannelEditFacts(isAdmin: true, canViewStats: true)), [[.channelStatistics]])
+        XCTAssertEqual(profileChannelEditSections(ProfileChannelEditFacts(canViewStats: true)), [[.channelStatistics]]) // MARK: Swiftgram
         var f = self.ownerFacts
         f.canViewStats = true
         XCTAssertEqual(profileChannelEditSections(f)[1], [.groupAdmins(count: 2), .channelSubscribers(count: 1200), .channelStatistics, .groupRemovedUsers(count: nil), .groupRecentActions])
@@ -73,7 +80,7 @@ final class ProfileChannelEditTests: XCTestCase {
         var f = self.ownerFacts
         f.canJoinAffiliate = true
         XCTAssertEqual(profileChannelEditSections(f)[1].last, .channelAffiliatePrograms)
-        XCTAssertEqual(profileChannelEditSections(ProfileChannelEditFacts(isAdmin: true, canJoinAffiliate: true)), [])
+        XCTAssertEqual(profileChannelEditSections(ProfileChannelEditFacts(isAdmin: true, canJoinAffiliate: true)), [self.memberRowsWithoutCounts]) // MARK: Swiftgram
     }
 
     /// Today's labels: reactions count Stars as one more ("1" for Stars only); zero counts show nothing.
@@ -130,7 +137,7 @@ final class ProfileChannelEditTests: XCTestCase {
         var f = self.ownerFacts
         f.hasDirectMessagesCard = true
         XCTAssertEqual(profileChannelEditSections(f)[1], [.channelDirectMessagesCard])
-        XCTAssertEqual(profileChannelEditSections(ProfileChannelEditFacts(isAdmin: true, hasDirectMessagesCard: true)), [])
+        XCTAssertEqual(profileChannelEditSections(ProfileChannelEditFacts(isAdmin: true, hasDirectMessagesCard: true)), [self.memberRowsWithoutCounts]) // MARK: Swiftgram
         XCTAssertEqual(profileChannelEditRowAction(.channelDirectMessagesCard), .openPersonalChannel)
     }
 

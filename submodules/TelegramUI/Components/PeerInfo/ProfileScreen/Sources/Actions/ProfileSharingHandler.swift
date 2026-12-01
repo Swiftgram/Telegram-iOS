@@ -70,6 +70,16 @@ final class ProfileSharingHandler: ProfileActionHandler {
             self.copyUsername()
         case .copyGroupLink:
             self.copyGroupLink()
+        // MARK: Swiftgram
+        case let .sgCopyProfileValue(text, copiedTitle):
+            UIPasteboard.general.string = text
+            self.copyToast(copiedTitle)
+        case let .sgCopyProfileLink(text):
+            UIPasteboard.general.string = text
+            self.environment.toast(.linkCopied(title: nil, text: self.environment.presentationData.strings.Conversation_LinkCopied))
+        case .sgOpenDatacenterInfo:
+            self.environment.controller?.messageHandler.openUrl(url: "https://core.telegram.org/api/datacenter", concealed: false, external: false)
+        //
         case .showQrCode:
             self.openQrCode()
         case .copyBirthday:

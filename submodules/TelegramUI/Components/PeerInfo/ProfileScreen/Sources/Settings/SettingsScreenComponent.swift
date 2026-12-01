@@ -1,3 +1,4 @@
+import SGSimpleSettings // MARK: Swiftgram
 import Foundation
 import UIKit
 import Display
@@ -170,7 +171,7 @@ final class SettingsScreenComponent: Component {
                 return ""
             }
             var parts: [String] = []
-            if let phone = user.phone, !phone.isEmpty {
+            if !SGSimpleSettings.shared.hidePhoneInSettings /* MARK: Swiftgram */, let phone = user.phone, !phone.isEmpty {
                 parts.append(formatPhoneNumber(context: context, number: phone))
             }
             if let username = user.addressName, !username.isEmpty {

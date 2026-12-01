@@ -95,6 +95,13 @@ public enum ProfileMenuItemKind: Equatable {
     case copyNote
     /// A group's or channel's link (`Conversation_ContextMenuCopy`), its description (`ChannelProfile_AboutActionCopy`).
     case copyGroupLink
+    // MARK: Swiftgram
+    case sgCopyProfileValue(title: String)
+    case sgOpenDatacenterInfo(title: String)
+    case sgRecentActions
+    case sgAdministrators
+    case sgShowHiddenPinnedMessages
+    //
     case copyDescription
     case copyBusinessHours
     case openLocationInMaps

@@ -135,6 +135,10 @@ extension ProfileScreenComponent {
         case .groupSettings:
             let title = strings.Group_Info_Settings
             return (ProfileScreenComponent.disclosureRow(id: "groupSettings", icon: PresentationResourcesSettings.settings, title: title, value: .none, rowsContext: c, contents: &contents), interaction)
+        // MARK: Swiftgram
+        case .sgRecentActions:
+            return (ProfileScreenComponent.disclosureRow(id: "sgRecentActions", icon: PresentationResourcesSettings.recentActions, title: strings.Group_Info_AdminLog, value: .none, rowsContext: c, contents: &contents), interaction)
+        //
         case .addMembers:
             // Today's accent row with the add-person icon (`PeerInfoProfileItems.swift:931-935`).
             let title = strings.GroupInfo_AddParticipant

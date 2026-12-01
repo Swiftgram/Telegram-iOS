@@ -1,3 +1,4 @@
+import SGSimpleSettings // MARK: Swiftgram
 import Foundation
 import UIKit
 import AsyncDisplayKit
@@ -137,7 +138,7 @@ final class SettingsSearch {
         searchDisplayController.deactivate(placeholder: nil)
         self.controller?.dismissAllTooltips()
         self.controller?.navigationBar?.setRowHiddenByScreen(false, transition: .animated(duration: 0.4, curve: .spring))
-        (self.controller?.parent as? TabBarController)?.updateIsTabBarHidden(false, transition: .animated(duration: 0.4, curve: .spring))
+        (self.controller?.parent as? TabBarController)?.updateIsTabBarHidden(SGSimpleSettings.shared.hideTabBar, transition: .animated(duration: 0.4, curve: .spring)) // MARK: Swiftgram
         self.layoutUpdated?(.animated(duration: 0.4, curve: .spring))
     }
 

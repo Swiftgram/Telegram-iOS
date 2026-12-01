@@ -1,3 +1,4 @@
+import SGSimpleSettings // MARK: Swiftgram
 import Foundation
 import UIKit
 import Display
@@ -460,7 +461,7 @@ extension SettingsScreenComponent.View {
         self.state?.updated(transition: .immediate)
         self.crossDissolve(before: before)
         self.core.animateEditSwitchScroll(from: previousOffset, pocketAlpha: previousPocketAlpha)
-        (self.controller?.parent as? TabBarController)?.updateIsTabBarHidden(false, transition: .animated(duration: 0.3, curve: .linear))
+        (self.controller?.parent as? TabBarController)?.updateIsTabBarHidden(SGSimpleSettings.shared.hideTabBar, transition: .animated(duration: 0.3, curve: .linear)) // MARK: Swiftgram
     }
 
     /// Done: today's My Profile save (`saveMyProfile`): an empty first name or a bio over the limit shakes and stays.

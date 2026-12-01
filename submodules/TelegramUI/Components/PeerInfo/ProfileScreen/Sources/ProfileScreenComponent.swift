@@ -224,10 +224,8 @@ final class ProfileScreenComponent: Component {
         }
     }
 
-    /// What the value texts need beyond the rows (I §4): the owner's Premium (the bio's link kinds), the note's entities
-    /// and the viewer's Premium (the note's generated links), and the rows expanded on this page.
+    /// The note's entities, the viewer's Premium (the note's generated links), and the rows expanded on this page. // MARK: Swiftgram
     struct RowTextContext {
-        var ownerIsPremium: Bool
         var noteEntities: [MessageTextEntity]
         var viewerIsPremium: Bool
         var expandedRowIds: Set<String>
@@ -291,8 +289,7 @@ final class ProfileScreenComponent: Component {
                     label = strings.Profile_About
                 }
                 value = text
-                // The owner's Premium allows every link; otherwise only Telegram's own (today's bio entity sets).
-                let enabled: EnabledEntityTypes = textContext.ownerIsPremium ? [.allUrl, .mention, .hashtag] : [.internalUrl, .mention, .hashtag]
+                let enabled: EnabledEntityTypes = [.allUrl, .mention, .hashtag] // MARK: Swiftgram
                 valueText = ProfileScreenComponent.entityText(text, entities: generateTextEntities(text, enabledTypes: enabled), color: colors.value, linkColor: colors.accentAction, fontSize: 17.0)
                 let trimmed = trimToLineCount(text, lineCount: 3)
                 collapse = ProfileInfoCardView.Collapse(collapsedValue: ProfileScreenComponent.entityText(trimmed, entities: generateTextEntities(trimmed, enabledTypes: enabled), color: colors.value, linkColor: colors.accentAction, fontSize: 17.0), isExpanded: textContext.expandedRowIds.contains(rowId), moreTitle: strings.PeerInfo_BioExpand)
@@ -323,11 +320,10 @@ final class ProfileScreenComponent: Component {
                 value = link
                 valueText = NSAttributedString(string: value, attributes: ProfileInfoCardView.valueAttributes(color: colors.accentAction))
             case let .groupDescription(text):
-                // Today's description (`PeerInfoProfileItems.swift:724-754`): a group's private entity set, collapsed to
-                // three lines with More as the bio (`PeerInfoScreenLabeledValueItem`'s `.multiLine` trims too).
+                // A group's description collapses to three lines with More, as the bio does. // MARK: Swiftgram
                 label = strings.Channel_Info_Description
                 value = text
-                let enabled: EnabledEntityTypes = [.internalUrl, .mention, .hashtag]
+                let enabled: EnabledEntityTypes = [.allUrl, .mention, .hashtag] // MARK: Swiftgram
                 valueText = ProfileScreenComponent.entityText(text, entities: generateTextEntities(text, enabledTypes: enabled), color: colors.value, linkColor: colors.accentAction, fontSize: 17.0)
                 let trimmed = trimToLineCount(text, lineCount: 3)
                 collapse = ProfileInfoCardView.Collapse(collapsedValue: ProfileScreenComponent.entityText(trimmed, entities: generateTextEntities(trimmed, enabledTypes: enabled), color: colors.value, linkColor: colors.accentAction, fontSize: 17.0), isExpanded: textContext.expandedRowIds.contains(rowId), moreTitle: strings.PeerInfo_BioExpand)
@@ -1307,12 +1303,7 @@ final class ProfileScreenComponent: Component {
                     }
                 }
 
-                var ownerIsPremium = false
-                if case let .user(user) = component.data?.peer {
-                    ownerIsPremium = user.isPremium
-                }
-                var textContext = RowTextContext(
-                    ownerIsPremium: ownerIsPremium,
+                var textContext = RowTextContext( // MARK: Swiftgram
                     noteEntities: (component.data?.cachedData as? CachedUserData)?.note?.entities ?? [],
                     viewerIsPremium: component.context.isPremium,
                     expandedRowIds: self.expandedRowIds
@@ -1358,7 +1349,12 @@ final class ProfileScreenComponent: Component {
                 }
                 // The rows' text is built in the sentinel colours, the same in both looks; the cards draw it in `cardColors`
                 // as layers whose colours animate on the look switch (`ProfileInfoRowView.tinted`).
-                let infoRows = ProfileScreenComponent.infoRows(content.infoRows, rowContext: snapshot.rowContext, textContext: textContext, strings: environment.strings, colors: .textSentinels)
+                // MARK: Swiftgram
+                var infoRows = ProfileScreenComponent.infoRows(content.infoRows, rowContext: snapshot.rowContext, textContext: textContext, strings: environment.strings, colors: .textSentinels)
+                if !snapshot.isMediaOnly, let data = component.data {
+                    infoRows.insert(contentsOf: ProfileScreenComponent.sgProfileRows(data: data, context: component.context, strings: environment.strings, membership: self.controller?.sgMembership, isMyProfile: snapshot.isMyProfile), at: 0)
+                }
+                //
                 var infoInteractions = Dictionary(infoRows.map { ($0.row.id, $0.interaction) }, uniquingKeysWith: { first, _ in first })
                 let infoRowHeights = self.infoCardView.measure(rows: infoRows.map(\.row), width: cardWidth, context: component.context, theme: theme, colors: cardColors, transition: transition)
                 let encryptionKeyImage = component.data?.encryptionKeyFingerprint.flatMap { secretChatKeyImage($0, size: CGSize(width: 24.0, height: 24.0)) }
@@ -1417,7 +1413,15 @@ final class ProfileScreenComponent: Component {
                     stackSections.append(ProfileSectionStackView.Section(id: "infoFooter", header: nil, rows: [], footer: footer))
                     stackFooters["infoFooter"] = infoFooter
                 }
-                for section in content.sections {
+                // MARK: Swiftgram
+                var sections = content.sections
+                if let data = component.data, case let .channel(channel) = data.peer,
+                   channel.hasPermission(.banMembers) || channel.flags.contains(.isCreator),
+                   let index = sections.firstIndex(where: { $0.id == .channelMembers || $0.id == .peerSettings }) {
+                    sections[index].rows.append(.sgRecentActions)
+                }
+                //
+                for section in sections {
                     var rows: [ProfileInfoCardView.Row] = []
                     for row in section.rows {
                         switch row {
@@ -1437,7 +1441,7 @@ final class ProfileScreenComponent: Component {
                                     infoInteractions[item.id] = interaction
                                 }
                             }
-                        case .addToGroup, .inviteToBot, .agentProvider, .agentAddProvider, .permission, .affiliate, .botSettings, .balanceTon, .balanceStars, .peerBalance, .groupSettings, .addMembers, .member, .channelAdmins, .channelSubscribers, .memberRequests, .channelSettings:
+                        case .addToGroup, .inviteToBot, .agentProvider, .agentAddProvider, .permission, .affiliate, .botSettings, .balanceTon, .balanceStars, .peerBalance, .groupSettings, .sgRecentActions, .addMembers, .member, .channelAdmins, .channelSubscribers, .memberRequests, .channelSettings: // MARK: Swiftgram
                             if let item = ProfileScreenComponent.botSectionRow(row, rowsContext: botRowsContext, contents: &botRowContents, onToggle: { [weak self] kind, isOn in
                                 self?.controller?.actionRouter.perform(.setBotPermission(kind, isOn: isOn), source: .none)
                             }) {
@@ -4068,6 +4072,20 @@ final class ProfileScreenComponent: Component {
                 if case .longTap = action {
                     isLongTap = true
                 }
+                // MARK: Swiftgram
+                if isLongTap, id == "groupLink" {
+                    var anchor = sourceView
+                    while let view = anchor {
+                        if let extracted = view as? ContextExtractedContentContainingView {
+                            let item = ProfileMenuItem(kind: .copyGroupLink, action: .sgCopyProfileLink(mention))
+                            controller.menuPresenter.present([.item(item)], anchor: .row(extracted), gesture: nil, dismissed: {})
+                            break
+                        }
+                        anchor = view.superview
+                    }
+                    return
+                }
+                //
                 if let rowAction = profileAdditionalUsernameAction(mention: mention, isLongTap: isLongTap) {
                     controller.actionRouter.perform(rowAction, source: .row(id, self.infoCardView))
                 }

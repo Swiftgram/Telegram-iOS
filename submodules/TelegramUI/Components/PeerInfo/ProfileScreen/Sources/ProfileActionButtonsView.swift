@@ -238,10 +238,14 @@ final class ProfileActionButtonsView: UIView {
         let imageName: String?
         let animationName: String?
         switch kind {
-        case .message, .discussion:
-            // Today's Discuss uses the message icon (`PeerInfoHeaderNode.swift:2368-2370`).
+        case .message:
             imageName = "Peer Info/ButtonMessage"
             animationName = nil
+        // MARK: Swiftgram
+        case .discussion:
+            imageName = "Chat/Empty Chat/ChannelMessages"
+            animationName = nil
+        //
         case .call:
             imageName = "Peer Info/ButtonCall"
             animationName = nil
@@ -273,7 +277,7 @@ final class ProfileActionButtonsView: UIView {
             animationName = "anim_profilemore"
         }
 
-        if let imageName, let image = ProfileActionButtonsView.whiteIcon(name: imageName) {
+        if let imageName, let image = ProfileActionButtonsView.whiteIcon(name: imageName, customSize: kind == .discussion ? CGSize(width: 26.0, height: 26.0) : nil /* MARK: Swiftgram */) {
             button.iconView.isHidden = false
             // A new icon takes its colour at once; the same icon's colour animates.
             let iconTransition: ComponentTransition = button.iconImageName == imageName ? transition : .immediate
@@ -325,11 +329,11 @@ final class ProfileActionButtonsView: UIView {
     private static var whiteIcons: [String: UIImage] = [:]
 
     /// A bundle icon drawn white, to be tinted (`ProfileTintImageView`).
-    private static func whiteIcon(name: String) -> UIImage? {
+    private static func whiteIcon(name: String, customSize: CGSize?) -> UIImage? { // MARK: Swiftgram
         if let image = ProfileActionButtonsView.whiteIcons[name] {
             return image
         }
-        guard let image = generateTintedImage(image: UIImage(bundleImageName: name), color: .white) else {
+        guard let image = generateTintedImage(image: UIImage(bundleImageName: name), color: .white, customSize: customSize /* MARK: Swiftgram */) else {
             return nil
         }
         ProfileActionButtonsView.whiteIcons[name] = image

@@ -1,3 +1,4 @@
+import SGSimpleSettings // MARK: Swiftgram
 import Foundation
 import UIKit
 import TelegramCore
@@ -57,7 +58,20 @@ extension ProfileSnapshot {
             isSecretChat = true
         }
 
-        let title = peer.displayTitle(strings: strings, displayOrder: presentationData.nameDisplayOrder)
+        // MARK: Swiftgram
+        let hidePhone = SGSimpleSettings.shared.hidePhoneInSettings
+        var title = peer.displayTitle(strings: strings, displayOrder: presentationData.nameDisplayOrder)
+            .replacingOccurrences(of: "\u{1160}", with: "").replacingOccurrences(of: "\u{3164}", with: "")
+        if title.replacingOccurrences(of: "\u{fe0e}", with: "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if !hidePhone, let phone = user.phone, !phone.isEmpty {
+                title = formatPhoneNumber(context: context, number: phone)
+            } else if let username = user.addressName {
+                title = "@\(username)"
+            } else {
+                title = "_"
+            }
+        }
+        //
         var statusText = data.status?.text ?? ""
         // A member hidden in their community: today computes the prefix and drops it (`PeerInfoData`, the user
         // branch passes `status`), a bug not ported (spec §6.2).
@@ -174,7 +188,7 @@ extension ProfileSnapshot {
             isFake: user.isFake,
             isScam: user.isScam,
             isBlocked: cachedUserData?.isBlocked ?? false,
-            phone: user.phone.flatMap { $0.isEmpty ? nil : formatPhoneNumber(context: context, number: $0) },
+            phone: isMyProfile && hidePhone ? nil : user.phone.flatMap { $0.isEmpty ? nil : formatPhoneNumber(context: context, number: $0) }, // MARK: Swiftgram
             usernames: usernames,
             birthday: birthday,
             about: cachedUserData?.about,

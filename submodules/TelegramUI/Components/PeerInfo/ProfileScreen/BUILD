@@ -42,6 +42,21 @@ apple_resource_bundle(
     ],
 )
 
+# MARK: Swiftgram
+sgProfileDeps = [
+    "//submodules/CountrySelectionUI",
+    "//Swiftgram/SGSimpleSettings:SGSimpleSettings",
+    "//Swiftgram/SGStrings:SGStrings",
+]
+#
+
+# MARK: Swiftgram
+sgSettingsDeps = [
+    "//Swiftgram/SGDebugUI:SGDebugUI",
+    "//Swiftgram/SGSettingsUI:SGSettingsUI",
+]
+#
+
 swift_library(
     name = "ProfileScreen",
     module_name = "ProfileScreen",
@@ -54,7 +69,7 @@ swift_library(
     data = [
         ":ProfileScreenBundle",
     ],
-    deps = [
+    deps = sgProfileDeps + sgSettingsDeps + [ # MARK: Swiftgram
         "//submodules/AccountContext",
         "//submodules/AccountUtils",
         "//submodules/CallListUI",

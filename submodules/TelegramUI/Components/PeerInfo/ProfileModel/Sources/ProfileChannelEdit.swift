@@ -52,7 +52,7 @@ public struct ProfileChannelEditFacts: Equatable {
     public var canChangeInfo: Bool
     /// A non-owner admin's `canInviteUsers`: Invite Links.
     public var adminCanInviteUsers: Bool
-    /// `hasPermission(.banMembers)`: the members' rows (for the owner or an admin).
+    /// Actual ban permission, independent of whether the members' rows are visible. // MARK: Swiftgram
     public var canBanMembers: Bool
     public var canManageWelcomeMessages: Bool
     /// The cached `.canViewStats`: Statistics and Boosts.
@@ -163,7 +163,7 @@ public func profileChannelEditSections(_ f: ProfileChannelEditFacts) -> [[Profil
             directMessagesCard.append(.channelDirectMessagesCard)
         }
     }
-    let canEditMembers = f.canBanMembers && (f.isAdmin || f.isCreator)
+    let canEditMembers = f.isAdmin || f.isCreator // MARK: Swiftgram
     if canEditMembers {
         additional.append(.groupAdmins(count: nonZero(f.adminCount)))
         additional.append(.channelSubscribers(count: nonZero(f.memberCount)))

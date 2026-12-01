@@ -1,3 +1,4 @@
+import SGSimpleSettings // MARK: Swiftgram
 import Foundation
 import UIKit
 import Display
@@ -12,7 +13,7 @@ import ItemListPeerItem
 import PhoneNumberFormat
 import SettingsModel
 import WalletContext
-import NewsFeedSupport
+// MARK: Swiftgram: no NewsFeedSupport import; Contacts is always available.
 import DeviceAccess
 
 /// What a Settings row's tap does (today's `PeerInfoInteraction` calls from `PeerInfoSettingsItems.swift`).
@@ -21,6 +22,7 @@ enum SettingsRowAction {
     case switchAccount(AccountRecordId)
     case dismissSuggestion(ServerProvidedSuggestion)
     case openBot(AttachMenuBot)
+    case sgCopyProfileId(String) // MARK: Swiftgram
 }
 
 /// The Settings rows as card rows (`ProfileSectionStackView`), with today's titles, icons and labels
@@ -91,6 +93,10 @@ enum SettingsRowBuilder {
                     cardRows.append(action("edit.photo", title: hasPhoto ? strings.Settings_ChangeProfilePhoto : strings.Settings_SetProfilePhotoOrVideo, image: UIImage(bundleImageName: "Settings/SetAvatar"), destination: .avatar))
                 case .setUsername:
                     cardRows.append(action("edit.username", title: strings.Settings_SetUsername, image: UIImage(bundleImageName: "Settings/SetUsername"), destination: .username))
+                // MARK: Swiftgram
+                case let .sgProfileId(id):
+                    cardRows.append(actionRow("sg.profileId", title: "ID: \(id)", image: nil, action: .sgCopyProfileId(id)))
+                //
                 case let .suggestion(suggestion):
                     // Today's notices (`PeerInfoSettingsItems.swift:86-121`), the grace period's strings in English as
                     // today's.
@@ -155,6 +161,12 @@ enum SettingsRowBuilder {
                     cardRows.append(ProfileInfoCardView.Row(id: id, label: "", value: NSAttributedString(), hasTap: true, hasMenu: true, accessibilityLabel: content.accessibilityText, accessibilityMoreLabel: strings.Common_More, custom: content, separatorInset: 65.0))
                 case .addAccount:
                     cardRows.append(actionRow("addAccount", title: strings.Settings_AddAccount, image: PresentationResourcesItemList.plusIconImage(theme), action: .open(.addAccount)))
+                // MARK: Swiftgram
+                case .sgSwiftgram:
+                    cardRows.append(disclosure("sg.swiftgram", icon: PresentationResourcesSettings.swiftgram, title: "Swiftgram", destination: .sgSwiftgram))
+                case .sgSwiftgramPro:
+                    cardRows.append(disclosure("sg.swiftgramPro", icon: PresentationResourcesSettings.swiftgramPro, title: "Swiftgram Pro", destination: .sgSwiftgramPro))
+                //
                 case let .bot(settingsBot):
                     // Today's bot rows: the app's settings icon (loaded by the view), its short name, "NEW" while not
                     // activated or showing its disclaimer.
@@ -237,7 +249,7 @@ enum SettingsRowBuilder {
                 case .business:
                     cardRows.append(disclosure("business", icon: PresentationResourcesSettings.business, title: strings.Settings_Business, destination: .businessSetup))
                 case .sendGift:
-                    cardRows.append(disclosure("sendGift", icon: PresentationResourcesSettings.premiumGift, title: strings.Settings_SendGift, destination: .premiumGift))
+                    cardRows.append(disclosure("sendGift", icon: PresentationResourcesSettings.premiumGift, title: "Telegram Gifts" /* MARK: Swiftgram */, destination: .premiumGift))
                 case .passport:
                     cardRows.append(disclosure("passport", icon: PresentationResourcesSettings.passport, title: strings.Settings_Passport, destination: .passport))
                 case .watch:
@@ -301,12 +313,15 @@ func settingsFacts(data: PeerInfoScreenData, context: AccountContext) -> Setting
         f.hasPassport = settings.hasPassport
         f.hasWatchApp = settings.hasWatchApp
     }
-    // Premium from the settings data's account peer, as `f.isPremium`: `context.isPremium` follows it later.
-    var isAccountPremium = context.isPremium
-    if case let .user(user) = data.peer {
-        isAccountPremium = user.isPremium
+    // MARK: Swiftgram
+    let webSettings = (data.appConfiguration ?? appConfiguration).sgWebSettings.global
+    f.sgShowsAddAccount = data.globalSettings != nil
+    f.sgShowsSwiftgramPro = webSettings.paymentsEnabled || context.sharedContext.immediateSGStatus.status > 1
+    f.sgCanGrantGifts = webSettings.canGrant
+    if SGSimpleSettings.shared.showProfileId, let peer = data.peer {
+        f.sgProfileId = String(peer.id.id._internalGetInt64Value())
     }
-    f.newsFeedEnabled = isNewsFeedEnabled(appConfiguration: appConfiguration, isPremium: isAccountPremium)
+    //
     #if DEBUG
     // `SIMCTL_CHILD_TG_SETTINGS_V2_FAKE_ROWS=1`: a password check's notice and this account again as another account (its
     // actions only log), to see those rows on a simulator with one account and no suggestion.

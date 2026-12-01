@@ -25,26 +25,26 @@ final class ProfileChannelMenuTests: XCTestCase {
 
     /// A subscriber: Send a Gift (gifts available), Boost Channel, Translate, Report; Leave sits in the header.
     func test_channelMore_subscriber() {
-        XCTAssertEqual(self.kinds(profileGroupMoreMenu(self.channel(translationHidden: true, starGiftsAvailable: true))), ["sendGift", "boostChannel", "translate", "report"])
+        XCTAssertEqual(self.kinds(profileGroupMoreMenu(self.channel(translationHidden: true, starGiftsAvailable: true))), ["sendGift", "boostChannel", "translate", "report", "sgShowHiddenPinnedMessages"] /* MARK: Swiftgram */)
     }
 
     /// A subscriber whose header folds Search and Leave (Live Stream and Discuss take the row): Search first, then the
     /// subscriber's items, then a destructive Leave Channel after a separator (6b review minor 2).
     func test_channelMore_subscriberLeaveFolded() {
         let menu = profileGroupMoreMenu(self.channel(leaveInHeader: false, starGiftsAvailable: true, searchInMore: true))
-        XCTAssertEqual(self.kinds(menu), ["searchInChat", "sendGift", "boostChannel", "report", "-", "leaveChannel!"])
+        XCTAssertEqual(self.kinds(menu), ["searchInChat", "sendGift", "boostChannel", "report", "sgShowHiddenPinnedMessages", "-", "leaveChannel!"] /* MARK: Swiftgram */)
     }
 
-    /// A non-member (or banned): Boost and Report only, no Leave, no Clear.
+    /// A non-member (or banned): no Leave, no Clear. // MARK: Swiftgram
     func test_channelMore_nonMember() {
-        XCTAssertEqual(self.kinds(profileGroupMoreMenu(self.channel(isMember: false, leaveInHeader: false))), ["boostChannel", "report"])
+        XCTAssertEqual(self.kinds(profileGroupMoreMenu(self.channel(isMember: false, leaveInHeader: false))), ["boostChannel", "report", "sgShowHiddenPinnedMessages"]) // MARK: Swiftgram
     }
 
     /// An admin: Archived Stories, Statistics, Auto-Delete (with changeInfo), Clear (when the server allows), then a
     /// destructive Leave Channel after a separator; no Report.
     func test_channelMore_admin() {
         let menu = profileGroupMoreMenu(self.channel(isAdmin: true, canEditStories: true, canViewStats: true, canSetAutoDelete: true, canClearForEveryone: true, leaveInHeader: false))
-        XCTAssertEqual(self.kinds(menu), ["boostChannel", "archivedStories", "statistics", "autoDelete(current: nil)", "clearMessages", "-", "leaveChannel!"])
+        XCTAssertEqual(self.kinds(menu), ["boostChannel", "archivedStories", "statistics", "sgRecentActions", "sgShowHiddenPinnedMessages", "autoDelete(current: nil)", "clearMessages", "-", "leaveChannel!"]) // MARK: Swiftgram
     }
 
     /// The owner: never Delete Channel in More (only the edit row), unlike a supergroup's Delete Group.

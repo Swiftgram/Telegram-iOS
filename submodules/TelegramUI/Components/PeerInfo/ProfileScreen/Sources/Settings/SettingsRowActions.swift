@@ -37,6 +37,12 @@ extension SettingsScreen {
             let _ = self.context.engine.notices.dismissServerProvidedSuggestion(suggestion: suggestion.id).startStandalone()
         case let .openBot(bot):
             self.openBotApp(bot)
+        // MARK: Swiftgram
+        case let .sgCopyProfileId(id):
+            UIPasteboard.general.string = id
+            let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
+            self.present(UndoOverlayController(presentationData: presentationData, content: .copy(text: presentationData.strings.Conversation_TextCopied), elevatedLayout: false, animateInAsReplacement: false, action: { _ in return false }), in: .current)
+        //
         }
     }
 

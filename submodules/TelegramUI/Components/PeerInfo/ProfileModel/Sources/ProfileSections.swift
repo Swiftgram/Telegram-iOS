@@ -70,6 +70,7 @@ public enum ProfileSectionRow: Equatable {
     case peerBalance
     /// `Group_Info_Settings`: edit mode (5c).
     case groupSettings
+    case sgRecentActions // MARK: Swiftgram
     /// `GroupInfo_AddParticipant` (accent, add-person icon): Add Members (5b).
     case addMembers
     /// A member of the short list, by peer id; the screen draws today's member row.

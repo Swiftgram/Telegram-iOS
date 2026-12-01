@@ -1,3 +1,4 @@
+import SGSimpleSettings // MARK: Swiftgram
 import Foundation
 import UIKit
 import Display
@@ -14,6 +15,7 @@ final class SettingsBarKeys {
     private lazy var items = PeerInfoNavigationItems(slotNode: self.iconButton)
     private var didApply = false
     private var appliedIsEditing: Bool?
+    private var sgAppliedHideTabBar: Bool? // MARK: Swiftgram
     private var appliedTheme: PresentationTheme?
     private var appliedStrings: PresentationStrings?
     private var iconColor: UIColor?
@@ -39,7 +41,13 @@ final class SettingsBarKeys {
         let editText = NSAttributedString(string: strings.Common_Edit, font: Font.medium(17.0), textColor: .black)
         let textWidth = ceil(editText.boundingRect(with: CGSize(width: 1000.0, height: 100.0), options: .usesLineFragmentOrigin, context: nil).width)
         let left = profileBarKeysExtent(widths: profileBarRowKeyWidths([.icon], iconsInSideColumn: iconsInSideColumn))
-        let right = profileBarKeysExtent(widths: profileBarRowKeyWidths([.text(textWidth: textWidth), .icon], iconsInSideColumn: iconsInSideColumn), trailingInset: trailingInset)
+        // MARK: Swiftgram
+        var rightKeys: [ProfileBarKey] = [.text(textWidth: textWidth), .icon]
+        if SGSimpleSettings.shared.hideTabBar {
+            rightKeys.append(.icon)
+        }
+        let right = profileBarKeysExtent(widths: profileBarRowKeyWidths(rightKeys, iconsInSideColumn: iconsInSideColumn), trailingInset: trailingInset)
+        //
         return profileTitleRoomInsets(leftKeysExtent: left, rightKeysExtent: right)
     }
 
@@ -60,8 +68,9 @@ final class SettingsBarKeys {
         guard let controller = self.controller else {
             return
         }
+        let sgHideTabBar = SGSimpleSettings.shared.hideTabBar // MARK: Swiftgram
         // Applied again on a mode, theme or language change (the keys' titles: Edit, Cancel, Done).
-        if self.appliedIsEditing == isEditing && self.appliedTheme === presentationData.theme && self.appliedStrings === presentationData.strings {
+        if self.appliedIsEditing == isEditing && self.sgAppliedHideTabBar == sgHideTabBar /* MARK: Swiftgram */ && self.appliedTheme === presentationData.theme && self.appliedStrings === presentationData.strings {
             if let buttonColor {
                 self.updateIconColor(buttonColor)
             }
@@ -73,7 +82,14 @@ final class SettingsBarKeys {
         var flags = PeerInfoNavigationFlags()
         flags.isSettings = true
         flags.isEditing = isEditing
-        let set = peerInfoNavigationButtonSets(flags).normal
+        // MARK: Swiftgram
+        var set = peerInfoNavigationButtonSets(flags).normal
+        self.sgAppliedHideTabBar = sgHideTabBar
+        if !isEditing && sgHideTabBar {
+            set.left = [.back]
+            set.right.insert(.qrCode, at: 0)
+        }
+        //
         if let slotKey = set.slotKey {
             self.iconButton.update(key: slotKey, strings: presentationData.strings)
             if let buttonColor {

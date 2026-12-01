@@ -240,6 +240,18 @@ func profileMenuItemAppearance(_ item: ProfileMenuItem, strings: PresentationStr
         return ProfileMenuItemAppearance(text: strings.ChannelProfile_AboutActionCopy, icon: contextIcon("Copy"), actsAfterDismissal: true)
     case .copyGroupLink:
         return ProfileMenuItemAppearance(text: strings.Conversation_ContextMenuCopy, icon: contextIcon("Copy"), actsAfterDismissal: true)
+    // MARK: Swiftgram
+    case let .sgCopyProfileValue(title):
+        return ProfileMenuItemAppearance(text: title, icon: contextIcon("Copy"), actsAfterDismissal: true)
+    case let .sgOpenDatacenterInfo(title):
+        return ProfileMenuItemAppearance(text: title, icon: contextIcon("Browser"), actsAfterDismissal: true)
+    case .sgRecentActions:
+        return ProfileMenuItemAppearance(text: strings.Group_Info_AdminLog, icon: bundleIcon("Peer Info/RefProgram/IntroListEye"))
+    case .sgAdministrators:
+        return ProfileMenuItemAppearance(text: strings.GroupInfo_Administrators, icon: bundleIcon("Chat List/ProxyShieldIcon"))
+    case .sgShowHiddenPinnedMessages:
+        return ProfileMenuItemAppearance(text: strings.Channel_AdminLogFilter_EventsPinned, icon: contextIcon("PinnedList"))
+    //
     case .copyNote:
         return ProfileMenuItemAppearance(text: strings.PeerInfo_NoteActionCopy, icon: contextIcon("Copy"), actsAfterDismissal: true)
     case .editNote:

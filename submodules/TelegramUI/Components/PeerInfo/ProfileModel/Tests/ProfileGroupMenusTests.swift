@@ -28,43 +28,43 @@ final class ProfileGroupMenusTests: XCTestCase {
     /// A member with Leave in the header: Boost, Report, Clear Messages; no Leave in the menu.
     func test_groupMoreMenu_memberWithLeaveInHeader() {
         let menu = profileGroupMoreMenu(self.supergroup(leaveInHeader: true))
-        XCTAssertEqual(self.kinds(menu), ["boostGroup", "report", "clearMessages"])
+        XCTAssertEqual(self.kinds(menu), ["boostGroup", "report", "sgAdministrators", "sgShowHiddenPinnedMessages", "clearMessages"] /* MARK: Swiftgram */)
     }
 
     /// Five buttons fold Leave into More: after a separator, in the primary colour (today's supergroup Leave).
     func test_groupMoreMenu_memberWithLeaveFolded() {
         let menu = profileGroupMoreMenu(self.supergroup(leaveInHeader: false))
-        XCTAssertEqual(self.kinds(menu), ["boostGroup", "report", "clearMessages", "-", "leaveGroup"])
+        XCTAssertEqual(self.kinds(menu), ["boostGroup", "report", "sgAdministrators", "sgShowHiddenPinnedMessages", "clearMessages", "-", "leaveGroup"] /* MARK: Swiftgram */)
     }
 
     /// An admin: no Report; Archived Stories and Statistics with their rights; Leave folded (an admin's always is).
     func test_groupMoreMenu_admin() {
         let menu = profileGroupMoreMenu(self.supergroup(isAdmin: true, canEditStories: true, canViewStats: true, canSetAutoDelete: true))
-        XCTAssertEqual(self.kinds(menu), ["boostGroup", "archivedStories", "statistics", "autoDelete(current: nil)", "clearMessages", "-", "leaveGroup"])
+        XCTAssertEqual(self.kinds(menu), ["boostGroup", "archivedStories", "statistics", "sgRecentActions", "sgAdministrators", "sgShowHiddenPinnedMessages", "autoDelete(current: nil)", "clearMessages", "-", "leaveGroup"] /* MARK: Swiftgram */)
     }
 
     /// The owner: Delete Group after Leave when the server lets them delete the history.
     func test_groupMoreMenu_ownerDeletes() {
         let menu = profileGroupMoreMenu(self.supergroup(isOwner: true, isAdmin: true, canSetAutoDelete: true, canClearForEveryone: true, canDeleteHistory: true))
-        XCTAssertEqual(self.kinds(menu), ["boostGroup", "autoDelete(current: nil)", "clearMessages", "-", "leaveGroup", "deleteGroup!"])
+        XCTAssertEqual(self.kinds(menu), ["boostGroup", "sgRecentActions", "sgAdministrators", "sgShowHiddenPinnedMessages", "autoDelete(current: nil)", "clearMessages", "-", "leaveGroup", "deleteGroup!"] /* MARK: Swiftgram */)
     }
 
     /// A non-member (or a removed one): Boost and Report; no Leave; a public group's history cannot be cleared.
     func test_groupMoreMenu_nonMember() {
         let menu = profileGroupMoreMenu(self.supergroup(isMember: false, canClearForMe: false))
-        XCTAssertEqual(self.kinds(menu), ["boostGroup", "report"])
+        XCTAssertEqual(self.kinds(menu), ["boostGroup", "report", "sgAdministrators", "sgShowHiddenPinnedMessages"] /* MARK: Swiftgram */)
     }
 
     /// Translate where the group's translation was hidden, after Statistics.
     func test_groupMoreMenu_translate() {
         let menu = profileGroupMoreMenu(self.supergroup(canViewStats: true, translationHidden: true, leaveInHeader: true))
-        XCTAssertEqual(self.kinds(menu), ["boostGroup", "statistics", "translate", "report", "clearMessages"])
+        XCTAssertEqual(self.kinds(menu), ["boostGroup", "statistics", "translate", "report", "sgAdministrators", "sgShowHiddenPinnedMessages", "clearMessages"] /* MARK: Swiftgram */)
     }
 
     /// The items that read the cached data wait for it (Boost, Archived, Statistics, Translate, Delete Group).
     func test_groupMoreMenu_beforeCachedData() {
         let menu = profileGroupMoreMenu(self.supergroup(isOwner: true, isAdmin: true, hasCachedData: false, canEditStories: true, canViewStats: true, canDeleteHistory: true))
-        XCTAssertEqual(self.kinds(menu), ["clearMessages", "-", "leaveGroup"])
+        XCTAssertEqual(self.kinds(menu), ["sgRecentActions", "sgAdministrators", "sgShowHiddenPinnedMessages", "clearMessages", "-", "leaveGroup"] /* MARK: Swiftgram */)
     }
 
     /// Clear Messages' submenu: Back, the group's title, then for everyone and for me as the history allows.
@@ -190,6 +190,12 @@ final class ProfileGroupMenusTests: XCTestCase {
     func test_addMembersRow_tapAddsMembers() {
         XCTAssertEqual(profileSectionRowInteraction(.addMembers), ProfileRowInteraction(tap: .perform(.addMembers), menu: []))
     }
+
+    // MARK: Swiftgram
+    func test_recentActionsRow_opensAdminLog() {
+        XCTAssertEqual(profileSectionRowInteraction(.sgRecentActions), ProfileRowInteraction(tap: .perform(.openGroupRecentActions), menu: []))
+    }
+    //
 
     // MARK: Which member an action names (slice 5b review I2)
 

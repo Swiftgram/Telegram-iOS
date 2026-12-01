@@ -112,8 +112,7 @@ extension ProfileSnapshot {
             link: link,
             description: about,
             showsCommunityCard: showsCommunityCard,
-            // Today's Administrators, Subscribers and Requests: the owner or an admin who bans (PIT:783-804).
-            canViewMembers: isCreator || channel.adminRights?.rights.contains(.canBanUsers) == true,
+            canViewMembers: isCreator || isAdmin, // MARK: Swiftgram
             adminCount: cachedData?.participantsSummary.adminCount.map(Int.init),
             memberCount: cachedData?.participantsSummary.memberCount.map(Int.init),
             requestCount: data.requests.map { Int($0.count) } ?? 0,

@@ -1,3 +1,9 @@
+// MARK: Swiftgram
+import SGSimpleSettings
+#if DEBUG
+import SGDebugUI
+#endif
+//
 import Foundation
 import UIKit
 import Display
@@ -13,6 +19,7 @@ import ProfileModel
 import SettingsModel
 import AccountUtils
 import ContextUI
+import PeerInfoCommon // MARK: Swiftgram
 import AccountPeerContextItem
 import QrCode
 import NavigationExpansionTransition
@@ -278,8 +285,12 @@ public final class SettingsScreen: ViewControllerComponentContainer, PeerInfoScr
     /// A bar key's action (today's `performNavigationButtonAction` for Settings).
     func performBarKey(_ key: PeerInfoHeaderNavigationButtonKey) {
         switch key {
+        // MARK: Swiftgram
+        case .back:
+            self.dismiss()
+        //
         case .qrCode:
-            self.openQrCode(fromNavigationButton: true)
+            self.openQrCode(fromNavigationButton: !SGSimpleSettings.shared.hideTabBar) // MARK: Swiftgram: only a leading QR key can lend its capsule.
         case .search:
             self.activateSearch()
         case .edit:
@@ -306,6 +317,7 @@ public final class SettingsScreen: ViewControllerComponentContainer, PeerInfoScr
 
     override public func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        self.pageView?.state?.updated(transition: .immediate) // MARK: Swiftgram: refresh the ID row after returning from Swiftgram settings.
         preheatQrCode()
         self.refreshPersonalChannelsIfNeeded()
     }
@@ -383,6 +395,10 @@ public final class SettingsScreen: ViewControllerComponentContainer, PeerInfoScr
 
     /// Today's account switcher: Add Account, this account, then the others (a tap switches).
     override public func tabBarItemContextAction(sourceView: ContextExtractedContentContainingView, gesture: ContextGesture) {
+        self.sgPresentAccountSwitcher(source: SettingsTabContextReferenceContentSource(sourceView: sourceView), gesture: gesture) // MARK: Swiftgram
+    }
+
+    private func sgPresentAccountSwitcher(source: ContextReferenceContentSource, gesture: ContextGesture?) { // MARK: Swiftgram
         guard let (maybePrimary, other) = self.accountsAndPeersValue, let primary = maybePrimary else {
             return
         }
@@ -390,6 +406,22 @@ public final class SettingsScreen: ViewControllerComponentContainer, PeerInfoScr
         let strings = presentationData.strings
 
         var items: [ContextMenuItem] = []
+        // MARK: Swiftgram
+        #if DEBUG
+        items.append(.action(ContextMenuActionItem(text: "Swiftgram Debug", icon: { _ in nil }, action: { [weak self] _, f in
+            guard let self else {
+                return
+            }
+            let controller = sgDebugController(context: self.context)
+            if self.navigationController != nil {
+                self.push(controller)
+            } else {
+                self.parentController?.pushViewController(controller)
+            }
+            f(.dismissWithoutContent)
+        })))
+        #endif
+        //
         items.append(.action(ContextMenuActionItem(text: strings.Settings_AddAccount, icon: { theme in
             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Add"), color: theme.contextMenu.primaryColor)
         }, action: { [weak self] _, f in
@@ -409,7 +441,7 @@ public final class SettingsScreen: ViewControllerComponentContainer, PeerInfoScr
                 f(.dismissWithoutContent)
             }), true))
         }
-        let controller = makeContextController(presentationData: presentationData, source: .reference(SettingsTabContextReferenceContentSource(sourceView: sourceView)), items: .single(ContextController.Items(content: .list(items))), recognizer: nil, gesture: gesture)
+        let controller = makeContextController(presentationData: presentationData, source: .reference(source) /* MARK: Swiftgram */, items: .single(ContextController.Items(content: .list(items))), recognizer: nil, gesture: gesture)
         self.context.sharedContext.mainWindow?.presentInGlobalOverlay(controller)
     }
 
@@ -694,6 +726,14 @@ public final class SettingsScreen: ViewControllerComponentContainer, PeerInfoScr
         self.barKeys?.updateButtonColor(data.theme.buttonColor, transition: transition)
     }
 }
+
+// MARK: Swiftgram
+extension SettingsScreen: SGAccountSwitcherContextActionProvider {
+    public func tabBarItemContextActionRawUIView(sourceView: UIView, gesture: ContextGesture?) {
+        self.sgPresentAccountSwitcher(source: HeaderContextReferenceContentSource(controller: self, sourceView: sourceView), gesture: gesture)
+    }
+}
+//
 
 /// The chat accepts a suggested photo through the Settings tab (`SettingsTabScreen`).
 extension SettingsScreen: SettingsTabScreen {

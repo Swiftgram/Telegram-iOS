@@ -10,7 +10,7 @@ public struct ProfileChannelSnapshot: Equatable {
     public var description: String?
     /// Linked to a community the viewer belongs to (today's community card).
     public var showsCommunityCard: Bool
-    /// The owner or an admin who may ban users: Administrators, Subscribers and Member Requests (PIT:783-804).
+    /// The owner or any admin: Administrators, Subscribers and available Member Requests. // MARK: Swiftgram
     public var canViewMembers: Bool
     public var adminCount: Int?
     public var memberCount: Int?

@@ -34,12 +34,25 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertEqual(self.rows(f, in: .phone), [.suggestion(.validatePassword)])
     }
 
-    func testAccountsSectionOnlyWithOtherAccounts() {
+    // MARK: Swiftgram
+    func testAddAccountAppearsAsSoonAsAccountSettingsAreAvailable() {
         var f = self.facts()
         XCTAssertTrue(self.rows(f, in: .accounts).isEmpty)
+        f.sgShowsAddAccount = true
+        XCTAssertEqual(self.rows(f, in: .accounts), [.addAccount])
         f.otherAccounts = [SettingsAccount(id: 7, unread: 3)]
         XCTAssertEqual(self.rows(f, in: .accounts), [.account(SettingsAccount(id: 7, unread: 3)), .addAccount])
     }
+
+    func testSwiftgramRowsAndProfileId() {
+        var f = self.facts()
+        XCTAssertEqual(self.rows(f, in: .sgSwiftgram), [.sgSwiftgram])
+        f.sgShowsSwiftgramPro = true
+        f.sgProfileId = "123456789"
+        XCTAssertEqual(self.rows(f, in: .sgSwiftgram), [.sgSwiftgramPro, .sgSwiftgram])
+        XCTAssertEqual(self.rows(f, in: .edit), [.photo(hasPhoto: false), .sgProfileId("123456789")])
+    }
+    //
 
     func testWalletRowNeedsAvailabilityAndShowsBalanceAboveACent() {
         var f = self.facts()
@@ -66,13 +79,14 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertEqual(self.rows(f, in: .apps), [.bot(SettingsBot(id: 1, isNew: true)), .bot(SettingsBot(id: 2, isNew: false))])
     }
 
-    func testContactsRowOnlyWithTheNewsFeed() {
+    // MARK: Swiftgram
+    func testContactsRowAlwaysAvailableAndKeepsWarning() {
         var f = self.facts()
-        XCTAssertEqual(self.rows(f, in: .shortcuts), [.savedMessages, .recentCalls, .devices(.empty), .chatFolders])
-        f.newsFeedEnabled = true
+        XCTAssertEqual(self.rows(f, in: .shortcuts), [.savedMessages, .recentCalls, .contacts(warning: false), .devices(.empty), .chatFolders])
         f.contactsWarning = true
         XCTAssertEqual(self.rows(f, in: .shortcuts), [.savedMessages, .recentCalls, .contacts(warning: true), .devices(.empty), .chatFolders])
     }
+    //
 
     func testAdvancedRowsInTodaysOrder() {
         var f = self.facts()
@@ -87,6 +101,10 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertEqual(self.rows(f, in: .payment), [.premium, .business])
         f.starsValue = 0
         f.starsIsPositive = false
+        // MARK: Swiftgram
+        XCTAssertEqual(self.rows(f, in: .payment), [.premium, .stars(showsBalance: false), .business])
+        f.sgCanGrantGifts = true
+        //
         XCTAssertEqual(self.rows(f, in: .payment), [.premium, .stars(showsBalance: false), .business, .sendGift])
         // Premium disabled: only what a balance or the account's own Premium keeps.
         f.premiumDisabled = true
@@ -107,19 +125,21 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertEqual(self.rows(f, in: .extra), [.passport])
     }
 
-    func testAccountLimitThreeOrFourWithPremiumTestsNotCounted() {
-        let free = SettingsAccountKind(isPremium: false, isTest: false)
-        let premium = SettingsAccountKind(isPremium: true, isTest: false)
-        let test = SettingsAccountKind(isPremium: true, isTest: true)
-        XCTAssertEqual(settingsAddAccountLimit(current: free, others: [free]).reached, false)
-        XCTAssertEqual(settingsAddAccountLimit(current: free, others: [free, free]).reached, true)
-        XCTAssertEqual(settingsAddAccountLimit(current: free, others: [free, free]).count, 3)
-        XCTAssertEqual(settingsAddAccountLimit(current: premium, others: [free, free]).reached, false)
-        XCTAssertEqual(settingsAddAccountLimit(current: free, others: [premium, free]).reached, false)
-        XCTAssertEqual(settingsAddAccountLimit(current: free, others: [free, test, test]).reached, false)
-        // A test current account does not raise the limit.
-        XCTAssertEqual(settingsAddAccountLimit(current: SettingsAccountKind(isPremium: true, isTest: true), others: [free, free]).reached, true)
+    // MARK: Swiftgram
+    func testSwiftgramAccountLimitsAndBackupReminder() {
+        func policy(_ otherProductionAccounts: Int) -> (count: Int, reached: Bool, needsBackupReminder: Bool) {
+            return sgSettingsAddAccountLimit(otherAccountsTestingEnvironment: [true] + Array(repeating: false, count: otherProductionAccounts), maximum: 500, safeMaximum: 6)
+        }
+        XCTAssertEqual(policy(0).count, 1)
+        XCTAssertEqual(policy(4).count, 5)
+        XCTAssertFalse(policy(4).needsBackupReminder)
+        XCTAssertTrue(policy(5).needsBackupReminder)
+        XCTAssertFalse(policy(498).reached)
+        XCTAssertTrue(policy(498).needsBackupReminder)
+        XCTAssertTrue(policy(499).reached)
+        XCTAssertFalse(policy(499).needsBackupReminder)
     }
+    //
 
     func testTabBadgeAttentionOnlyForWarningsPhoneAndPassword() {
         XCTAssertEqual(settingsTabBadge(notificationsWarning: false, validatePhone: false, validatePassword: false, otherAccountsUnread: 0), SettingsTabBadge.none)
@@ -164,7 +184,7 @@ final class SettingsModelTests: XCTestCase {
         f.suggestion = .setupPassword
         f.hasPassport = true
         let sections = settingsSections(f).map(\.section)
-        XCTAssertEqual(sections, [.edit, .phone, .myProfile, .shortcuts, .advanced, .payment, .extra, .support])
+        XCTAssertEqual(sections, [.edit, .phone, .myProfile, .sgSwiftgram, .shortcuts, .advanced, .payment, .extra, .support]) // MARK: Swiftgram
         XCTAssertEqual(self.rows(f, in: .myProfile), [.myProfile])
         XCTAssertEqual(self.rows(f, in: .support), [.askQuestion, .faq, .features])
     }

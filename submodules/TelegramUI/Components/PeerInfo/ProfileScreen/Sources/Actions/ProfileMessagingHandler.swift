@@ -31,6 +31,12 @@ final class ProfileMessagingHandler: ProfileActionHandler {
             self.openChat(changeColors: true)
         case .translateChat:
             self.translateChat()
+        // MARK: Swiftgram
+        case .sgShowHiddenPinnedMessages:
+            let chatPeerId = self.environment.chatPeerId
+            NotificationCenter.default.post(name: Notification.Name("SGShowHiddenPinnedMessages"), object: chatPeerId)
+            self.openChat(changeColors: false)
+        //
         default:
             return false
         }

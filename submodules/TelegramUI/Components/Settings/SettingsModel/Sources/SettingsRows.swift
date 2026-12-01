@@ -9,6 +9,7 @@ public enum SettingsSection: Int, CaseIterable {
     case myProfile
     case wallet
     case proxy
+    case sgSwiftgram // MARK: Swiftgram
     case apps
     case shortcuts
     case advanced
@@ -110,6 +111,11 @@ public enum SettingsRow: Equatable {
     /// Money: the balance as its label above 0.01 TON; the NEW pill after its title always.
     case wallet(showsBalance: Bool)
     case proxy(SettingsProxyState)
+    // MARK: Swiftgram
+    case sgProfileId(String)
+    case sgSwiftgram
+    case sgSwiftgramPro
+    //
     case bot(SettingsBot)
     case savedMessages
     case recentCalls
@@ -149,7 +155,12 @@ public struct SettingsFacts: Equatable {
     /// nil without proxy servers.
     public var proxy: SettingsProxyState?
     public var bots: [SettingsBot] = []
-    public var newsFeedEnabled: Bool = false
+    // MARK: Swiftgram
+    public var sgProfileId: String?
+    public var sgShowsAddAccount: Bool = false
+    public var sgShowsSwiftgramPro: Bool = false
+    public var sgCanGrantGifts: Bool = false
+    //
     public var contactsWarning: Bool = false
     public var otherSessionsCount: Int?
     public var qrLoginEnabled: Bool = false
@@ -186,12 +197,17 @@ public func settingsSections(_ f: SettingsFacts) -> [(section: SettingsSection, 
     if !f.hasUsername {
         edit.append(.setUsername)
     }
+    // MARK: Swiftgram
+    if let id = f.sgProfileId {
+        edit.append(.sgProfileId(id))
+    }
+    //
     rows[.edit] = edit
 
     if let suggestion = f.suggestion {
         rows[.phone] = [.suggestion(suggestion)]
     }
-    if !f.otherAccounts.isEmpty {
+    if !f.otherAccounts.isEmpty || f.sgShowsAddAccount { // MARK: Swiftgram
         rows[.accounts] = f.otherAccounts.map(SettingsRow.account) + [.addAccount]
     }
     rows[.myProfile] = [.myProfile]
@@ -201,12 +217,12 @@ public func settingsSections(_ f: SettingsFacts) -> [(section: SettingsSection, 
     if let proxy = f.proxy {
         rows[.proxy] = [.proxy(proxy)]
     }
+    rows[.sgSwiftgram] = f.sgShowsSwiftgramPro ? [.sgSwiftgramPro, .sgSwiftgram] : [.sgSwiftgram] // MARK: Swiftgram
     rows[.apps] = f.bots.map(SettingsRow.bot)
 
-    var shortcuts: [SettingsRow] = [.savedMessages, .recentCalls]
-    if f.newsFeedEnabled {
-        shortcuts.append(.contacts(warning: f.contactsWarning))
-    }
+    // MARK: Swiftgram: the Contacts tab is optional, so keep its Settings entry available.
+    var shortcuts: [SettingsRow] = [.savedMessages, .recentCalls, .contacts(warning: f.contactsWarning)]
+    //
     shortcuts.append(.devices(settingsDevicesLabel(otherSessions: f.otherSessionsCount, qrLoginEnabled: f.qrLoginEnabled)))
     shortcuts.append(.chatFolders)
     rows[.shortcuts] = shortcuts
@@ -227,7 +243,7 @@ public func settingsSections(_ f: SettingsFacts) -> [(section: SettingsSection, 
     if showsPremium {
         payment.append(.business)
     }
-    if f.starsValue != nil, !f.premiumDisabled || f.starsIsPositive {
+    if f.starsValue != nil, f.sgCanGrantGifts /* MARK: Swiftgram */, !f.premiumDisabled || f.starsIsPositive {
         payment.append(.sendGift)
     }
     rows[.payment] = payment
@@ -250,34 +266,14 @@ public func settingsSections(_ f: SettingsFacts) -> [(section: SettingsSection, 
     }
 }
 
-/// An account as the Add Account limit counts it.
-public struct SettingsAccountKind: Equatable {
-    public var isPremium: Bool
-    public var isTest: Bool
-
-    public init(isPremium: Bool, isTest: Bool) {
-        self.isPremium = isPremium
-        self.isTest = isTest
-    }
+// MARK: Swiftgram
+/// Count the current account and other production accounts, as in legacy Settings.
+public func sgSettingsAddAccountLimit(otherAccountsTestingEnvironment: [Bool], maximum: Int, safeMaximum: Int) -> (count: Int, reached: Bool, needsBackupReminder: Bool) {
+    let count = 1 + otherAccountsTestingEnvironment.filter { !$0 }.count
+    let reached = count >= maximum
+    return (count, reached, !reached && count + 1 > safeMaximum)
 }
-
-/// Today's Add Account limit (`PeerInfoScreenSettingsActions.swift`, `.addAccount`): 3 accounts, or 4 when this account
-/// (outside the test environment) or any other non-test account is Premium; test accounts are not counted. `count` is
-/// what the limit screen shows.
-public func settingsAddAccountLimit(current: SettingsAccountKind, others: [SettingsAccountKind]) -> (count: Int, limit: Int, reached: Bool) {
-    var limit = 3
-    if current.isPremium && !current.isTest {
-        limit = 4
-    }
-    var count = 1
-    for other in others where !other.isTest {
-        if other.isPremium {
-            limit = 4
-        }
-        count += 1
-    }
-    return (count, limit, count >= limit)
-}
+//
 
 /// The Settings tab's badge (today's tab item).
 public enum SettingsTabBadge: Equatable {

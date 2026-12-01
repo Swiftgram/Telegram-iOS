@@ -1,3 +1,7 @@
+// MARK: Swiftgram
+import SGSettingsUI
+import SGStrings
+//
 import Foundation
 import UIKit
 import Display
@@ -61,6 +65,10 @@ enum SettingsDestination {
     case stars
     case ton
     case wallet
+    // MARK: Swiftgram
+    case sgSwiftgram
+    case sgSwiftgramPro
+    //
 }
 
 /// Today's Settings destinations (`PeerInfoScreenSettingsActions.swift`'s `openSettings(section:)`, ported to the Settings
@@ -122,6 +130,18 @@ extension SettingsScreen {
     func openSettings(_ destination: SettingsDestination) {
         let context = self.context
         switch destination {
+        // MARK: Swiftgram
+        case .sgSwiftgram:
+            self.push(sgSettingsController(context: context))
+        case .sgSwiftgramPro:
+            if context.sharedContext.immediateSGStatus.status > 1 {
+                self.push(context.sharedContext.makeSGProController(context: context))
+            } else if let payWallController = context.sharedContext.makeSGPayWallController(context: context) {
+                self.present(payWallController, in: .window(.root), with: ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
+            } else {
+                self.present(context.sharedContext.makeSGUpdateIOSController(), animated: true)
+            }
+        //
         case .avatar:
             self.openAvatarForEditing()
         case .edit:
@@ -344,16 +364,13 @@ extension SettingsScreen {
         }
     }
 
-    /// Today's Add Account (PSA:225-263): the Premium limit screen at the limit (`settingsAddAccountLimit`), else a new
-    /// authorization.
+    /// Add Account: show the limit screen or start a new authorization, warning above the safe count. // MARK: Swiftgram
     func addAccount() {
         let context = self.context
         let _ = (activeAccountsAndPeers(context: context)
         |> take(1)
-        |> deliverOnMainQueue).startStandalone(next: { accountAndPeer, accountsAndPeers in
-            let current = SettingsAccountKind(isPremium: accountAndPeer?.1.isPremium == true, isTest: context.account.testingEnvironment)
-            let others = accountsAndPeers.map { SettingsAccountKind(isPremium: $0.1.isPremium, isTest: $0.0.account.testingEnvironment) }
-            let limit = settingsAddAccountLimit(current: current, others: others)
+        |> deliverOnMainQueue).startStandalone(next: { [weak self] _, accountsAndPeers in // MARK: Swiftgram
+            let limit = sgSettingsAddAccountLimit(otherAccountsTestingEnvironment: accountsAndPeers.map { $0.0.account.testingEnvironment }, maximum: maximumSwiftgramNumberOfAccounts, safeMaximum: maximumSafeNumberOfAccounts) // MARK: Swiftgram
             if limit.reached {
                 var replaceImpl: ((ViewController) -> Void)?
                 let controller = PremiumLimitScreen(context: context, subject: .accounts, count: Int32(limit.count), action: {
@@ -367,6 +384,19 @@ extension SettingsScreen {
                 if let navigationController = context.sharedContext.mainWindow?.viewController as? NavigationController {
                     navigationController.pushViewController(controller)
                 }
+            // MARK: Swiftgram
+            } else if limit.needsBackupReminder, let self {
+                let presentationData = self.presentationData
+                let alert = textAlertController(context: context, updatedPresentationData: nil, title: presentationData.strings.ChatList_DeleteSavedMessagesConfirmationTitle, text: i18n("Auth.AccountBackupReminder", presentationData.strings.baseLanguageCode), actions: [
+                    TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {
+                        context.sharedContext.beginNewAuth(testingEnvironment: context.account.testingEnvironment)
+                    })
+                ])
+                // The hidden-tab switcher can invoke this while Settings itself is offscreen.
+                let navigationController = context.sharedContext.mainWindow?.viewController as? NavigationController
+                let presenter = (navigationController?.topViewController as? ViewController) ?? self
+                presenter.present(alert, in: .window(.root))
+            //
             } else {
                 context.sharedContext.beginNewAuth(testingEnvironment: context.account.testingEnvironment)
             }

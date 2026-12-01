@@ -132,7 +132,12 @@ public func profileGroupMoreMenu(_ input: ProfileGroupMenuInput) -> [ProfileMenu
         }
         if !input.isAdmin && !input.isOwner {
             items.append(groupEntry(.report, .report))
+        // MARK: Swiftgram
+        } else {
+            items.append(groupEntry(.sgRecentActions, .openGroupRecentActions))
         }
+        items.append(groupEntry(.sgShowHiddenPinnedMessages, .sgShowHiddenPinnedMessages))
+        //
         if input.canSetAutoDelete {
             items.append(autoDelete)
         }
@@ -161,7 +166,13 @@ public func profileGroupMoreMenu(_ input: ProfileGroupMenuInput) -> [ProfileMenu
     }
     if !input.isAdmin && !input.isOwner {
         items.append(groupEntry(.report, .report))
+    // MARK: Swiftgram
+    } else {
+        items.append(groupEntry(.sgRecentActions, .openGroupRecentActions))
     }
+    items.append(groupEntry(.sgAdministrators, .openGroupAdmins))
+    items.append(groupEntry(.sgShowHiddenPinnedMessages, .sgShowHiddenPinnedMessages))
+    //
     if input.canSetAutoDelete {
         items.append(autoDelete)
     }
