@@ -29,7 +29,8 @@ extension ChatListV2Screen {
     }
 
     var sgCanSwipeToStoryCamera: Bool {
-        return self.isStoryPostingAvailable && !SGSimpleSettings.shared.hideStories && !SGSimpleSettings.shared.disableSwipeToRecordStory
+        // Hide Stories controls the header; the camera swipe has its own setting.
+        return self.isStoryPostingAvailable && !SGSimpleSettings.shared.disableSwipeToRecordStory
     }
     //
 
