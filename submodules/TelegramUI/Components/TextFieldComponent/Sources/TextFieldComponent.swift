@@ -1,3 +1,7 @@
+// MARK: Swiftgram
+import SGInputToolbar
+//
+
 import Foundation
 import UIKit
 import Display
@@ -369,7 +373,6 @@ public final class TextFieldComponent: Component {
         public var inputTextView: UITextView {
             return self.textView
         }
-        
         private var component: TextFieldComponent?
         private weak var state: EmptyComponentState?
         private var isUpdating: Bool = false
@@ -449,6 +452,7 @@ public final class TextFieldComponent: Component {
                     )
                 }
             }
+            
         }
         
         required init?(coder: NSCoder) {
@@ -1946,6 +1950,116 @@ extension TextFieldComponent.InputState {
             return TextFieldComponent.InputState(inputText: result, selectionRange: selectionRange)
         } else {
             return self
+        }
+    }
+}
+
+
+extension TextFieldComponent.View {
+    
+    // MARK: Swiftgram
+    public func sgToolbarAction(_ action: SGInputToolbarAction) {
+        switch action {
+            case .quote:
+                self.sgToggleToolbarAttribute(key: ChatTextInputAttributes.block, value: ChatTextInputTextQuoteAttribute(kind: .quote, isCollapsed: false))
+            case .spoiler:
+                self.sgToggleToolbarAttribute(key: ChatTextInputAttributes.spoiler)
+            case .bold:
+                self.sgToggleToolbarAttribute(key: ChatTextInputAttributes.bold)
+            case .italic:
+                self.sgToggleToolbarAttribute(key: ChatTextInputAttributes.italic)
+            case .date:
+                break
+            case .monospace:
+                self.sgToggleToolbarAttribute(key: ChatTextInputAttributes.monospace)
+            case .link:
+                self.sgSelectLastWordIfIdle()
+                self.openLinkEditing()
+            case .underline:
+                self.sgToggleToolbarAttribute(key: ChatTextInputAttributes.underline)
+            case .strikethrough:
+                self.sgToggleToolbarAttribute(key: ChatTextInputAttributes.strikethrough)
+            case .code:
+                self.sgToggleToolbarAttribute(key: ChatTextInputAttributes.block, value: ChatTextInputTextQuoteAttribute(kind: .code(language: nil), isCollapsed: false))
+            case .newLine:
+                self.sgSetNewLine()
+            case .clearFormatting:
+                self.updateInputState { current in
+                    return current.clearFormattingAttributes()
+                }
+        }
+    }
+
+    private func sgToggleToolbarAttribute(key: NSAttributedString.Key, value: Any? = nil) {
+        self.updateInputState { current in
+            return Self.sgInputStateSelectingLastWordIfIdle(current).addFormattingAttribute(attribute: key, value: value)
+        }
+    }
+    
+    func sgSelectLastWordIfIdle() {
+        self.updateInputState { current in
+            return Self.sgInputStateSelectingLastWordIfIdle(current)
+        }
+    }
+
+    private static func sgInputStateSelectingLastWordIfIdle(_ current: TextFieldComponent.InputState) -> TextFieldComponent.InputState {
+        // Keep an existing selection; an empty field or a caret at the start needs no change.
+        let selectionRange = current.selectionRange
+        guard selectionRange.isEmpty, selectionRange.lowerBound > 0 else {
+            return current
+        }
+        // Use UTF-16 offsets to match the editor's selection range; reject an out-of-bounds caret.
+        let text = current.inputText.string as NSString
+        guard selectionRange.lowerBound <= text.length else {
+            return current
+        }
+        // Word boundaries remain whitespace/newlines, not punctuation or linguistic word boundaries.
+        let boundaries = CharacterSet.whitespacesAndNewlines
+        // Start at the caret, skipping whitespace backwards to the previous word's exclusive end.
+        var end = selectionRange.lowerBound
+        while end > 0, (boundaries as NSCharacterSet).characterIsMember(text.character(at: end - 1)) {
+            end -= 1
+        }
+        // Only whitespace before the caret: keep the current state.
+        guard end > 0 else {
+            return current
+        }
+        // Find the preceding boundary; a caret inside a word selects only the portion before it.
+        let boundary = text.rangeOfCharacter(from: boundaries, options: .backwards, range: NSRange(location: 0, length: end))
+        let start = boundary.location == NSNotFound ? 0 : NSMaxRange(boundary)
+        // Reuse the original attributed text; the caller commits selection and formatting together.
+        return TextFieldComponent.InputState(inputText: current.inputText, selectionRange: start ..< end)
+    }
+    //
+    
+    func sgSetNewLine() {
+        self.updateInputState { current in
+            let inputText = (current.inputText.mutableCopy() as? NSMutableAttributedString) ?? NSMutableAttributedString()
+            
+            // Check if there's selected text
+            let hasSelection = current.selectionRange.count > 0
+            
+            if hasSelection {
+                // Move selected text to new line
+                let selectedText = inputText.attributedSubstring(from: NSRange(current.selectionRange))
+                let newLineAttr = NSAttributedString(string: "\n")
+                
+                // Insert newline and selected text
+                inputText.replaceCharacters(in: NSRange(current.selectionRange), with: newLineAttr)
+                inputText.insert(selectedText, at: current.selectionRange.lowerBound + 1)
+                
+                // Update selection range to end of moved text
+                let newPosition = current.selectionRange.lowerBound + 1 + selectedText.length
+                return TextFieldComponent.InputState(inputText: inputText, selectionRange: newPosition ..< newPosition)
+            } else {
+                // Simple newline insertion at current position
+                let attributedString = NSAttributedString(string: "\n")
+                inputText.replaceCharacters(in: NSRange(current.selectionRange), with: attributedString)
+                
+                // Update cursor position
+                let newPosition = current.selectionRange.lowerBound + attributedString.length
+                return TextFieldComponent.InputState(inputText: inputText, selectionRange: newPosition ..< newPosition)
+            }
         }
     }
 }

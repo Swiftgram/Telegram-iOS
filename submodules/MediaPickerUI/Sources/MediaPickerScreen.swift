@@ -1,3 +1,5 @@
+import SGStrings // MARK: Swiftgram
+import SGSimpleSettings // MARK: Swiftgram
 import Foundation
 import UIKit
 import Display
@@ -480,6 +482,11 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
         fileprivate var isModernCameraHandedOff = false
         fileprivate var chatCameraCaptureState: Bool?
         private var isChatCameraCaptureUpdateScheduled = false
+        // MARK: Swiftgram
+        private var sgCreateModernCamera: (() -> CameraProtocol?)?
+        private var sgCameraPreviewObserver: NSObjectProtocol?
+        private var sgGenericCameraTile: UIView?
+        //
         
         fileprivate var avatarEditorPreviewView: AvatarEditorPreviewView?
         
@@ -802,6 +809,11 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
         }
         
         deinit {
+            // MARK: Swiftgram
+            if let observer = self.sgCameraPreviewObserver {
+                NotificationCenter.default.removeObserver(observer)
+            }
+            //
             self.itemsDisposable?.dispose()
             self.hiddenMediaDisposable?.dispose()
             self.selectionChangedDisposable?.dispose()
@@ -909,7 +921,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             let isSimulator = false
             #endif
             let isIpad = LegacyCameraImpl.shared.isIpad
-            let cameraCellBranch = mediaPickerCameraCellBranch(
+            let cameraCellBranch: MediaPickerCameraCellBranch = SGSimpleSettings.shared.disableGalleryCamera ? .none : mediaPickerCameraCellBranch( // MARK: Swiftgram
                 flagOn: controller.context.routesToChatMediaEditorV2(.inlineCameraCell) && controller.preparedCompletion != nil && controller.opensChatCameraWithHolder,
                 subject: cameraCellSubject,
                 isIpad: isIpad,
@@ -919,7 +931,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             
             switch cameraCellBranch {
             case .legacyAttachmentCamera:
-                let enableAnimations = self.controller?.context.sharedContext.energyUsageSettings.fullTranslucency ?? true
+                let enableAnimations = (self.controller?.context.sharedContext.energyUsageSettings.fullTranslucency ?? true) && !SGSimpleSettings.shared.disableGalleryCameraPreview // MARK: Swiftgram
   
                 let cameraView = TGAttachmentCameraView(forSelfPortrait: false, videoModeByDefault: controller.bannedSendPhotos != nil && controller.bannedSendVideos == nil)!
                 cameraView.clipsToBounds = true
@@ -949,10 +961,10 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 self.modernCameraView = cameraPreviewView
                 
                 let tapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(self.cameraTapped))
-                cameraPreviewView.addGestureRecognizer(tapGestureRecognizer)
+                self.cameraWrapperView.addGestureRecognizer(tapGestureRecognizer) // MARK: Swiftgram — Keep the neutral tile tappable.
                 self.modernCameraTapGestureRecognizer = tapGestureRecognizer
 
-                let enableAnimations = controller.context.sharedContext.energyUsageSettings.fullTranslucency
+                let enableAnimations = controller.context.sharedContext.energyUsageSettings.fullTranslucency && !SGSimpleSettings.shared.disableGalleryCameraPreview // MARK: Swiftgram
                 self.modernCameraHasLivePreview = enableAnimations
 
                 // Without a live preview the session is stopped right after its first frames (the camera starts
@@ -977,20 +989,28 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 }
                 self.gridHost.headerHostNode.addSubnode(self.cameraActivateAreaNode)
                 
-                let camera = cameraImpl.makeCamera(
-                    configuration: Camera.Configuration(
-                        preset: .hd1920x1080,
-                        position: .back,
-                        isDualEnabled: false,
-                        audio: false,
-                        photo: true,
-                        metadata: true,
-                        captureMode: .photo
-                    ),
-                    previewView: cameraPreviewView,
-                    secondaryPreviewView: nil
-                )
-                self.modernCamera = camera
+                // MARK: Swiftgram
+                // Construction itself starts capture. Defer it until inline preview or an explicit tap needs it.
+                self.sgCreateModernCamera = { [weak self, weak cameraPreviewView] in
+                    guard let self, let cameraPreviewView, !self.isModernCameraInvalidated else { return nil }
+                    let camera = cameraImpl.makeCamera(
+                        configuration: Camera.Configuration(
+                            preset: .hd1920x1080,
+                            position: .back,
+                            isDualEnabled: false,
+                            audio: false,
+                            photo: true,
+                            metadata: true,
+                            captureMode: .photo
+                        ),
+                        previewView: cameraPreviewView,
+                        secondaryPreviewView: nil
+                    )
+                    self.modernCamera = camera
+                    return camera
+                }
+                if self.modernCameraHasLivePreview { _ = self.sgCreateModernCamera?() }
+                //
             case .editorCamera:
                 let cameraImpl = LegacyCameraImpl.shared
                 var cameraPosition: Camera.Position = .back
@@ -1003,7 +1023,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 self.modernCameraView = cameraPreviewView
                 
                 let tapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(self.cameraTapped))
-                cameraPreviewView.addGestureRecognizer(tapGestureRecognizer)
+                self.cameraWrapperView.addGestureRecognizer(tapGestureRecognizer) // MARK: Swiftgram — Keep the neutral tile tappable.
                 self.modernCameraTapGestureRecognizer = tapGestureRecognizer
                 
                 if #available(iOS 13.0, *) {
@@ -1021,7 +1041,9 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 
                 self.cameraWrapperView.addSubview(cameraPreviewView)
                 
-                let setupCamera = {
+                // MARK: Swiftgram
+                self.sgCreateModernCamera = { [weak self, weak cameraPreviewView] in
+                    guard let self, let cameraPreviewView, !self.isModernCameraInvalidated else { return nil }
                     let camera = cameraImpl.makeCamera(
                         configuration: Camera.Configuration(
                             preset: .hd1920x1080,
@@ -1036,23 +1058,59 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                     )
                     self.modernCamera = camera
                     camera.startCapture()
+                    return camera
                 }
-                
                 if case .assets(nil, .createAvatar) = controller.subject {
-                    Queue.mainQueue().after(0.4, {
-                        setupCamera()
+                    Queue.mainQueue().after(0.4, { [weak self] in
+                        guard let self, !SGSimpleSettings.shared.disableGalleryCameraPreview, self.modernCamera == nil else { return }
+                        _ = self.sgCreateModernCamera?()
+                        self.updateIsCameraActive()
                     })
-                } else {
-                    setupCamera()
+                } else if !SGSimpleSettings.shared.disableGalleryCameraPreview {
+                    _ = self.sgCreateModernCamera?()
                 }
+                //
             case .none:
                 if (cameraCellSubject == .sticker || cameraCellSubject == .avatar) && !isIpad {
                 } else {
                     self.containerNode.clipsToBounds = true
                 }
             }
+            // MARK: Swiftgram
+            self.sgCameraPreviewObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: UserDefaults.standard, queue: .main) { [weak self] _ in
+                self?.updateIsCameraActive()
+            }
+            self.updateIsCameraActive()
+            //
         }
         
+        // MARK: Swiftgram
+        private func sgUpdateCameraTile() {
+            guard !self.isModernCameraHandedOff, self.modernCameraView?.superview === self.cameraWrapperView else { return }
+            let disabled = SGSimpleSettings.shared.disableGalleryCameraPreview
+            if disabled && self.sgGenericCameraTile == nil {
+                let tile = UIImageView(frame: self.cameraWrapperView.bounds)
+                tile.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                tile.backgroundColor = UIColor(white: 0.08, alpha: 1.0)
+                tile.contentMode = .scaleAspectFill
+                tile.clipsToBounds = true
+                tile.isUserInteractionEnabled = false
+                let front: Bool
+                if case .assets(nil, .createAvatar) = self.controller?.subject {
+                    front = true
+                } else {
+                    front = false
+                }
+                tile.image = UIImage(bundleImageName: front ? "Camera/SelfiePlaceholder" : "Camera/Placeholder")
+                self.cameraWrapperView.addSubview(tile)
+                self.sgGenericCameraTile = tile
+            }
+            self.sgGenericCameraTile?.isHidden = !disabled
+            self.modernCameraView?.alpha = disabled ? 0.0 : 1.0
+            if let tile = self.sgGenericCameraTile { self.cameraWrapperView.bringSubviewToFront(tile) }
+        }
+        //
+
         func updateTopEdgeEffect() {
             guard let offset = self.currentContentOffset else {
                 return
@@ -1135,19 +1193,22 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
         }
         
         @objc private func cameraTapped() {
-            guard let camera = self.modernCamera, let previewView = self.modernCameraView else {
+            // MARK: Swiftgram
+            guard !self.openingMedia, !self.isModernCameraInvalidated, !self.isModernCameraHandedOff, self.controller?.openCamera != nil,
+                let previewView = self.modernCameraView,
+                let camera = self.modernCamera ?? self.sgCreateModernCamera?() else {
                 return
             }
+            self.isModernCameraHandedOff = true
+            previewView.alpha = 1.0
+            previewView.isEnabled = true
+            camera.startCapture()
+            //
             let isChatCamera = self.cameraCellBranch == .chatCamera
+            // MARK: Swiftgram — Both modern camera branches transfer ownership before capture starts.
             if isChatCamera {
-                if self.openingMedia {
-                    return
-                }
                 self.dismissInput()
                 if !self.modernCameraHasLivePreview {
-                    // The cell's stop disabled the preview's connection; nothing else enables it for the camera screen.
-                    previewView.isEnabled = true
-                    camera.startCapture()
                     let _ = (previewView.isPreviewing
                     |> filter { $0 }
                     |> take(1)
@@ -1155,9 +1216,9 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                         previewView?.removePlaceholder(delay: 0.0)
                     })
                 }
-                self.isModernCameraHandedOff = true
                 self.chatCameraCaptureState = nil
             }
+            //
             self.modernCameraTapGestureRecognizer?.isEnabled = false
             self.controller?.openCamera?(
                 CameraHolder(
@@ -1169,7 +1230,6 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                             return
                         }
                         if isChatCamera {
-                            self.isModernCameraHandedOff = false
                             self.chatCameraCaptureState = nil
                             if !self.modernCameraHasLivePreview {
                                 previewView?.resetPlaceholder(front: false)
@@ -1177,7 +1237,6 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                             if !self.isModernCameraInvalidated {
                                 let _ = camera.setCaptureMode(.photo).startStandalone()
                             }
-                            self.updateIsCameraActive()
                         }
                         self.modernCameraTapGestureRecognizer?.isEnabled = true
                         if let previewView {
@@ -1187,6 +1246,12 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                                 previewView.layer.removeAllAnimations()
                             }
                         }
+                        // MARK: Swiftgram
+                        self.isModernCameraHandedOff = false
+                        self.sgGenericCameraTile?.removeFromSuperview()
+                        self.sgGenericCameraTile = nil
+                        self.updateIsCameraActive()
+                        //
                     }
                 )
             )
@@ -1194,8 +1259,19 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
         
         func updateIsCameraActive() {
             let isCameraActive = !self.isSuspended && !self.hasGallery && self.isCameraPreviewVisible
+            // MARK: Swiftgram
+            guard !self.isModernCameraHandedOff else { return }
+            let previewDisabled = SGSimpleSettings.shared.disableGalleryCameraPreview
+            self.modernCameraHasLivePreview = (self.controller?.context.sharedContext.energyUsageSettings.fullTranslucency ?? true) && !previewDisabled
+            self.sgUpdateCameraTile()
+            if self.modernCamera == nil, self.modernCameraView != nil, !self.isModernCameraInvalidated,
+                isCameraActive, self.cameraWrapperView.window != nil,
+                !previewDisabled, self.cameraCellBranch != .chatCamera || self.modernCameraHasLivePreview {
+                _ = self.sgCreateModernCamera?()
+            }
+            //
             if let cameraView = self.cameraView {
-                if isCameraActive {
+                if isCameraActive && !previewDisabled { // MARK: Swiftgram
                     cameraView.resumePreview()
                 } else {
                     cameraView.pausePreview()
@@ -1203,7 +1279,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             } else if let camera = self.modernCamera, let cameraView = self.modernCameraView {
                 if self.cameraCellBranch == .chatCamera {
                     self.scheduleChatCameraCaptureUpdate()
-                } else if isCameraActive {
+                } else if isCameraActive && !previewDisabled && !self.isModernCameraInvalidated { // MARK: Swiftgram
                     cameraView.isEnabled = true
                     camera.startCapture()
                 } else {
@@ -1960,6 +2036,13 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 return
             }
             controller.dismissAllTooltips()
+            // MARK: Swiftgram
+            if controller.sgSelectedMediaHasTelescope && controller.sgSelectedMediaHasPrice {
+                controller.isDismissing = false
+                controller.sgPresentTelescopePaidMediaNotice()
+                return
+            }
+            //
             
             var parameters = parameters
             if parameters == nil {
@@ -4003,10 +4086,22 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                                     return
                                 }
                                 
+                                // MARK: Swiftgram
+                                if self.sgSelectedMediaHasTelescope && (price ?? 0) <= 0 {
+                                    self.sgPresentTelescopePaidMediaNotice()
+                                    return
+                                }
+                                //
                                 let controller = self.context.sharedContext.makeStarsAmountScreen(context: self.context, initialValue: price, completion: { [weak self] amount in
                                     guard let self else {
                                         return
                                     }
+                                    // MARK: Swiftgram
+                                    if amount > 0 && self.sgSelectedMediaHasTelescope {
+                                        self.sgPresentTelescopePaidMediaNotice()
+                                        return
+                                    }
+                                    //
                                     if let selectionContext = self.interaction?.selectionState, let editingContext = self.interaction?.editingState {
                                         selectionContext.selectionLimit = Int32(self.enableMultiselection ? self.selectionLimit ?? 10 : 1)
                                         for case let item as TGMediaEditableItem in selectionContext.selectedItems() {
@@ -4147,6 +4242,12 @@ final class MediaPickerContext: AttachmentMediaPickerContext {
         guard let controller = self.controller else {
             return
         }
+        // MARK: Swiftgram
+        if price > 0 && controller.sgSelectedMediaHasTelescope {
+            controller.sgPresentTelescopePaidMediaNotice()
+            return
+        }
+        //
         if let selectionContext = controller.interaction?.selectionState, let editingContext = controller.interaction?.editingState {
             selectionContext.selectionLimit = 10
             for case let item as TGMediaEditableItem in selectionContext.selectedItems() {
@@ -5093,6 +5194,37 @@ public func coverMediaPickerController(
     controller.supportedOrientations = ViewControllerSupportedOrientations(regularSize: .all, compactSize: .portrait)
     return controller
 }
+
+// MARK: Swiftgram
+extension MediaPickerScreenImpl {
+    fileprivate var sgSelectedMediaHasTelescope: Bool {
+        return (self.interaction?.selectionState?.selectedItems() ?? []).contains { item in
+            guard let item = item as? TGMediaSelectableItem, let uniqueId = item.uniqueIdentifier else {
+                return false
+            }
+            return self.chatMediaEditorItemStore?.entry(for: uniqueId)?.values?.sgSendAsTelescope == true
+        }
+    }
+
+    fileprivate var sgSelectedMediaHasPrice: Bool {
+        guard let interaction = self.interaction else {
+            return false
+        }
+        return (interaction.selectionState?.selectedItems() ?? []).contains { item in
+            guard let item = item as? TGMediaEditableItem else {
+                return false
+            }
+            return (interaction.editingState.price(for: item)?.int64Value ?? 0) > 0
+        }
+    }
+
+    fileprivate func sgPresentTelescopePaidMediaNotice() {
+        let strings = self.presentationData.strings
+        let text = SGLocalizationManager.shared.localizedString("Telescope.PaidMediaConflict", strings.baseLanguageCode)
+        self.present(textAlertController(context: self.context, updatedPresentationData: self.updatedPresentationData, title: nil, text: text, actions: [TextAlertAction(type: .defaultAction, title: strings.Common_OK, action: {})]), in: .window(.root))
+    }
+}
+//
 
 private class SelectedButtonNode: ASDisplayNode {
     private let containerView: UIView

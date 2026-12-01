@@ -1,3 +1,5 @@
+import SGSimpleSettings // MARK: Swiftgram
+
 import Foundation
 import WebProxyTransport
 import Postbox
@@ -606,7 +608,7 @@ func initializedNetwork(accountId: AccountRecordId, arguments: NetworkInitializa
             
             let useTempAuthKeys: Bool = true
             
-            let context = MTContext(serialization: serialization, encryptionProvider: arguments.encryptionProvider, apiEnvironment: apiEnvironment, isTestingEnvironment: testingEnvironment, useTempAuthKeys: useTempAuthKeys)
+            let context = MTContext(serialization: serialization, encryptionProvider: arguments.encryptionProvider, apiEnvironment: apiEnvironment, isTestingEnvironment: testingEnvironment, useTempAuthKeys: useTempAuthKeys, forceLocalDNS: SGSimpleSettings.shared.localDNSForProxyHost) // MARK: Swiftgram
             context.refreshesTemporaryKeys = !supplementary
             
             if let networkSettings = networkSettings {
@@ -1915,7 +1917,7 @@ extension Network {
     /// queue. Set `Logger.setSharedLogger` first: that pause is logged, and `Logger.shared` asserts
     /// when no logger is set.
     static func makeForTesting(engine: NetworkEngine, basePath: String, encryptionProvider: EncryptionProvider, datacenterId: Int = 2, awaitsLaunchLead: Bool = false) -> Network {
-        let context = MTContext(serialization: Serialization(), encryptionProvider: encryptionProvider, apiEnvironment: MTApiEnvironment(deviceModelName: nil), isTestingEnvironment: true, useTempAuthKeys: true)
+        let context = MTContext(serialization: Serialization(), encryptionProvider: encryptionProvider, apiEnvironment: MTApiEnvironment(deviceModelName: nil), isTestingEnvironment: true, useTempAuthKeys: true, forceLocalDNS: false) // MARK: Swiftgram
         engine.activate()
         let connectionStatus = Promise<ConnectionStatus>(.waitingForNetwork)
         let launchTimeline = LaunchSyncTimeline(label: "test")

@@ -20,6 +20,8 @@ swift_library(
     ],
     deps = [
         "//submodules/TelegramUI/Components/AgentConnectScreen",
+        "//Swiftgram/SGSimpleSettings:SGSimpleSettings",
+        "//Swiftgram/SGInputToolbar:SGInputToolbar",
         "//submodules/Display",
         "//submodules/AsyncDisplayKit",
         "//submodules/SSignalKit/SwiftSignalKit",

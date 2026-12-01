@@ -1,3 +1,4 @@
+import SGSimpleSettings
 import Foundation
 import UIKit
 import Display
@@ -25,7 +26,7 @@ public func presentTranslateScreen(
     display: (ViewController) -> Void
 ) {
     let translationConfiguration = TranslationConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
-    var useSystemTranslation = false
+    var useSystemTranslation = SGSimpleSettings.shared.translationBackendEnum == .system
     switch translationConfiguration.manual {
     case .system:
         #if !targetEnvironment(macCatalyst)   // the system Translate sheet (translationPresentation) is unavailable in Mac Catalyst

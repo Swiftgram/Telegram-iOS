@@ -1,3 +1,4 @@
+import SGSimpleSettings // MARK: Swiftgram
 import Foundation
 import AVFoundation
 
@@ -430,6 +431,12 @@ func applyAudioSessionOutputMode(_ outputMode: AudioSessionOutputMode, type: Man
                     var alreadySet = false
                     if isHeadsetPluggedIn {
                         if case .voiceCall = updatedType, case .custom(.builtin) = outputMode {
+                        // MARK: Swiftgram
+                        } else if SGSimpleSettings.shared.forceBuiltInMic {
+                            let _ = try? AVAudioSession.sharedInstance().setPreferredInput(
+                                routes.first { $0.portType == .builtInMic }
+                            )
+                        //
                         } else {
                             loop: for route in routes {
                                 switch route.portType {

@@ -9,6 +9,7 @@ import StatisticsUI
 import PeerInfoData
 
 final class PeerInfoInteraction {
+    let notifyTextCopied: () -> Void
     let openChat: (EnginePeer.Id?) -> Void
     let openUsername: (String, Bool, Promise<Bool>?) -> Void
     let openPhone: (String, ASDisplayNode, ContextGesture?, Promise<Bool>?) -> Void
@@ -83,6 +84,7 @@ final class PeerInfoInteraction {
     let openWorkingHoursContextMenu: (ASDisplayNode, ContextGesture?) -> Void
     let openBusinessLocationContextMenu: (ASDisplayNode, ContextGesture?) -> Void
     let openBirthdayContextMenu: (ASDisplayNode, ContextGesture?) -> Void
+    let openSgContextMenu: (ASDisplayNode, ContextGesture?, SGContextMenuAction) -> Void
     let openMemberContextMenu: (PeerInfoMember, ASDisplayNode, ContextGesture?) -> Void
     let editingOpenAffiliateProgram: () -> Void
     let editingOpenVerifyAccounts: () -> Void
@@ -92,6 +94,7 @@ final class PeerInfoInteraction {
     let getController: () -> ViewController?
     
     init(
+        notifyTextCopied: @escaping () -> Void,
         openUsername: @escaping (String, Bool, Promise<Bool>?) -> Void,
         openPhone: @escaping (String, ASDisplayNode, ContextGesture?, Promise<Bool>?) -> Void,
         editingOpenSoundSettings: @escaping () -> Void,
@@ -166,6 +169,7 @@ final class PeerInfoInteraction {
         openWorkingHoursContextMenu: @escaping (ASDisplayNode, ContextGesture?) -> Void,
         openBusinessLocationContextMenu: @escaping (ASDisplayNode, ContextGesture?) -> Void,
         openBirthdayContextMenu: @escaping (ASDisplayNode, ContextGesture?) -> Void,
+        openSgContextMenu: @escaping (ASDisplayNode, ContextGesture?, SGContextMenuAction) -> Void,
         openMemberContextMenu: @escaping (PeerInfoMember, ASDisplayNode, ContextGesture?) -> Void,
         editingOpenAffiliateProgram: @escaping () -> Void,
         editingOpenVerifyAccounts: @escaping () -> Void,
@@ -174,6 +178,7 @@ final class PeerInfoInteraction {
         editingOpenBusinessChatBots: @escaping () -> Void,
         getController: @escaping () -> ViewController?
     ) {
+        self.notifyTextCopied = notifyTextCopied
         self.openUsername = openUsername
         self.openPhone = openPhone
         self.editingOpenSoundSettings = editingOpenSoundSettings
@@ -248,6 +253,7 @@ final class PeerInfoInteraction {
         self.openWorkingHoursContextMenu = openWorkingHoursContextMenu
         self.openBusinessLocationContextMenu = openBusinessLocationContextMenu
         self.openBirthdayContextMenu = openBirthdayContextMenu
+        self.openSgContextMenu = openSgContextMenu
         self.openMemberContextMenu = openMemberContextMenu
         self.editingOpenAffiliateProgram = editingOpenAffiliateProgram
         self.editingOpenVerifyAccounts = editingOpenVerifyAccounts

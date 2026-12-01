@@ -311,7 +311,7 @@ private func collectableExternalShareItems(context: AccountContext, subject: Sha
                 var restrictedText: String?
                 for attribute in message.attributes {
                     if let attribute = attribute as? RestrictedContentMessageAttribute {
-                        restrictedText = attribute.platformText(platform: "ios", contentSettings: contentSettings) ?? ""
+                        restrictedText = attribute.platformText(platform: "ios", contentSettings: contentSettings, chatId: message.author?.id.id._internalGetInt64Value() /* MARK: Swiftgram */) ?? ""
                     }
                 }
 

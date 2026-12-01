@@ -24,6 +24,7 @@ public func translationTargetLanguage(
     if baseLang.hasSuffix(rawSuffix) {
         baseLang = String(baseLang.dropLast(rawSuffix.count))
     }
+    baseLang = normalizeTranslationLanguage(baseLang) // MARK: Swiftgram
     var toLanguage = baseLang
 
     let fromLanguage = sourceLanguage

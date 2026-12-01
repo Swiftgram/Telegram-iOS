@@ -1,3 +1,7 @@
+// MARK: Swiftgram
+import TelegramUIPreferences
+import SGSimpleSettings
+
 import Foundation
 import UIKit
 import Display
@@ -445,7 +449,13 @@ private final class StoryContainerScreenComponent: Component {
         var longPressRecognizer: StoryLongPressRecognizer?
         
         private var pendingNavigationToItemId: EngineStoryId?
-                
+        
+        // MARK: Swiftgram
+        private let storiesWarning = ComponentView<Empty>()
+        private var displayStoriesWarningDisposable: Disposable?
+        private var isDisplayingStoriesWarning: Bool = false
+        //
+        
         private let interactionGuide = ComponentView<Empty>()
         private var isDisplayingInteractionGuide: Bool = false
         private var displayInteractionGuideDisposable: Disposable?
@@ -487,7 +497,7 @@ private final class StoryContainerScreenComponent: Component {
                 guard let self, let stateValue = self.stateValue, let slice = stateValue.slice, let itemSetView = self.visibleItemSetViews[slice.peer.id], let itemSetComponentView = itemSetView.view.view as? StoryItemSetContainerComponent.View else {
                     return []
                 }
-                if self.isDisplayingInteractionGuide {
+                if self.isDisplayingInteractionGuide || self.isDisplayingStoriesWarning {
                     return []
                 }
                 if self.isCardLayout {
@@ -620,7 +630,7 @@ private final class StoryContainerScreenComponent: Component {
                 guard let self else {
                     return false
                 }
-                if self.isDisplayingInteractionGuide {
+                if self.isDisplayingInteractionGuide || self.isDisplayingStoriesWarning {
                     return false
                 }
                 if let stateValue = self.stateValue, let slice = stateValue.slice, let itemSetView = self.visibleItemSetViews[slice.peer.id] {
@@ -778,6 +788,7 @@ private final class StoryContainerScreenComponent: Component {
         
         deinit {
             self.contentUpdatedDisposable?.dispose()
+            self.displayStoriesWarningDisposable?.dispose()
             self.volumeButtonsListenerShouldBeActiveDisposable?.dispose()
             self.headphonesDisposable?.dispose()
             self.stealthModeDisposable?.dispose()
@@ -1162,7 +1173,7 @@ private final class StoryContainerScreenComponent: Component {
                     guard let self else {
                         return
                     }
-                    if !value && !self.isDisplayingInteractionGuide {
+                    if !value && !self.isDisplayingInteractionGuide && !self.isDisplayingStoriesWarning { // MARK: Swiftgram
                         if let stateValue = self.stateValue, let slice = stateValue.slice, let itemSetView = self.visibleItemSetViews[slice.peer.id], let currentItemView = itemSetView.view.view as? StoryItemSetContainerComponent.View {
                             currentItemView.maybeDisplayReactionTooltip()
                         }
@@ -1283,6 +1294,11 @@ private final class StoryContainerScreenComponent: Component {
         
         private var previousBackNavigationTime: Double?
         private func navigate(direction: StoryItemSetContainerComponent.NavigationDirection) {
+            // MARK: Swiftgram
+            guard !self.isDisplayingStoriesWarning else {
+                return
+            }
+            //
             guard let component = self.component, let environment = self.environment, let controller = environment.controller() as? StoryContainerScreen else {
                 return
             }
@@ -1343,7 +1359,7 @@ private final class StoryContainerScreenComponent: Component {
             guard let stateValue = self.stateValue, let slice = stateValue.slice, let itemSetView = self.visibleItemSetViews[slice.peer.id], let itemSetComponentView = itemSetView.view.view as? StoryItemSetContainerComponent.View else {
                 return false
             }
-            if self.isDisplayingInteractionGuide || self.itemSetPanState != nil {
+            if self.isDisplayingInteractionGuide || self.isDisplayingStoriesWarning || self.itemSetPanState != nil { // MARK: Swiftgram
                 return false
             }
             if !itemSetComponentView.allowsInteractiveGestures() || !itemSetComponentView.storyAccessibilityCanNavigate() {
@@ -1384,7 +1400,16 @@ private final class StoryContainerScreenComponent: Component {
         
         func accessibilityFocusShownStory() {
             Queue.mainQueue().after(0.5, { [weak self] in
-                guard let self, let slice = self.stateValue?.slice, let itemSetView = self.visibleItemSetViews[slice.peer.id], let itemSetComponentView = itemSetView.view.view as? StoryItemSetContainerComponent.View else {
+                // MARK: Swiftgram
+                guard let self, !self.isDisplayingStoriesWarning else {
+                    return
+                }
+                if self.isDisplayingInteractionGuide {
+                    UIAccessibility.post(notification: .layoutChanged, argument: self.interactionGuide.view)
+                    return
+                }
+                //
+                guard let slice = self.stateValue?.slice, let itemSetView = self.visibleItemSetViews[slice.peer.id], let itemSetComponentView = itemSetView.view.view as? StoryItemSetContainerComponent.View else { // MARK: Swiftgram
                     return
                 }
                 UIAccessibility.post(notification: .layoutChanged, argument: itemSetComponentView.storyAccessibilityFocusElement())
@@ -1473,6 +1498,15 @@ private final class StoryContainerScreenComponent: Component {
                     }
                 })
                 
+                // MARK: Swiftgram
+                if SGSimpleSettings.shared.warnOnStoriesOpen {
+                    self.isDisplayingStoriesWarning = true
+                    if update {
+                        self.state?.updated(transition: .immediate)
+                    }
+                }
+                //
+                
                 update = true
             }
             
@@ -1531,6 +1565,13 @@ private final class StoryContainerScreenComponent: Component {
                         if case .file = slice.item.storyItem.media {
                             isVideo = true
                         }
+                        // MARK: Swiftgram
+                        // TODO(swiftgram): Show warning on each new peerId story
+                        /* if SGSimpleSettings.shared.warnOnStoriesOpen, let previousSlice = stateValue?.previousSlice, previousSlice.peer.id != slice.peer.id {
+                            self.isDisplayingStoriesWarning = SGSimpleSettings.shared.warnOnStoriesOpen
+                            update = false
+                        }*/
+                        //
                     }
                     self.focusedItem.set(focusedItemId)
                     self.contentWantsVolumeButtonMonitoring.set(isVideo)
@@ -1659,7 +1700,7 @@ private final class StoryContainerScreenComponent: Component {
             if self.pendingNavigationToItemId != nil {
                 isProgressPaused = true
             }
-            if self.isDisplayingInteractionGuide {
+            if self.isDisplayingInteractionGuide || self.isDisplayingStoriesWarning {
                 isProgressPaused = true
             }
             
@@ -2044,7 +2085,7 @@ private final class StoryContainerScreenComponent: Component {
                             itemSetView.isHidden = isItemSetsContainerBand && self.isAnimatingOut && i != focusedIndex
                             // VoiceOver reads only the focused peer's stories: the neighbours kept for the cube
                             // transition are not on screen.
-                            itemSetView.accessibilityElementsHidden = i != focusedIndex
+                            itemSetView.accessibilityElementsHidden = i != focusedIndex || self.isDisplayingStoriesWarning // MARK: Swiftgram
                             if itemSetComponentView.superview == nil {
                                 itemSetView.tintLayer.isDoubleSided = false
                                 itemSetComponentView.layer.isDoubleSided = false
@@ -2215,6 +2256,59 @@ private final class StoryContainerScreenComponent: Component {
                 controller.presentationContext.containerLayoutUpdated(subLayout, transition: transition.containedViewLayoutTransition)
             }
             
+            // MARK: Swiftgram
+            if self.isDisplayingStoriesWarning {
+                let _ = self.storiesWarning.update(
+                    transition: .immediate,
+                    component: AnyComponent(
+                        SGStoryWarningComponent(
+                            context: component.context,
+                            theme: environment.theme,
+                            strings: environment.strings,
+                            peer: component.content.stateValue?.slice?.peer,
+                            isInStealthMode: stealthModeTimeout != nil || SGSimpleSettings.shared.isStealthModeEnabled,
+                            action: { [weak self] in
+                                self?.isDisplayingStoriesWarning = false
+                                if let view = self?.storiesWarning.view as? SGStoryWarningComponent.View {
+                                    view.animateOut(completion: { [weak self] in
+                                        view.removeFromSuperview()
+                                        self?.accessibilityFocusShownStory()
+                                    })
+                                }
+                                self?.state?.updated(transition: .immediate)
+                            },
+                            close: { [weak self] in
+                                self?.environment?.controller()?.dismiss()
+                                if let view = self?.storiesWarning.view as? SGStoryWarningComponent.View {
+                                    view.animateOut(completion: {
+                                        view.removeFromSuperview()
+                                    })
+                                }
+                            }
+                        )
+                    ),
+                    environment: {},
+                    containerSize: availableSize
+                )
+                if let view = self.storiesWarning.view as? SGStoryWarningComponent.View {
+                    let isNewlyPresented = view.superview == nil
+                    if isNewlyPresented {
+                        self.addSubview(view)
+                        
+                        view.animateIn()
+                    }
+                    view.layer.zPosition = 1000.0
+                    view.frame = CGRect(origin: .zero, size: availableSize)
+                    if isNewlyPresented {
+                        UIAccessibility.post(notification: .screenChanged, argument: view)
+                    }
+                }
+            } else if let view = self.storiesWarning.view as? SGStoryWarningComponent.View, view.superview != nil {
+                view.animateOut(completion: {
+                    view.removeFromSuperview()
+                })
+            }
+            
             if self.isDisplayingInteractionGuide {
                 let _ = self.interactionGuide.update(
                     transition: .immediate,
@@ -2246,6 +2340,11 @@ private final class StoryContainerScreenComponent: Component {
                     view.removeFromSuperview()
                 })
             }
+            // MARK: Swiftgram
+            // Keep the guide's lifecycle, but let the warning take precedence until acknowledged.
+            self.interactionGuide.view?.isHidden = self.isDisplayingStoriesWarning
+            self.interactionGuide.view?.accessibilityElementsHidden = self.isDisplayingStoriesWarning
+            //
             
             return availableSize
         }

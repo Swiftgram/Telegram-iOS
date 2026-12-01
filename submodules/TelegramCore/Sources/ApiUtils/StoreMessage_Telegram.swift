@@ -69,6 +69,7 @@ for attachment in media {
                 }
             }
             if isAnimated {
+                // TODO(swiftgram): refinedTag = [.photoOrVideo, .video, .gif]
                 refinedTag = .gif
             }
             if file.isAnimatedSticker {

@@ -1,3 +1,9 @@
+// MARK: Swiftgram
+import SGIAP
+import SGPayWall
+import SGProUI
+import SGSimpleSettings
+//
 import Foundation
 import UIKit
 import UserNotifications
@@ -359,6 +365,14 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         return self.immediateExperimentalUISettingsValue.with { $0 }
     }
     private var experimentalUISettingsDisposable: Disposable?
+
+    // MARK: Swiftgram
+    private var immediateSGStatusValue = Atomic<SGStatus>(value: SGStatus.default)
+    public var immediateSGStatus: SGStatus {
+        return self.immediateSGStatusValue.with { $0 }
+    }
+    private var sgStatusDisposable: Disposable?
+    public var SGIAP: SGIAPManager?
     
     public var presentGlobalController: (ViewController, Any?) -> Void = { _, _ in }
     public var presentCrossfadeController: () -> Void = {}
@@ -624,6 +638,18 @@ public final class SharedAccountContextImpl: SharedAccountContext {
                 }
             }
         })
+        // MARK: Swiftgram
+        let immediateSGStatusValue = self.immediateSGStatusValue
+        self.sgStatusDisposable = (self.accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.sgStatus])
+        |> deliverOnMainQueue).start(next: { sharedData in
+            if let settings = sharedData.entries[ApplicationSpecificSharedDataKeys.sgStatus]?.get(SGStatus.self) {
+                let _ = immediateSGStatusValue.swap(settings)
+                SGSimpleSettings.shared.ephemeralStatus = settings.status
+                SGSimpleSettings.shared.status = settings.status
+            }
+        })
+        self.initSGIAP(isMainApp: applicationBindings.isMainApp)
+        //
         
         let _ = self.contactDataManager?.personNameDisplayOrder().start(next: { order in
             let _ = updateContactSettingsInteractively(accountManager: accountManager, { settings in
@@ -1298,8 +1324,20 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         self.callPeerDisposable?.dispose()
     }
     
+    // MARK: Swiftgram
+    var didPerformSGUISettingsMigration = false
+    //
+    // MARK: Swiftgram
+    func sgPrimaryAccountContextForMigration() -> AccountContext? {
+        return self.activeAccountsValue?.primary
+    }
+    //
     private var didPerformAccountSettingsImport = false
+    
     private func performAccountSettingsImportIfNecessary() {
+        // MARK: Swiftgram
+        self.performSGUISettingsMigrationIfNecessary()
+        //
         if self.didPerformAccountSettingsImport {
             return
         }
@@ -5240,6 +5278,11 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
     
     public func makeShareScreen(context: AccountContext, params: ShareControllerParams) -> ViewController {
+        // MARK: Swiftgram
+        if SGSimpleSettings.shared.forceSystemSharing, params.segmentedValues == nil, sgCanPresentExternalShare(params.subject) {
+            return SGImmediateExternalShareController(context: context, subject: params.subject, shareAsLink: params.shareAsLink, started: params.externalShareStarted)
+        }
+        //
         func mapSubject(_ subject: ShareControllerSubject) -> (ShareScreenSubject, ShareControllerSubject.MediaParameters?) {
             switch subject {
             case let .url(url): return (.url(url), nil)
@@ -5775,3 +5818,117 @@ private func makeChatMessageFeedItemTheme(_ theme: PresentationTheme) -> Present
     )
     return theme.withUpdated(chat: theme.chat.withUpdated(message: message))
 }
+
+
+// MARK: Swiftgram
+extension SharedAccountContextImpl {
+    func initSGIAP(isMainApp: Bool) {
+        if isMainApp {
+            self.SGIAP = SGIAPManager()
+        } else {
+            self.SGIAP = nil
+        }
+    }
+    
+    public func makeSGProController(context: AccountContext) -> ViewController {
+        let controller = sgProController(context: context)
+        return controller
+    }
+
+    public func makeSGPayWallController(context: AccountContext) -> ViewController? {
+        guard let sgIAP = self.SGIAP else {
+            return nil
+        }
+
+        let statusSignal = self.accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.sgStatus])
+        |> map { sharedData -> Int64 in
+            let sgStatus = sharedData.entries[ApplicationSpecificSharedDataKeys.sgStatus]?.get(SGStatus.self) ?? SGStatus.default
+            return sgStatus.status
+        }
+
+        let proController = self.makeSGProController(context: context)
+        let sgWebSettings = context.currentAppConfiguration.with { $0 }.sgWebSettings
+        let presentationData = self.currentPresentationData.with { $0 }
+        var payWallController: ViewController? = nil
+        let openUrl: ((String, Bool) -> Void) = { [weak self, weak context] url, forceExternal in
+            guard let strongSelf = self, let strongContext = context, let strongPayWallController = payWallController else {
+                return
+            }
+            let navigationController = strongPayWallController.navigationController as? NavigationController
+            Queue.mainQueue().async {
+                strongSelf.openExternalUrl(context: strongContext, urlContext: .generic, url: url, forceExternal: forceExternal, presentationData: presentationData, navigationController: navigationController, dismissInput: {})
+            }
+        }
+        
+        var supportUrl: String? = nil
+        if let supportUrlString = sgWebSettings.global.proSupportUrl, !supportUrlString.isEmpty, let data = Data(base64Encoded: supportUrlString), let decodedString = String(data: data, encoding: .utf8) {
+            supportUrl = decodedString
+        }
+        payWallController = sgPayWallController(statusSignal: statusSignal, replacementController: proController, presentationData: presentationData, presentationDataSignal: self.presentationData, SGIAPManager: sgIAP, openUrl: openUrl, paymentsEnabled: sgWebSettings.global.paymentsEnabled, canBuyInBeta: sgWebSettings.user.canBuyInBeta, openAppStorePage: self.applicationBindings.openAppStorePage, proSupportUrl: supportUrl) // MARK: Swiftgram
+        return payWallController
+    }
+    
+    public func makeSGUpdateIOSController() -> ViewController {
+        let presentationData = self.currentPresentationData.with { $0 }
+        let controller = textAlertController(sharedContext: self, title: nil, text: "Common.UpdateOS".i18n(presentationData.strings.baseLanguageCode), actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {
+        })])
+        return controller
+    }
+}
+
+// MARK: Swiftgram
+private func sgCanPresentExternalShare(_ subject: ShareControllerSubject) -> Bool {
+    if case .fromExternal = subject {
+        return false
+    }
+    return true
+}
+
+/// "Force System Share Sheet": stands in for the share screen and hands its subject straight to the system's share
+/// sheet (`presentExternalShare`), so callers that present the share screen keep working.
+private final class SGImmediateExternalShareController: ViewController {
+    private let context: AccountContext
+    private let subject: ShareControllerSubject
+    private let shareAsLink: Bool
+    private let started: (() -> Void)?
+    private var didStart = false
+
+    init(context: AccountContext, subject: ShareControllerSubject, shareAsLink: Bool, started: (() -> Void)?) {
+        self.context = context
+        self.subject = subject
+        self.shareAsLink = shareAsLink
+        self.started = started
+        super.init(navigationBarPresentationData: nil)
+        self.statusBar.statusBarStyle = .Ignore
+    }
+
+    required init(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func loadDisplayNode() {
+        self.displayNode = ASDisplayNode()
+        self.displayNode.backgroundColor = .clear
+        self.displayNode.isUserInteractionEnabled = false
+        self.displayNodeDidLoad()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard !self.didStart else {
+            return
+        }
+        self.didStart = true
+        let context = self.context
+        let subject = self.subject
+        let shareAsLink = self.shareAsLink
+        self.started?()
+        if let navigationController = self.navigationController as? NavigationController {
+            navigationController.filterController(self, animated: false)
+        } else {
+            self.presentingViewController?.dismiss(animated: false, completion: nil)
+        }
+        context.sharedContext.presentExternalShare(context: context, subject: subject, shareAsLink: shareAsLink)
+    }
+}
+//

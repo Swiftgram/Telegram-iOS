@@ -2,12 +2,30 @@ load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
 load("@build_bazel_rules_apple//apple:ios.bzl", "ios_unit_test")
 load("@build_bazel_rules_apple//apple/testing/default_runner:ios_test_runner.bzl", "ios_test_runner")
 
+sgdeps = [
+    "//Swiftgram/SGGTranslate:SGGTranslate",
+    "//Swiftgram/SGSimpleSettings:SGSimpleSettings",
+    "//Swiftgram/SGWebSettingsScheme:SGWebSettingsScheme",
+    "//Swiftgram/SGGHSettingsScheme:SGGHSettingsScheme",
+    "//Swiftgram/SGConfig:SGConfig",
+    "//Swiftgram/SGLogging:SGLogging",
+]
+
+sgsrc = [
+    "//Swiftgram/SGIQTP:SGIQTP",
+    # MARK: Swiftgram
+    "//Swiftgram/SGServerSuggestions:SGServerSuggestions",
+    "//Swiftgram/SGTranslate:SGTranslate",
+    "//Swiftgram/SGLocalizationInfoExtension:SGLocalizationInfoExtension",
+    #
+]
+
 swift_library(
     name = "TelegramCore",
     module_name = "TelegramCore",
     # Sources/**/SwiftPMGenerated holds the SwiftPM copy of the Lean core's Swift bindings
     # (SyncCore/generate-swiftpm.sh); Bazel uses the copy it generates itself.
-    srcs = glob(
+    srcs = sgsrc + glob(
         ["Sources/**/*.swift"],
         exclude = ["Sources/**/SwiftPMGenerated/**"],
     ) + ["//submodules/TelegramCore/SyncCore:SyncCoreBindingsSwift"],
@@ -16,7 +34,7 @@ swift_library(
         "-DTELEGRAM_NEWS_FEED_API",
         "-DTELEGRAM_BOT_PROFILE_WIDGET_API",
     ],
-    deps = [
+    deps = sgdeps + [
         "//submodules/TelegramCore/SyncCore:LeanSyncCoreC",
         "//submodules/TelegramApi:TelegramApi",
         "//submodules/MtProtoKit:MtProtoKit",

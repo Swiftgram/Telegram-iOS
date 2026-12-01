@@ -1,3 +1,4 @@
+import SGSimpleSettings // MARK: Swiftgram
 import Foundation
 import UIKit
 import Display
@@ -19,7 +20,7 @@ import BoostLevelIconComponent
 import PeerInfoData
 
 private let enabledPublicBioEntities: EnabledEntityTypes = [.allUrl, .mention, .hashtag]
-private let enabledPrivateBioEntities: EnabledEntityTypes = [.internalUrl, .mention, .hashtag]
+private let enabledPrivateBioEntities: EnabledEntityTypes = [.allUrl, .mention, .hashtag] // MARK: Swiftgram
 
 private func peerVerificationDescriptionEntities(_ verification: PeerVerification) -> [MessageTextEntity] {
     var result = verification.descriptionEntities
@@ -42,6 +43,9 @@ private func peerVerificationDescriptionEntities(_ verification: PeerVerificatio
 enum InfoSection: Int, CaseIterable {
     case unofficial
     case community
+    // MARK: Swiftgram
+    case swiftgram
+    //
     case calls
     case personalChannel
     case peerInfo
@@ -56,7 +60,7 @@ enum InfoSection: Int, CaseIterable {
 }
 
 func infoItems(
-    data: PeerInfoScreenData?,
+    nearestChatParticipant: (String?, Int32?), data: PeerInfoScreenData?,
     context: AccountContext,
     presentationData: PresentationData,
     interaction: PeerInfoInteraction,
@@ -72,7 +76,7 @@ func infoItems(
     }
     
     var currentPeerInfoSection: InfoSection = .peerInfo
-        
+
     var items: [InfoSection: [PeerInfoScreenItem]] = [:]
     for section in InfoSection.allCases {
         items[section] = []
@@ -139,7 +143,6 @@ func infoItems(
         if let cachedUserData = data.cachedData as? CachedUserData, cachedUserData.flags.contains(.unofficialSecurityRisk) {
             items[.unofficial]!.append(PeerInfoScreenInfoItem(id: 0, title: "", text: .plain(presentationData.strings.PeerInfo_UnofficialSecurityRisk(EnginePeer(user).compactDisplayTitle).string), style: .compact, linkAction: nil))
         }
-        
         if !callMessages.isEmpty {
             items[.calls]!.append(PeerInfoScreenCallListItem(id: ItemCallList, messages: callMessages))
         }
@@ -180,7 +183,7 @@ func infoItems(
             ))
         }
         
-        if let phone = user.phone {
+        if let phone = user.phone, !(SGSimpleSettings.shared.hidePhoneInSettings && isMyProfile) {
             let formattedPhone = formatPhoneNumber(context: context, number: phone)
             let label: String
             if formattedPhone.hasPrefix("+888 ") {
@@ -643,6 +646,8 @@ func infoItems(
             }
         }
     } else if case let .channel(channel) = data.peer {
+        let ItemSGRecentActions = 20 // MARK: Swiftgram
+        
         let ItemUsername = 1
         let ItemUsernameInfo = 2
         let ItemAbout = 3
@@ -678,9 +683,7 @@ func infoItems(
                     icon: .qrCode,
                     action: { _, progress in
                         interaction.openUsername(linkText, true, progress)
-                    }, longTapAction: { sourceNode in
-                        interaction.openPeerInfoContextMenu(.link(customLink: linkText), sourceNode, nil)
-                    }, linkItemAction: { type, item, _, _, progress in
+                    }, longTapAction: nil, linkItemAction: { type, item, _, _, progress in // MARK: Swiftgram
                         if case .tap = type {
                             if case let .mention(username) = item {
                                 interaction.openUsername(String(username.suffix(from: username.index(username.startIndex, offsetBy: 1))), false, progress)
@@ -688,6 +691,8 @@ func infoItems(
                         }
                     }, iconAction: {
                         interaction.openQrCode()
+                    }, contextAction: { sourceNode, gesture, _ in // MARK: Swiftgram
+                        interaction.openSgContextMenu(sourceNode, gesture, .copyLink(text: linkText)) // MARK: Swiftgram
                     }, requestLayout: { animated in
                         interaction.requestLayout(animated)
                     }
@@ -716,20 +721,20 @@ func infoItems(
                         icon: .qrCode,
                         action: { _, progress in
                             interaction.openUsername(mainUsername, true, progress)
-                        }, longTapAction: { sourceNode in
-                            interaction.openPeerInfoContextMenu(.link(customLink: nil), sourceNode, nil)
-                        }, linkItemAction: { type, item, sourceNode, sourceRect, progress in
+                        }, longTapAction: nil, linkItemAction: { type, item, sourceNode, _, progress in // MARK: Swiftgram
                             if case .tap = type {
                                 if case let .mention(username) = item {
                                     interaction.openUsername(String(username.suffix(from: username.index(username.startIndex, offsetBy: 1))), false, progress)
                                 }
                             } else if case .longTap = type {
                                 if case let .mention(username) = item {
-                                    interaction.openPeerInfoContextMenu(.link(customLink: username), sourceNode, sourceRect)
+                                    interaction.openSgContextMenu(sourceNode, nil, .copyLink(text: username)) // MARK: Swiftgram
                                 }
                             }
                         }, iconAction: {
                             interaction.openQrCode()
+                        }, contextAction: { sourceNode, gesture, _ in // MARK: Swiftgram
+                            interaction.openSgContextMenu(sourceNode, gesture, .copyLink(text: "https://t.me/\(mainUsername)")) // MARK: Swiftgram
                         }, requestLayout: { animated in
                             interaction.requestLayout(animated)
                         }
@@ -797,7 +802,7 @@ func infoItems(
 
                 if case .broadcast = channel.info {
                     var canEditMembers = false
-                    if channel.hasPermission(.banMembers) {
+                    if channel.adminRights != nil || channel.flags.contains(.isCreator) { // MARK: Swiftgram
                         canEditMembers = true
                     }
                     if canEditMembers {
@@ -879,6 +884,14 @@ func infoItems(
                     items[section]!.append(PeerInfoScreenDisclosureItem(id: ItemEdit, label: .none, text: settingsTitle, icon: PresentationResourcesSettings.settings, action: {
                         interaction.openEditing()
                     }))
+     
+                    // MARK: Swiftgram
+                    if channel.hasPermission(.banMembers) || channel.flags.contains(.isCreator) {
+                        items[section]!.append(PeerInfoScreenDisclosureItem(id: ItemSGRecentActions, label: .none, text: presentationData.strings.Group_Info_AdminLog, icon: PresentationResourcesSettings.recentActions, action: {
+                            interaction.openRecentActions()
+                        }))
+                    }
+                    //
                 }
                 
                 if channel.hasPermission(.manageDirect), let personalChannel = data.personalChannel {
@@ -974,6 +987,9 @@ func infoItems(
             }))
         }
     }
+    
+    items[.swiftgram]!.append(contentsOf: sgPeerInfoProfileItems(nearestChatParticipant: nearestChatParticipant, data: data, context: context, presentationData: presentationData, interaction: interaction, isMyProfile: isMyProfile)) // MARK: Swiftgram
+    
     
     var result: [(AnyHashable, [PeerInfoScreenItem])] = []
     for section in InfoSection.allCases {
@@ -1376,7 +1392,7 @@ func editingItems(data: PeerInfoScreenData?, boostStatus: ChannelBoostStatus?, s
                 }
                 
                 var canEditMembers = false
-                if channel.hasPermission(.banMembers) && (channel.adminRights != nil || channel.flags.contains(.isCreator)) {
+                if /*channel.hasPermission(.banMembers) &&*/ (channel.adminRights != nil || channel.flags.contains(.isCreator)) { // MARK: Swiftgram
                     canEditMembers = true
                 }
                 if canEditMembers {

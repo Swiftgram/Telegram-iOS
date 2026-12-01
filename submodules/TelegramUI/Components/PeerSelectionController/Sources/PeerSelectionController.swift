@@ -13,6 +13,7 @@ import ChatListFilterTabContainerNode
 
 public final class PeerSelectionControllerImpl: ViewController, PeerSelectionController {
     private let context: AccountContext
+    private let forceHideNames: Bool
     
     private var presentationData: PresentationData
     private var presentationDataDisposable: Disposable?
@@ -103,6 +104,7 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
     
     public init(_ params: PeerSelectionControllerParams) {
         self.context = params.context
+        self.forceHideNames = params.forceHideNames
         self.filter = params.filter
         self.forumPeerId = params.forumPeerId
         self.hasFilters = params.hasFilters
@@ -379,6 +381,7 @@ public final class PeerSelectionControllerImpl: ViewController, PeerSelectionCon
         
         self.displayNode = PeerSelectionControllerNode(
             context: self.context,
+            forceHideNames: self.forceHideNames, // MARK: Swiftgram
             controller: self,
             presentationData: self.presentationData,
             filter: nodeFilter,
