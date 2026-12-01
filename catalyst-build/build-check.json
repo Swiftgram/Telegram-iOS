@@ -1,5 +1,5 @@
 {
-  "bundle_id": "org.example.TelegramCatalyst",
+  "bundle_id": "org.example.SwiftgramCatalyst",
   "api_id": "12345",
   "api_hash": "00000000000000000000000000000000",
   "team_id": "EXAMPLE1234",
@@ -9,5 +9,6 @@
   "app_specific_url_scheme": "tgexample",
   "premium_iap_product_id": "",
   "enable_siri": false,
-  "enable_icloud": false
+  "enable_icloud": false,
+  "sg_config": ""
 }

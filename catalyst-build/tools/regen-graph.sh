@@ -8,7 +8,7 @@ OUT="$REPO/catalyst-build"
 cd "$REPO"
 # --keep_going: the extension targets reference provisioning profiles that only exist in an App Store
 # configuration; query loads every select() branch, so without it the whole query fails. Exit 3 = partial.
-if "$BAZEL" query 'deps(//Telegram:Telegram)' --output=xml --noimplicit_deps --keep_going > "$OUT/deps.xml" 2> "$OUT/deps.query.stderr"; then rc=0; else rc=$?; fi
+if "$BAZEL" query 'deps(//Telegram:Swiftgram)' --output=xml --noimplicit_deps --keep_going > "$OUT/deps.xml" 2> "$OUT/deps.query.stderr"; then rc=0; else rc=$?; fi
 [ "$rc" = 0 ] || [ "$rc" = 3 ] || { echo "bazel query failed (exit $rc), see $OUT/deps.query.stderr"; exit 1; }
 [ -s "$OUT/deps.xml" ] || { echo "empty deps.xml"; exit 1; }
 python3 "$OUT/tools/build_targets.py" "$OUT/deps.xml" "$OUT/targets.json" "$REPO"

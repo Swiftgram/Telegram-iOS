@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""gen.py -- Ninja build generator for compiling the //Telegram:Telegram library graph
+"""gen.py -- Ninja build generator for compiling the //Telegram:Swiftgram library graph
 for Mac Catalyst (arm64-apple-ios15.0-macabi) outside Bazel.
 
-Input : targets.json (bazel query deps(//Telegram:Telegram) converted by build_targets.py;
+Input : targets.json (bazel query deps(//Telegram:Swiftgram) converted by build_targets.py;
         paths in it refer to the pristine checkout and are rewritten to this working copy).
 Output: build.ninja, modulemaps/<Module>/module.modulemap, params/*.rsp, resources.json
         (all next to this script).  Deterministic; re-runnable; standard library only.
@@ -38,6 +38,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = HERE
 WS = os.path.dirname(HERE)
+APP_NAME = "Swiftgram"
+APP_TARGET = f"//Telegram:{APP_NAME}"
 BIN_DEFAULT = os.path.join(WS, "bazel-bin")
 NATIVE = os.path.join(OUT, "native")
 GEN = os.path.join(OUT, "gen")              # trivially synthesised genrule outputs (empty.swift)
@@ -225,8 +227,10 @@ def load_targets(path):
     with open(path, "r", encoding="utf-8") as f:
         T = json.load(f)
     # A graph generated in another checkout records absolute paths in each Bazel package.
-    main = next((t for t in T if t["label"] == "//Telegram:Telegram"), None)
-    graph_root = os.path.dirname(main["package_dir"]) if main else WS
+    main = next((t for t in T if t["label"] == APP_TARGET), None)
+    if main is None:
+        sys.exit(f"gen.py: {APP_TARGET} is absent from {path}; regenerate it with tools/app.sh --configuration FILE")
+    graph_root = os.path.dirname(main["package_dir"])
     if graph_root == WS:
         return T
 
@@ -368,8 +372,8 @@ class Generator:
         for t in T:
             for o in (t.get("outputs") or []) + (t.get("outs") or []):
                 self.outputs_index.setdefault(o, t["label"])
-        self.app = self.by_label.get("//Telegram:Telegram")
-        self.bundle_id = (self.app or {}).get("bundle_id") or "ph.telegra.Telegraph"
+        self.app = self.by_label[APP_TARGET]
+        self.bundle_id = self.app.get("bundle_id") or "ph.telegra.Telegraph"
 
     # ---------------- overlay ----------------
     def resolve_generated(self, relpath, want_lib=False):
@@ -1024,7 +1028,7 @@ class Generator:
     def emit_link(self, libs, prebuilt, frameworks, weak, dylibs, linkopts, closure, w):
         SDK = self.SDK
         IOSS = SDK + "/System/iOSSupport"
-        exe = os.path.join(OUT, "Telegram")
+        exe = os.path.join(OUT, APP_NAME)
         args = ["-target", TRIPLE, "-isysroot", SDK,
                 "-iframework", IOSS + "/System/Library/Frameworks",
                 "-F", IOSS + "/System/Library/Frameworks",

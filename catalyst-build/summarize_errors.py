@@ -37,8 +37,8 @@ def target_of(outputs):
         m = re.search(r"(?:^|/)native/(.+)$", o)
         if m:
             return "native:" + m.group(1)
-        if o.endswith("/Telegram") or o == "Telegram":
-            return "link:Telegram"
+        if os.path.basename(o) == "Swiftgram":
+            return "link:Swiftgram"
     return outputs[0] if outputs else "?"
 
 

@@ -1,6 +1,7 @@
 /.ninja*
 /__pycache__/
 /Telegram
+/Swiftgram
 /app/
 /build.ninja
 /deps.query.stderr

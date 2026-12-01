@@ -27,6 +27,7 @@ NATIVE_RULES = {
     "//third-party/wallet-engine:wallet_engine_swift_bindings",
     "//third-party/webp:webp_build",
 }
+APP_TARGET = "//Telegram:Swiftgram"
 PLIST_TARGETS = [
     "//Telegram:TelegramInfoPlist", "//Telegram:BuildNumberInfoPlist",
     "//Telegram:VersionInfoPlist", "//Telegram:RequiredDeviceCapabilitiesPlist",
@@ -78,13 +79,15 @@ def main():
         xml = Path(temp, "deps.xml")
         output = Path(temp, "targets.json")
         with xml.open("w") as file:
-            query = ["query", config_flag, "deps(//Telegram:Telegram)", "--noimplicit_deps", "--output=xml"]
+            query = ["query", config_flag, f"deps({APP_TARGET})", "--noimplicit_deps", "--output=xml"]
             subprocess.run(command + query, stdout=file, check=True)
         converter = [sys.executable, str(TOOLS / "build_targets.py"), str(xml), str(output), str(REPO)]
         subprocess.run(converter, check=True)
         targets = json.loads(output.read_text())
-        if "//Telegram:Main" not in {target["label"] for target in targets}:
-            sys.exit("Telegram:Main is absent from the dependency graph.")
+        labels = {target["label"] for target in targets}
+        missing = {APP_TARGET, "//Telegram:Main"} - labels
+        if missing:
+            sys.exit(f"Missing from the dependency graph: {', '.join(sorted(missing))}")
         output.replace(CATALYST / "targets.json")
 
     rule_outputs = json.loads((CATALYST / "rule-outputs.json").read_text())

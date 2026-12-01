@@ -9,8 +9,8 @@ rel = lambda p: p.replace(WS + '/', '')
 out = []
 P = out.append
 
-P("# Module graph of //Telegram:Telegram — statistics and generator notes\n")
-P("Source: `bazel query 'deps(//Telegram:Telegram)' --output=xml --noimplicit_deps` (bazel 9.2.0, ran 2026-11-17, ~60 s, exit 0, 55 MB) -> `deps.xml`; converted by `build_targets.py` -> `targets.json` (%d targets). All numbers below are computed from `targets.json` by `make_stats.py` (measured), except the sections marked *inferred*.\n" % len(ts))
+P("# Module graph of //Telegram:Swiftgram — statistics and generator notes\n")
+P("Source: `bazel query 'deps(//Telegram:Swiftgram)' --output=xml --noimplicit_deps` -> `deps.xml`; converted by `build_targets.py` -> `targets.json` (%d targets). Generator notes and fixed counts below describe the original Telegram Catalyst graph.\n" % len(ts))
 
 P("## 1. Counts per kind\n")
 P("| kind | all | main repo | external |\n|---|---:|---:|---:|")
@@ -34,7 +34,7 @@ P("Per kind: swift_library srcs are 100%% `.swift` (%d files, %d targets). objc_
     sum(len(t['srcs']) for t in ts if t['kind'] == 'swift_library'), kc['swift_library'],
     ", ".join("`%s`=%d" % kv for kv in collections.Counter(os.path.splitext(s)[1] for t in ts if t['kind'] == 'objc_library' for s in t['srcs']).most_common()),
     ", ".join("`%s`=%d" % kv for kv in collections.Counter(os.path.splitext(s)[1] for t in ts if t['kind'] == 'cc_library' for s in t['srcs']).most_common())))
-P("Distinct files reachable from //Telegram:Telegram (`<source-file>` nodes in deps.xml): 80254 (this includes resources, the vendored third-party trees fed to genrules such as the whole ffmpeg/libvpx/opus/webp/dav1d/td source trees, and the 3693 files in `//Telegram:Lib` `data`).\n")
+P("Distinct files in the original Telegram Catalyst graph (`<source-file>` nodes in deps.xml): 80254 (this includes resources, the vendored third-party trees fed to genrules such as the whole ffmpeg/libvpx/opus/webp/dav1d/td source trees, and the 3693 files in `//Telegram:Lib` `data`).\n")
 
 P("## 3. Targets with generated inputs (genrule outputs in srcs/hdrs/data/resources)\n")
 P("`targets.json` lists these under `srcs_generated` / `hdrs_generated` / `data_generated` as `{label, generating_rule, relpath}`; `relpath` is relative to the bazel bin dir (`bazel-bin/<relpath>`), there is no such file in the source tree.\n")
@@ -189,7 +189,7 @@ for t in ts:
 P("\nNeither `ios_arm64` nor `ios_sim_arm64` matches a Mac Catalyst / macOS configuration, so for a Catalyst build every such select falls to `//conditions:default` — which for `webrtc`/`libyuv` `arch_specific_*` is the *apple x86_64/generic* branch, not the arm64 one (`arch_specific_cflags` default in third-party/webrtc/BUILD:2819 and third-party/libyuv/BUILD:26, `arch_specific_sources` in third-party/webrtc/BUILD:2769 and third-party/openh264/BUILD:58). The generator should pick the arm64 branch explicitly. (*inferred from the raw select text; not executed*).\n")
 
 P("## 10. Other things a generator must handle\n")
-P("- **Framework split**: `//Telegram:Telegram` (ios_application) links `:Main` (objc, `Telegram-iOS/main.m`) + `:Lib` (swift, `Application.swift`) and embeds 5 dynamic `ios_framework`s: MtProtoKitFramework, SwiftSignalKitFramework, PostboxFramework, TelegramCoreFramework (frameworks: the former three; `exported_symbols_lists` via `framework_exported_symbols` in release), TelegramUIFramework (deps `//submodules/TelegramUI:TelegramUI` + `:_LocalDebugOptions` in dbg; `linkopts` reference `$(location //third-party/boringssl:crypto)` through `additional_linker_inputs`). All library code is static; the frameworks only decide which static archives land in which dylib. 6 `ios_extension`s (Share, NotificationContent, NotificationServicev1, Intents, Widget, BroadcastUpload) each have their own `*Lib` swift_library in `Telegram/BUILD` / `Telegram/NotificationService/BUILD` and link against the same frameworks. A Catalyst generator can start with a single-binary app (deps = Main + Lib) and ignore extensions.")
+P("- **Framework split**: `//Telegram:Swiftgram` (ios_application) links `:Main` (objc, `Telegram-iOS/main.m`) + `:Lib` (swift, `Application.swift`). The iOS app also embeds frameworks and extensions. The Catalyst generator links a single-binary app from Main and Lib and omits the extensions.")
 P("- **Transitive closure sizes** (deps only, measured): MtProtoKit 1, Postbox 9, TelegramCore 23, Display 6, TelegramUI 884 (728 swift, 75 objc, 33 cc, 48 other). `//submodules/TelegramUI:TelegramUI` has %d direct deps." % len(by['//submodules/TelegramUI:TelegramUI']['deps']))
 P("- **Clang modules for ObjC/C**: %d of %d objc/cc libraries are imported from Swift (`import X`). rules_swift synthesises a `module.modulemap` per objc_library from `module_name` + `hdrs` (and for cc_library deps with hdrs); no hand-written `.modulemap` exists in the graph (0 files). %d objc_library targets set `enable_modules = True`; the ones without a module_name: %s (derived names in `module_name_derived`)." % (
     sum(1 for t in libs if t['kind'] != 'swift_library' and any(by.get(x, {}).get('kind') == 'swift_library' for x in [u for u in by if t['label'] in by[u]['deps']])),

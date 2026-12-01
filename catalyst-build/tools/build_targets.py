@@ -1,7 +1,7 @@
 import os
 import sys
 #!/usr/bin/env python3
-"""Convert `bazel query deps(//Telegram:Telegram) --output=xml --noimplicit_deps` into targets.json.
+"""Convert `bazel query deps(//Telegram:Swiftgram) --output=xml --noimplicit_deps` into targets.json.
 
 Notes on the XML (verified on this repo's output):
   * glob() is already expanded: srcs/hdrs/data are explicit label lists.
