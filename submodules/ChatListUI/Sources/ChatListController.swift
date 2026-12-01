@@ -6790,6 +6790,7 @@ public func presentChatListTabBarMenu(
     sourceView: ContextExtractedContentContainingView,
     gesture: ContextGesture,
     state: @escaping () -> (presentationData: PresentationData, isFolderOpen: Bool)?,
+    sgVisibleTabIds: (() -> Set<ChatListFilterTabEntryId>?)? = nil, // MARK: Swiftgram
     foldersCount: @escaping () -> Int32,
     openFilterSettings: @escaping () -> Void,
     selectTab: @escaping (ChatListFilterTabEntryId) -> Void
@@ -6814,6 +6815,7 @@ public func presentChatListTabBarMenu(
         
         let _ = context.engine.peers.markChatListFeaturedFiltersAsSeen().startStandalone()
         let (_, filterItems) = filterItemsAndTotalCount
+        let sgVisibleTabIds = sgVisibleTabIds?() // MARK: Swiftgram
         
         // The list keeps an .allChats entry (the server's dialogFilterDefault) without any folders
         let hasFolders = presetList.contains(where: { filter in
@@ -6832,7 +6834,8 @@ public func presentChatListTabBarMenu(
             })
         })))
         
-        if isFolderOpen {
+        let sgShowAllChats = isFolderOpen && (sgVisibleTabIds?.contains(.all) ?? true) // MARK: Swiftgram
+        if sgShowAllChats { // MARK: Swiftgram
             items.append(.separator)
             
             items.append(.action(ContextMenuActionItem(text: presentationData.strings.ChatList_FolderAllChats, icon: { theme in
@@ -6844,12 +6847,15 @@ public func presentChatListTabBarMenu(
         }
         
         if hasFolders {
-            if !isFolderOpen {
+            if !sgShowAllChats { // MARK: Swiftgram
                 items.append(.separator)
             }
             
             var filterCount = 0
             for case let .filter(id, title, _, data) in presetList {
+                guard sgVisibleTabIds?.contains(.filter(id)) ?? true else { // MARK: Swiftgram
+                    continue
+                }
                 let filterType = chatListFilterType(data)
                 var badge: ContextMenuActionBadge?
                 var isDisabled = false

@@ -1,3 +1,4 @@
+import SGSimpleSettings // MARK: Swiftgram
 import Foundation
 import UIKit
 import Display
@@ -5,6 +6,7 @@ import SwiftSignalKit
 import ComponentFlow
 import TelegramCore
 import TelegramPresentationData
+import TelegramUIPreferences // MARK: Swiftgram
 import AccountContext
 import ChatListUI
 import ChatListFilterTabContainerNode
@@ -21,6 +23,16 @@ import GlobalControlPanelsContext
 // The root's folders (reference 6.3 and 8): the tabs in the header, their data (`ChatListControllerImpl.reloadFilters`,
 // CLC:3913-4037) and switching (`selectTab`, CLC:4052-4100; `navigateToFolder`, CLC:4166-4200).
 extension ChatListV2Screen {
+    // MARK: Swiftgram
+    var sgFolderAccountKey: String {
+        return "\(self.context.account.peerId.id._internalGetInt64Value())"
+    }
+
+    var sgCanSwipeToStoryCamera: Bool {
+        return self.isStoryPostingAvailable && !SGSimpleSettings.shared.hideStories && !SGSimpleSettings.shared.disableSwipeToRecordStory
+    }
+    //
+
     /// The folders' subscription: the tabs, the pages' order and definitions, the premium limit.
     func reloadFolders() -> Disposable {
         let accountPeerId = self.context.account.peerId
@@ -40,12 +52,21 @@ extension ChatListV2Screen {
                 return (count, items)
             }
         }
+        // MARK: Swiftgram
+        let settingsKey = ApplicationSpecificSharedDataKeys.experimentalUISettings
+        let foldersAtBottom = self.context.sharedContext.accountManager.sharedData(keys: [settingsKey])
+        |> map { data in
+            return (data.entries[settingsKey]?.get(ExperimentalUISettings.self) ?? .defaultSettings).foldersTabAtBottom
+        }
+        |> distinctUntilChanged
+        //
         return (combineLatest(queue: .mainQueue(),
+            foldersAtBottom, // MARK: Swiftgram
             filterItems,
             self.context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: accountPeerId)),
             self.context.engine.data.get(TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: false))
         )
-        |> deliverOnMainQueue).startStrict(next: { [weak self] countAndFilterItems, accountPeer, limits in
+        |> deliverOnMainQueue).startStrict(next: { [weak self] sgFoldersAtBottom, /* MARK: Swiftgram */ countAndFilterItems, accountPeer, limits in
             guard let self else {
                 return
             }
@@ -71,22 +92,35 @@ extension ChatListV2Screen {
                     filters[id] = filter
                 }
             }
-            let order = chatListV2FolderOrder(items: items, isPremium: isPremium)
-            let first: ChatListV2FolderId
+            var order = chatListV2FolderOrder(items: items, isPremium: isPremium) // MARK: Swiftgram
+            var first: ChatListV2FolderId // MARK: Swiftgram
             switch countAndFilterItems.1.first?.0 ?? .allChats {
             case .allChats:
                 first = .all
             case let .filter(id, _, _, _):
                 first = .filter(id)
             }
+            // MARK: Swiftgram
             let previousOrder = self.shared.folders?.order ?? []
             let wasInitialized = self.shared.folders != nil
-            let selected = chatListV2ResolvedFolderSelection(selected: wasInitialized ? self.shared.selectedFolder : nil, previousOrder: previousOrder, order: order, first: first)
-            let selectionChanged = selected != self.shared.selectedFolder
             let filtersLimit = isPremium == false ? limits.maxFoldersCount : nil
-            let folders = ChatListV2FolderState(order: order, filters: filters, tabEntries: tabEntries, limit: filtersLimit)
-
-            if selectionChanged && wasInitialized {
+            if SGSimpleSettings.shared.allChatsHidden && !filters.isEmpty {
+                order.removeAll { $0 == .all }
+                tabEntries.removeAll { $0.id == .all }
+            }
+            let folders = ChatListV2FolderState(order: order, filters: filters, tabEntries: tabEntries, limit: filtersLimit, sgAtBottom: sgFoldersAtBottom)
+            if !wasInitialized, SGSimpleSettings.shared.rememberLastFolder, let last = SGSimpleSettings.shared.lastAccountFolders[self.sgFolderAccountKey] {
+                let remembered: ChatListV2FolderId = last == -1 ? .all : .filter(last)
+                if order.contains(remembered), !folders.isLocked(remembered, isPremium: self.isPremium) {
+                    first = remembered
+                }
+            }
+            let resolved = chatListV2ResolvedFolderSelection(selected: wasInitialized ? self.shared.selectedFolder : nil, previousOrder: previousOrder, order: order, first: first)
+            let selected = order.contains(resolved) && !folders.isLocked(resolved, isPremium: self.isPremium) ? resolved : (order.first ?? .all)
+            let selectionChanged = selected != self.shared.selectedFolder
+            // A replacement may be a newly added folder; only animate switches to pages in the old order.
+            if selectionChanged && wasInitialized && previousOrder.contains(selected) {
+            //
                 // The selected folder is gone: the tabs switch as a tap would, among the folders as they were (its page and
                 // neighbours stay, and the new one comes from its side); the new folders apply once it is current
                 // (`ChatListContainerNode.updateAvailableFilters`, CLCN:909-929). Only the latest emission's folders apply:
@@ -98,7 +132,13 @@ extension ChatListV2Screen {
                         return
                     }
                     let current = self.shared.selectedFolder
-                    self.shared.updateFolders(folders, selected: folders.order.contains(current) ? current : selected)
+                    // MARK: Swiftgram
+                    let next = folders.order.contains(current) && !folders.isLocked(current, isPremium: self.isPremium) ? current : selected
+                    self.shared.updateFolders(folders, selected: next)
+                    if next != current {
+                        self.folderBecameCurrent(next)
+                    }
+                    //
                     self.shared.onFoldersUpdated?(.immediate)
                 }
                 if let switchToFolder = self.shared.switchToFolder {
@@ -108,6 +148,9 @@ extension ChatListV2Screen {
                 }
             } else {
                 self.shared.updateFolders(folders, selected: selected)
+                if selectionChanged || !wasInitialized { // MARK: Swiftgram
+                    self.folderBecameCurrent(selected) // MARK: Swiftgram
+                } // MARK: Swiftgram
                 self.shared.onFoldersUpdated?(wasInitialized ? ComponentTransition(animation: .curve(duration: 0.2, curve: .easeInOut)) : .immediate)
             }
             if !wasInitialized {
@@ -121,7 +164,7 @@ extension ChatListV2Screen {
 
     /// The header's panels (`ChatListControllerNode.updateNavigationBar`, CLCN:1619-1783): the folder tabs when there is
     /// more than one folder.
-    func headerPanels(isTablet: Bool) -> AnyComponent<Empty>? {
+    func headerPanels(isTablet: Bool) -> (header: AnyComponent<Empty>?, bottom: AnyComponent<Empty>?) { // MARK: Swiftgram
         let presentationData = self.presentationData
         // The notice, the player and live locations (CLCN:1519-1617), on every list.
         var panels: [HeaderPanelContainerComponent.Panel] = []
@@ -165,8 +208,12 @@ extension ChatListV2Screen {
                             self.shared.currentPageData.interactionHost.interaction?.openAccountFreezeInfo()
                         case let .link(_, url, _, _):
                             self.shared.currentPageData.interactionHost.interaction?.openUrl(url)
-                        case let .sgUrl(_, _, _, url, _, _): // MARK: Swiftgram: auth/dismissal parity pending the v2 port
-                            self.shared.currentPageData.interactionHost.interaction?.openUrl(url)
+                        // MARK: Swiftgram
+                        case let .sgUrl(id, _, _, url, needAuth, permanent):
+                            sgOpenChatListAnnouncement(context: self.context, id: id, url: url, needAuth: needAuth, permanent: permanent, navigationController: { [weak self] in
+                                self?.navigationController as? NavigationController
+                            })
+                        //
                         }
                     },
                     dismissAction: { [weak self] notice in
@@ -226,16 +273,24 @@ extension ChatListV2Screen {
             )
         }
 
-        guard let folders = self.shared.folders, folders.tabEntries.count > 1 else {
-            if panels.isEmpty {
-                return nil
-            }
-            return AnyComponent(HeaderPanelContainerComponent(
-                theme: presentationData.theme,
-                tabs: nil,
-                panels: panels
-            ))
+        // MARK: Swiftgram — the unread-only exit remains useful when there is just one visible tab.
+        if self.isUnreadOnly {
+            panels.insert(HeaderPanelContainerComponent.Panel(
+                key: "unreadOnly",
+                orderIndex: -1,
+                component: AnyComponent(ChatListUnreadOnlyPanelComponent(
+                    theme: presentationData.theme,
+                    strings: presentationData.strings,
+                    action: { [weak self] in
+                        self?.setIsUnreadOnly(false)
+                    }
+                ))
+            ), at: 0)
         }
+        guard let folders = self.shared.folders, folders.tabEntries.count > 1 || !folders.order.contains(.all) else { // MARK: Swiftgram — The sole visible folder still exposes Archive and folder actions.
+            return (panels.isEmpty ? nil : AnyComponent(HeaderPanelContainerComponent(theme: presentationData.theme, tabs: nil, panels: panels)), nil)
+        }
+        //
         let selectedTab: HorizontalTabsComponent.Tab.Id
         switch self.shared.selectedFolder {
         case .all:
@@ -257,7 +312,7 @@ extension ChatListV2Screen {
                 switch entry {
                 case .all:
                     id = Int32.min
-                    title = HorizontalTabsComponent.Tab.Title(text: presentationData.strings.ChatList_Tabs_All, entities: [], enableAnimations: false)
+                    title = HorizontalTabsComponent.Tab.Title(text: sgUseShortAllChatsTitle(true) ? presentationData.strings.ChatList_Tabs_All : presentationData.strings.ChatList_Tabs_AllChats, entities: [], enableAnimations: false) // MARK: Swiftgram
                     isMainTab = true
                 case let .filter(idValue, text, unread):
                     id = AnyHashable(idValue)
@@ -286,7 +341,7 @@ extension ChatListV2Screen {
                         guard let self, let folders = self.shared.folders else {
                             return
                         }
-                        self.tabContextGesture(id: folderId.filterId, sourceView: sourceView, gesture: gesture, keepInPlace: false, isDisabled: folders.isLocked(folderId, isPremium: self.context.isPremium))
+                        self.tabContextGesture(id: folderId.filterId, sourceView: sourceView, gesture: gesture, sgAtBottom: folders.sgAtBottom, /* MARK: Swiftgram */ keepInPlace: false, isDisabled: folders.isLocked(folderId, isPremium: self.context.isPremium))
                     },
                     deleteAction: (!isEditing || isMainTab) ? nil : { [weak self] in
                         if let filterId = folderId.filterId {
@@ -302,24 +357,14 @@ extension ChatListV2Screen {
             isEditing: isEditing,
             liftWhileSwitching: !isTablet
         ))
-        if self.isUnreadOnly {
-            panels.insert(HeaderPanelContainerComponent.Panel(
-                key: "unreadOnly",
-                orderIndex: -1,
-                component: AnyComponent(ChatListUnreadOnlyPanelComponent(
-                    theme: presentationData.theme,
-                    strings: presentationData.strings,
-                    action: { [weak self] in
-                        self?.setIsUnreadOnly(false)
-                    }
-                ))
-            ), at: 0)
+        // MARK: Swiftgram
+        if folders.sgAtBottom {
+            let header = panels.isEmpty ? nil : AnyComponent(HeaderPanelContainerComponent(theme: presentationData.theme, tabs: nil, panels: panels))
+            let bottom = AnyComponent(HeaderPanelContainerComponent(theme: presentationData.theme, tabs: tabs, panels: []))
+            return (header, bottom)
         }
-        return AnyComponent(HeaderPanelContainerComponent(
-            theme: presentationData.theme,
-            tabs: tabs,
-            panels: panels
-        ))
+        return (AnyComponent(HeaderPanelContainerComponent(theme: presentationData.theme, tabs: tabs, panels: panels)), nil)
+        //
     }
 
     /// As `ChatListControllerImpl.selectTab`: the Chats tab comes forward; the selected folder scrolls to top, another
@@ -337,10 +382,21 @@ extension ChatListV2Screen {
                 }
             }
         }
+        // MARK: Swiftgram
         var folderId = ChatListV2FolderId(id)
-        if let filterId = folderId.filterId, self.shared.folders?.filters[filterId] == nil {
-            folderId = .all
+        if let folders = self.shared.folders {
+            if !folders.order.contains(folderId) {
+                folderId = folders.order.first ?? .all
+            }
+            if folders.isLocked(folderId, isPremium: self.isPremium) {
+                self.displayFolderLimit()
+                return
+            }
         }
+        if folderId != self.shared.selectedFolder && self.inlineData != nil {
+            self.setInlineChatList(location: nil)
+        }
+        //
         self.shared.switchToFolder?(folderId, nil)
     }
 
@@ -435,7 +491,7 @@ extension ChatListV2Screen {
             return false
         }
         var reorderedFilterIds: [Int32]?
-        if let reorderedItemIds = self.componentView?.headerHost?.tabsView?.reorderedItemIds {
+        if let reorderedItemIds = self.componentView?.sgFolderTabsView?.reorderedItemIds /* MARK: Swiftgram */ {
             reorderedFilterIds = reorderedItemIds.compactMap { item -> Int32? in
                 guard let value = item.base as? Int32 else {
                     return nil
@@ -500,6 +556,17 @@ extension ChatListV2Screen {
     /// "Show Unread" stays on across tabs, but ends on a folder that shows only unread chats by itself, or that has
     /// nothing unread (CLC:611-620).
     func folderBecameCurrent(_ id: ChatListV2FolderId) {
+        guard self.shared.selectedFolder == id else { // MARK: Swiftgram — A later switch may have won before this callback.
+            return
+        }
+        // MARK: Swiftgram
+        if case .chatList(.root) = self.location {
+            let value = id.filterId ?? -1
+            if SGSimpleSettings.shared.lastAccountFolders[self.sgFolderAccountKey] != value {
+                SGSimpleSettings.shared.lastAccountFolders[self.sgFolderAccountKey] = value
+            }
+        }
+        //
         guard self.isUnreadOnly else {
             return
         }

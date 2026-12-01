@@ -2801,7 +2801,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
                 return appConfiguration.data?[key]
             })
             let rememberedKillswitch = ChatListV2SwitchMemory().remembered(accountId: accountId.int64)
-            let result = ChatListV2Switch.opensV2(debugOptOut: debugOptOut, serverKillswitch: serverKillswitch, rememberedKillswitch: rememberedKillswitch) && { return false }() // MARK: Swiftgram: legacy chat list until SG settings are ported to v2
+            let result = ChatListV2Switch.opensV2(debugOptOut: debugOptOut, serverKillswitch: serverKillswitch, rememberedKillswitch: rememberedKillswitch)
             Logger.shared.log("ChatListV2", "opens v2: \(result) (debug opt-out \(debugOptOut), server \(String(describing: serverKillswitch)), remembered \(String(describing: rememberedKillswitch)))")
             return result
         }

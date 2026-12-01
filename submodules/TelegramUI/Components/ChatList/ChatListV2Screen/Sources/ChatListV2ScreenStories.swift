@@ -98,11 +98,12 @@ extension ChatListV2Screen {
             }
         })
 
-        self.storySubscriptionsDisposable = (context.engine.messages.storySubscriptions(isHidden: isArchive)
-        |> deliverOnMainQueue).startStrict(next: { [weak self] storySubscriptions in
+        self.storySubscriptionsDisposable = (combineLatest(context.engine.messages.storySubscriptions(isHidden: isArchive), sgSimpleSettingsBoolSignal(.hideStories, defaultValue: false)) // MARK: Swiftgram
+        |> deliverOnMainQueue).startStrict(next: { [weak self] rawStorySubscriptions, hideStories in // MARK: Swiftgram
             guard let self else {
                 return
             }
+            let storySubscriptions = hideStories ? EngineStorySubscriptions(accountItem: nil, items: [], hasMoreToken: nil) : rawStorySubscriptions // MARK: Swiftgram
             self.shared.rawStorySubscriptions = storySubscriptions
             self.applyStorySubscriptions(storySubscriptions)
             self.shared.onStoriesUpdated?(self.didAppearOnce ? ComponentTransition(animation: .curve(duration: 0.4, curve: .spring)) : .immediate)

@@ -14,10 +14,11 @@ struct ChatListV2FolderState {
     let tabEntries: [ChatListFilterTabEntry]
     /// A non-premium account's folder limit (nil for premium).
     let limit: Int32?
+    let sgAtBottom: Bool // MARK: Swiftgram
 
     /// The last page a swipe reaches: past the limit (All Chats counts as one more) the premium screen opens instead.
     var maxIndex: Int {
-        let limit = self.limit.map { Int($0) + 1 } ?? self.order.count
+        let limit = self.limit.map { Int($0) + (self.order.contains(.all) ? 1 : 0) } ?? self.order.count // MARK: Swiftgram
         return min(limit, self.order.count) - 1
     }
 

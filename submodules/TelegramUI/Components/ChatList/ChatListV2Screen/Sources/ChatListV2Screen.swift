@@ -1,3 +1,4 @@
+import SGSimpleSettings // MARK: Swiftgram
 import Foundation
 import UIKit
 import Display
@@ -136,6 +137,46 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
     let openMessageFromSearchDisposable = MetaDisposable()
     private(set) var currentContainerLayout: ContainerViewLayout?
 
+    // MARK: Swiftgram
+    override public func tabBarActivateSearch() {
+        self.activateSearch(filter: .chats, query: nil, searchContentNode: nil, sgFromTabBar: SGSimpleSettings.shared.tabBarSearchEnabled)
+    }
+
+    override public func tabBarDeactivateSearch() {
+        self.deactivateSearch(animated: true)
+    }
+
+    func sgSetTabBarHidden(_ hidden: Bool, transition: ContainedViewLayoutTransition) {
+        if let tabBar = self.parent as? TabBarController, tabBar.currentController === self, tabBar.sgIsTabBarHidden != hidden {
+            tabBar.updateIsTabBarHidden(hidden, transition: transition)
+        }
+    }
+
+    private var sgTabBarSyncScheduled = false
+
+    private var sgWantsTabBarHidden: Bool {
+        if self.isSearchActive {
+            return self.tabBarSearchState?.isActive != true
+        }
+        return SGSimpleSettings.shared.hideTabBar && !self.chatListDisplayNode.effectiveContainerNode.currentItemNode.currentState.editing
+    }
+
+    private func sgScheduleTabBarVisibilitySync() {
+        guard case .chatList(.root) = self.location, let tabBar = self.parent as? TabBarController, tabBar.currentController === self, !self.sgTabBarSyncScheduled, tabBar.sgIsTabBarHidden != self.sgWantsTabBarHidden else {
+            return
+        }
+        // Tab bar visibility relayouts its children; defer until the current pass has returned.
+        self.sgTabBarSyncScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else {
+                return
+            }
+            self.sgTabBarSyncScheduled = false
+            self.sgSetTabBarHidden(self.sgWantsTabBarHidden, transition: .immediate)
+        }
+    }
+    //
+
     /// A tap on the disabled tab bar (folder reorder, edit mode) ends it, as Done does.
     override public func tabBarDisabledAction() {
         self.donePressed()
@@ -152,14 +193,15 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
         return componentView.tabBarSwipeAllowedDirections(at: self.view.convert(point, to: componentView))
     }
 
-    /// The Chats tab icon's long-press menu, ChatListUI's, as on the old screen: Edit Folders, All Chats while a folder is
-    /// open, and the folders with their unread counts.
+    /// The Chats tab icon's long-press menu, ChatListUI's, as on the old screen: Edit Folders and the visible folders. // MARK: Swiftgram
     override public func tabBarItemContextAction(sourceView: ContextExtractedContentContainingView, gesture: ContextGesture) {
         presentChatListTabBarMenu(context: self.context, sourceView: sourceView, gesture: gesture, state: { [weak self] in
             guard let self else {
                 return nil
             }
-            return (self.presentationData, self.chatListDisplayNode.effectiveContainerNode.currentItemNode.chatListFilter != nil)
+            return (self.presentationData, self.shared.selectedFolder != .all) // MARK: Swiftgram
+        }, sgVisibleTabIds: { [weak self] in // MARK: Swiftgram
+            return self?.shared.folders.map { Set($0.order.map(\.tabEntryId)) }
         }, foldersCount: { [weak self] in
             return self?.foldersCount ?? 0
         }, openFilterSettings: { [weak self] in
@@ -384,6 +426,7 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
         let headerHeight = self.componentView?.headerHost?.height ?? 0.0
         self.v2SearchDisplayController?.containerLayoutUpdated(layout, navigationBarHeight: headerHeight, transition: transition)
         self.disappearingSearchController?.containerLayoutUpdated(layout, navigationBarHeight: headerHeight, transition: transition)
+        self.sgScheduleTabBarVisibilitySync() // MARK: Swiftgram
     }
 
     override public func viewDidAppear(_ animated: Bool) {
@@ -509,6 +552,9 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
             state.peerIdWithRevealedOptions = nil
             return state
         }
+        if SGSimpleSettings.shared.hideTabBar && !self.isSearchActive { // MARK: Swiftgram
+            self.sgSetTabBarHidden(false, transition: .animated(duration: 0.2, curve: .easeInOut)) // MARK: Swiftgram
+        } // MARK: Swiftgram
         self.headerContentUpdated(transition: .animated(duration: 0.2, curve: .easeInOut))
     }
 
@@ -524,6 +570,9 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
             state.selectedThreadIds.removeAll()
             return state
         }
+        if SGSimpleSettings.shared.hideTabBar && !self.isSearchActive { // MARK: Swiftgram
+            self.sgSetTabBarHidden(true, transition: .animated(duration: 0.2, curve: .easeInOut)) // MARK: Swiftgram
+        } // MARK: Swiftgram
         self.headerContentUpdated(transition: .animated(duration: 0.2, curve: .easeInOut))
     }
 

@@ -20,7 +20,7 @@ import ChatListV2Model
 // A folder tab's menu and the folder actions it opens, copied from `ChatListControllerImpl` (`tabContextGesture`
 // CLC:818-1134, `shareFolder` CLC:4111-4164, `askForFilterRemoval` CLC:4441-4574).
 extension ChatListV2Screen {
-    func tabContextGesture(id: Int32?, sourceView: ContextExtractedContentContainingView?, gesture: ContextGesture?, keepInPlace: Bool, isDisabled: Bool) {
+    func tabContextGesture(id: Int32?, sourceView: ContextExtractedContentContainingView?, gesture: ContextGesture?, /* MARK: Swiftgram */ sgAtBottom: Bool = false, /* MARK: Swiftgram */ keepInPlace: Bool, isDisabled: Bool) {
         let context = self.context
         let filterPeersAreMuted: Signal<(areMuted: Bool, peerIds: [EnginePeer.Id])?, NoError> = chatListFolderPeersMuteState(context: context, filterId: id)
         let _ = combineLatest(
@@ -299,6 +299,17 @@ extension ChatListV2Screen {
                 }
             }
             
+            // MARK: Swiftgram — Filtered pages do not carry the Archive row from All Chats.
+            if self.shared.folders?.order.contains(.all) == false {
+                items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.ChatList_ArchivedChatsTitle, icon: { theme in
+                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Archive"), color: theme.contextMenu.primaryColor)
+                }, action: { [weak self] c, _ in
+                    c?.dismiss(completion: { [weak self] in
+                        self?.shared.rootPageData.interactionHost.groupSelected?(.archive)
+                    })
+                })))
+            }
+            //
             if filters.count > 1 {
                 if id != nil {
                     items.append(.separator)
@@ -322,7 +333,7 @@ extension ChatListV2Screen {
             }
             
             if let sourceView {
-                let controller = makeContextController(presentationData: self.presentationData, source: .reference(ChatListV2HeaderBarContextReferenceContentSource(controller: self, sourceView: sourceView)), items: .single(ContextController.Items(content: .list(items))), recognizer: nil, gesture: gesture)
+                let controller = makeContextController(presentationData: self.presentationData, source: .reference(ChatListV2HeaderBarContextReferenceContentSource(controller: self, sgAtBottom: sgAtBottom, /* MARK: Swiftgram */ sourceView: sourceView)), items: .single(ContextController.Items(content: .list(items))), recognizer: nil, gesture: gesture)
                 self.context.sharedContext.mainWindow?.presentInGlobalOverlay(controller)
             }
         })
@@ -415,7 +426,7 @@ extension ChatListV2Screen {
                 }).startStandalone()
             }
             
-            if strongSelf.shared.currentPageData.filter?.id == id {
+            if strongSelf.shared.currentPageData.filter?.id == id && (strongSelf.shared.folders?.order.contains(.all) ?? true) { // MARK: Swiftgram
                 strongSelf.switchToFolder(.all, completion: {
                     commit()
                 })
@@ -493,7 +504,7 @@ extension ChatListV2Screen {
                                     guard let self else {
                                         return
                                     }
-                                    if self.shared.currentPageData.filter?.id == id {
+                                    if self.shared.currentPageData.filter?.id == id && (self.shared.folders?.order.contains(.all) ?? true) { // MARK: Swiftgram
                                         self.switchToFolder(.all, completion: {
                                         })
                                     }
@@ -569,14 +580,18 @@ extension ChatListV2Screen {
 
 /// The tab menu's anchor (CLC: `ChatListHeaderBarContextReferenceContentSource`).
 final class ChatListV2HeaderBarContextReferenceContentSource: ContextReferenceContentSource {
-    let keepInPlace: Bool = true
+    // MARK: Swiftgram
+    private let sgAtBottom: Bool
+    var keepInPlace: Bool { !self.sgAtBottom }
+    //
     let actionsHorizontalAlignment: ContextActionsHorizontalAlignment = .center
 
     private let controller: ViewController
     private let sourceView: ContextExtractedContentContainingView
 
-    init(controller: ViewController, sourceView: ContextExtractedContentContainingView) {
+    init(controller: ViewController, sgAtBottom: Bool, /* MARK: Swiftgram */ sourceView: ContextExtractedContentContainingView) {
         self.controller = controller
+        self.sgAtBottom = sgAtBottom // MARK: Swiftgram
         self.sourceView = sourceView
     }
 
@@ -584,7 +599,7 @@ final class ChatListV2HeaderBarContextReferenceContentSource: ContextReferenceCo
         return ContextControllerReferenceViewInfo(
             referenceView: self.sourceView.contentView,
             contentAreaInScreenSpace: mainWindowScreenBounds,
-            actionsPosition: .bottom
+            actionsPosition: self.sgAtBottom ? .top : .bottom // MARK: Swiftgram
         )
     }
 }

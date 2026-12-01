@@ -1,3 +1,4 @@
+import SGSimpleSettings // MARK: Swiftgram
 import Foundation
 import UIKit
 import Display
@@ -15,6 +16,8 @@ import ChatListV2Model
 import ChatListV2ListHost
 import MotionBake
 import ChatListHeaderComponent
+import HeaderPanelContainerComponent // MARK: Swiftgram
+import HorizontalTabsComponent // MARK: Swiftgram
 import ListViewItemCoreListHost
 import GlassControls
 #if DEBUG
@@ -251,7 +254,7 @@ final class ChatListV2ScreenComponent: Component {
 
             let pagerRecognizer = InteractiveTransitionGestureRecognizer(target: self, action: #selector(self.pagerGesture(_:)), allowedDirections: { [weak self] _ in
                 return self?.pagerDirections() ?? []
-            }, edgeWidth: .widthMultiplier(factor: 1.0 / 6.0, min: 22.0, max: 80.0))
+            }, edgeWidth: SGSimpleSettings.shared.disableChatSwipeOptions ? .widthMultiplier(factor: 1.0 / 6.0, min: 0.0, max: 0.0) : .widthMultiplier(factor: 1.0 / 6.0, min: 22.0, max: 80.0)) // MARK: Swiftgram
             pagerRecognizer.delegate = self
             pagerRecognizer.delaysTouchesBegan = false
             pagerRecognizer.cancelsTouchesInView = true
@@ -267,6 +270,40 @@ final class ChatListV2ScreenComponent: Component {
             self.contentsReadyDisposable?.dispose()
             self.pendingSwitchDisposable.dispose()
         }
+
+        // MARK: Swiftgram
+        private let sgBottomFoldersView = ComponentView<Empty>()
+
+        var sgFolderTabsView: HorizontalTabsComponent.View? {
+            if let bottom = self.sgBottomFoldersView.view as? HeaderPanelContainerComponent.View, bottom.superview != nil {
+                return bottom.tabs as? HorizontalTabsComponent.View
+            }
+            return self.headerHost?.tabsView
+        }
+
+        private func sgLayoutBottomFolders(_ panels: AnyComponent<Empty>?, environment: ViewControllerComponentContainer.Environment, size: CGSize, transition: ComponentTransition) -> CGFloat {
+            guard let panels, self.activeSearch == nil else {
+                self.sgBottomFoldersView.view?.removeFromSuperview()
+                return 0.0
+            }
+            var sideInsets = (left: CGFloat(0.0), right: CGFloat(0.0))
+            if let screen = environment.controller() as? ChatListV2Screen, let layout = screen.currentContainerLayout, layout.statusBarIsInCorner {
+                if let tabBar = screen.parent as? TabBarController, !tabBar.sgIsTabBarHidden, tabBar.verticalTabBarFrame(for: layout) != nil {
+                    sideInsets = (layout.safeInsets.left, layout.safeInsets.right)
+                } else {
+                    sideInsets = layout.bottomEdgeSideInsets()
+                }
+            }
+            let panelSize = self.sgBottomFoldersView.update(transition: transition, component: panels, environment: {}, containerSize: CGSize(width: max(0.0, size.width - sideInsets.left - sideInsets.right), height: size.height))
+            if let view = self.sgBottomFoldersView.view {
+                if view.superview == nil {
+                    self.addSubview(view)
+                }
+                transition.setFrame(view: view, frame: CGRect(x: sideInsets.left, y: size.height - environment.safeInsets.bottom - panelSize.height - 16.0, width: panelSize.width, height: panelSize.height))
+            }
+            return panelSize.height + 16.0 + 8.0
+        }
+        //
 
         private func updateToolbar(environment: ViewControllerComponentContainer.Environment, size: CGSize, transition: ComponentTransition) {
             if let toolbarData = self.toolbarData {
@@ -522,7 +559,7 @@ final class ChatListV2ScreenComponent: Component {
             let searchAccessory = (environment.controller() as? ChatListV2Screen)?.sideListSearchAccessory()
             // The search's results start below the tags when they show (CLCN:1786-1789).
             ((environment.controller() as? ChatListV2Screen)?.v2SearchDisplayController?.contentNode as? ChatListSearchContainerNode)?.additionalTopInset = searchAccessory == nil ? 0.0 : ChatListTopicIconTagsComponent.slotHeight
-            let headerHeight = headerHost.update(environment: environment, size: availableSize, headerPanels: headerPanels, searchAccessory: searchAccessory, transition: transition)
+            let headerHeight = headerHost.update(environment: environment, size: availableSize, headerPanels: headerPanels?.header /* MARK: Swiftgram */, searchAccessory: searchAccessory, transition: transition)
             if let headerView = headerHost.view.view, headerView.superview == nil {
                 self.addSubview(headerView)
             }
@@ -539,7 +576,8 @@ final class ChatListV2ScreenComponent: Component {
                 }
             }
 
-            let insets = UIEdgeInsets(top: headerHeight, left: environment.safeInsets.left, bottom: environment.safeInsets.bottom, right: environment.safeInsets.right)
+            let sgBottomFoldersInset = self.sgLayoutBottomFolders(headerPanels?.bottom, environment: environment, size: availableSize, transition: transition) // MARK: Swiftgram
+            let insets = UIEdgeInsets(top: headerHeight, left: environment.safeInsets.left, bottom: environment.safeInsets.bottom + sgBottomFoldersInset /* MARK: Swiftgram */, right: environment.safeInsets.right)
             self.layoutState = (availableSize, insets)
             self.pagesContainer.frame = CGRect(origin: CGPoint(), size: availableSize)
             // Folder reorder dims the pages and takes their touches (`ChatListContainerNode.update`).
@@ -818,7 +856,7 @@ final class ChatListV2ScreenComponent: Component {
                 })
             }
             self.requestUpdate(transition: transition)
-            self.headerHost?.tabsView?.updateTabSwitchFraction(fraction: 0.0, isDragging: false, transition: transition)
+            self.sgFolderTabsView?.updateTabSwitchFraction(fraction: 0.0, isDragging: false, transition: transition) // MARK: Swiftgram
             self.pinnedFractionMaybeChanged(transition: transition)
         }
 
@@ -957,10 +995,13 @@ final class ChatListV2ScreenComponent: Component {
         // MARK: The pager (CLCN:559-823)
 
         private func pagerDirections() -> InteractiveTransitionGestureRecognizerDirections {
-            guard let component = self.component, let page = self.page, self.inlinePage == nil else {
+            guard let component = self.component, let page = self.page, self.inlinePage == nil, self.activeSearch == nil else { // MARK: Swiftgram
                 return []
             }
             let order = component.shared.folders?.order ?? [.all]
+            guard order.contains(component.shared.selectedFolder) else { // MARK: Swiftgram
+                return []
+            } // MARK: Swiftgram
             let isRoot: Bool
             if case .chatList(.root) = component.location {
                 isRoot = true
@@ -969,7 +1010,7 @@ final class ChatListV2ScreenComponent: Component {
             }
             let directions = chatListV2PagerDirections(
                 folderCount: order.count,
-                storyPostingAvailable: (self.environment?.controller() as? ChatListV2Screen)?.isStoryPostingAvailable ?? false,
+                storyPostingAvailable: (self.environment?.controller() as? ChatListV2Screen)?.sgCanSwipeToStoryCamera ?? false, // MARK: Swiftgram
                 hasActiveCall: component.context.sharedContext.callManager?.hasActiveCall ?? false,
                 isRoot: isRoot,
                 offset: page.listView.offset,
@@ -1062,7 +1103,7 @@ final class ChatListV2ScreenComponent: Component {
                 isCompact: self.environment?.metrics.widthClass == .compact,
                 firstFolderSelected: order.first == component.shared.selectedFolder,
                 allowsRightward: !recognizer.currentAllowedDirections.intersection(.right).isEmpty,
-                storyPostingAvailable: screen.isStoryPostingAvailable,
+                storyPostingAvailable: screen.sgCanSwipeToStoryCamera, // MARK: Swiftgram
                 hasActiveCall: component.context.sharedContext.callManager?.hasActiveCall ?? false
             )
             let hasLiveStream = canOpenStoryCamera && screen.chatListHeaderView()?.storyPeerListView()?.isLiveStreaming == true
@@ -1091,7 +1132,7 @@ final class ChatListV2ScreenComponent: Component {
                 self.pagerFraction = self.pagerFractionOffset
                 self.isPagerDragging = true
                 self.layoutPages(size: size, insets: insets, transition: .immediate)
-                self.headerHost?.tabsView?.updateTabSwitchFraction(fraction: self.pagerFraction, isDragging: true, transition: .immediate)
+                self.sgFolderTabsView?.updateTabSwitchFraction(fraction: self.pagerFraction, isDragging: true, transition: .immediate) // MARK: Swiftgram
             case .changed:
                 #if DEBUG
                 let changedStart = CACurrentMediaTime()
@@ -1123,7 +1164,7 @@ final class ChatListV2ScreenComponent: Component {
                 }
                 var fraction = chatListV2PagerFraction(translation: translation, width: size.width, selectedIndex: selectedIndex, maxIndex: maxIndex, storyCamera: canOpenStoryCamera)
                 var transition: ComponentTransition = .immediate
-                if selectedIndex >= maxIndex && translation < 0.0, let limit = folders?.limit, selectedIndex >= Int(limit) - 1 {
+                if selectedIndex >= maxIndex && translation < 0.0 && maxIndex < order.count - 1 { // MARK: Swiftgram
                     // Past a non-premium account's last folder: the premium limit screen instead.
                     fraction = 0.0
                     self.pagerFractionOffset = 0.0
@@ -1136,7 +1177,7 @@ final class ChatListV2ScreenComponent: Component {
                 // On every change: a neighbour's rows can load or move at any point of the swipe.
                 self.matchNeighbours()
                 self.movePages(size: size, transition: transition)
-                self.headerHost?.tabsView?.updateTabSwitchFraction(fraction: self.pagerFraction, isDragging: true, transition: transition)
+                self.sgFolderTabsView?.updateTabSwitchFraction(fraction: self.pagerFraction, isDragging: true, transition: transition) // MARK: Swiftgram
                 self.pinnedFractionMaybeChanged(transition: transition)
             case .ended, .cancelled:
                 let translation = recognizer.translation(in: self).x
@@ -1153,7 +1194,7 @@ final class ChatListV2ScreenComponent: Component {
                     let cancelled = recognizer.state == .cancelled
                     screen.storyCameraPanGestureEnded(transitionFraction: cancelled ? 0.0 : translation / size.width, velocity: cancelled ? 0.0 : velocity)
                     if wasDragging {
-                        self.headerHost?.tabsView?.updateTabSwitchFraction(fraction: 0.0, isDragging: false, transition: .immediate)
+                        self.sgFolderTabsView?.updateTabSwitchFraction(fraction: 0.0, isDragging: false, transition: .immediate) // MARK: Swiftgram
                         self.pinnedFractionMaybeChanged(transition: .immediate)
                     }
                     return
@@ -1171,7 +1212,7 @@ final class ChatListV2ScreenComponent: Component {
                 self.pagerFractionOffset = 0.0
                 let transition = ComponentTransition(animation: .curve(duration: 0.45, curve: .spring))
                 self.requestUpdate(transition: transition)
-                self.headerHost?.tabsView?.updateTabSwitchFraction(fraction: 0.0, isDragging: false, transition: transition)
+                self.sgFolderTabsView?.updateTabSwitchFraction(fraction: 0.0, isDragging: false, transition: transition) // MARK: Swiftgram
                 self.pinnedFractionMaybeChanged(transition: transition)
             default:
                 break

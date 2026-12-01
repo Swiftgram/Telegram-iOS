@@ -1,3 +1,4 @@
+import SGSimpleSettings // MARK: Swiftgram
 import Foundation
 import UIKit
 import Display
@@ -33,7 +34,7 @@ extension ChatListV2Screen {
         self.activateSearch(filter: isForum ? .topics : .chats, query: query)
     }
 
-    func activateSearch(filter: ChatListSearchFilter, query: String?, searchContentNode: NavigationBarSearchContentNode?) {
+    func activateSearch(filter: ChatListSearchFilter, query: String?, searchContentNode: NavigationBarSearchContentNode?, sgFromTabBar: Bool = false) { // MARK: Swiftgram
         Task { @MainActor [weak self] in
             guard let self else {
                 return
@@ -111,18 +112,26 @@ extension ChatListV2Screen {
                 let searchTips = await ApplicationSpecificNotice.getGlobalPostsSearch(accountManager: self.context.sharedContext.accountManager).get()
                 contentNode.displayGlobalPostsNewBadge = searchTips < 3
 
-                let placeholderNode = searchContentNode?.placeholderNode
+                // MARK: Swiftgram — Only the active, horizontal tab bar can supply an external field.
+                guard self.v2SearchDisplayController == nil else {
+                    return
+                }
+                let transition: ContainedViewLayoutTransition = .animated(duration: 0.4, curve: .spring)
+                let tabBar = self.parent as? TabBarController
+                let sgUsesTabBarSearch = sgFromTabBar && tabBar?.sgIsTabBarHidden == false && tabBar?.verticalTabBarFrame(for: layout) == nil && self.currentTabBarSearchNode != nil
+                let placeholderNode = sgUsesTabBarSearch ? nil : (searchContentNode ?? self.componentView?.headerHost?.headerView?.searchContentNode)?.placeholderNode
+                //
                 if self.isSideList, case .forum = self.location, !self.sideListTopicIconFileIds.isEmpty, placeholderNode != nil {
                     // The tags stay under the field in the header; the first layout already makes room for them.
                     contentNode.additionalTopInset = ChatListTopicIconTagsComponent.slotHeight
                 }
                 let v2SearchDisplayController = SearchDisplayController(presentationData: self.presentationData, mode: .list, contentNode: contentNode, cancel: { [weak self] in
                     self?.deactivateSearch(animated: true)
-                }, fieldStyle: placeholderNode?.fieldStyle ?? .modern, searchBarIsExternal: false)
+                }, fieldStyle: placeholderNode?.fieldStyle ?? .modern, searchBarIsExternal: sgUsesTabBarSearch) // MARK: Swiftgram
                 self.v2SearchDisplayController = v2SearchDisplayController
                 self.componentView?.setPagesAccessibilityHidden(true)
 
-                self.componentView?.activeSearch = ChatListNavigationBar.ActiveSearch(isExternal: placeholderNode == nil)
+                self.componentView?.activeSearch = ChatListNavigationBar.ActiveSearch(isExternal: sgUsesTabBarSearch) // MARK: Swiftgram
                 v2SearchDisplayController.containerLayoutUpdated(layout, navigationBarHeight: self.componentView?.headerHost?.height ?? 0.0, transition: .immediate)
                 v2SearchDisplayController.activate(insertSubnode: { [weak self] subnode, isSearchBar in
                     guard let self else {
@@ -134,12 +143,22 @@ extension ChatListV2Screen {
                         self.componentView?.insertSearchContent(subnode.view)
                     }
                 }, placeholder: placeholderNode, focus: focusesInput)
+                // MARK: Swiftgram
+                self.isSearchActive = true
+                if sgUsesTabBarSearch {
+                    self.updateTabBarSearchState(ViewController.TabBarSearchState(isActive: true), transition: transition)
+                    if let searchBar = self.currentTabBarSearchNode?() as? SearchBarNode {
+                        v2SearchDisplayController.setSearchBar(searchBar)
+                        if focusesInput {
+                            searchBar.activate()
+                        }
+                    }
+                } else {
+                    self.sgSetTabBarHidden(true, transition: transition)
+                }
+                //
                 contentNode.search(filter: filter, query: query)
                 self.headerContentUpdated(transition: .animated(duration: 0.5, curve: .spring))
-
-                let transition: ContainedViewLayoutTransition = .animated(duration: 0.4, curve: .spring)
-                (self.parent as? TabBarController)?.updateIsTabBarHidden(true, transition: transition)
-                self.isSearchActive = true
                 self.updateVoiceChatOverlayVisibility()
             } else if self.isSearchActive {
                 (self.v2SearchDisplayController?.contentNode as? ChatListSearchContainerNode)?.search(filter: filter, query: query)
@@ -164,9 +183,10 @@ extension ChatListV2Screen {
         self.componentView?.setPagesAccessibilityHidden(false)
         // The header leaves its search state first; the controller's morph reads the placeholder's frame from that layout
         // (reference 13, "Deactivation reverses it, in this order").
+        let sgWasTabBarSearch = self.tabBarSearchState?.isActive == true // MARK: Swiftgram
         self.componentView?.activeSearch = nil
         self.headerContentUpdated(transition: .animated(duration: 0.5, curve: .spring))
-        let placeholderNode = self.componentView?.headerHost?.headerView?.searchContentNode?.placeholderNode
+        let placeholderNode = sgWasTabBarSearch ? nil : self.componentView?.headerHost?.headerView?.searchContentNode?.placeholderNode // MARK: Swiftgram
         v2SearchDisplayController.deactivate(placeholder: placeholderNode, animated: animated, completion: { [weak self, weak v2SearchDisplayController] in
             guard let self, let v2SearchDisplayController else {
                 return
@@ -179,8 +199,11 @@ extension ChatListV2Screen {
             v2SearchDisplayController.containerLayoutUpdated(layout, navigationBarHeight: self.componentView?.headerHost?.height ?? 0.0, transition: .animated(duration: 0.4, curve: .spring))
         }
         let transition: ContainedViewLayoutTransition = animated ? .animated(duration: 0.4, curve: .spring) : .immediate
-        (self.parent as? TabBarController)?.updateIsTabBarHidden(false, transition: transition)
+        // MARK: Swiftgram
         self.isSearchActive = false
+        self.updateTabBarSearchState(ViewController.TabBarSearchState(isActive: false), transition: transition)
+        self.sgSetTabBarHidden(SGSimpleSettings.shared.hideTabBar && !self.chatListDisplayNode.effectiveContainerNode.currentItemNode.currentState.editing, transition: transition)
+        //
         self.updateVoiceChatOverlayVisibility()
     }
 

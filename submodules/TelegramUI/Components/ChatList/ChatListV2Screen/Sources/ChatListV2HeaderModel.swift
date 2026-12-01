@@ -1,3 +1,4 @@
+import SGSimpleSettings // MARK: Swiftgram
 import Foundation
 import UIKit
 import AsyncDisplayKit
@@ -58,8 +59,28 @@ final class ChatListV2HeaderModel {
         if let proxyButton = self.proxyButton {
             result.append(proxyButton)
         }
+        if let settingsButton = self.sgSettingsButton { // MARK: Swiftgram
+            result.append(settingsButton) // MARK: Swiftgram
+        } // MARK: Swiftgram
         return result
     }
+
+    // MARK: Swiftgram
+    private var sgSettingsButton: NavigationBarComponent.Button? {
+        guard case .chatList(.root) = self.location, SGSimpleSettings.shared.hideTabBar, self.screen?.previewing == false else {
+            return nil
+        }
+        return NavigationBarComponent.Button(id: "settings", content: .more, action: { [weak self] _ in
+            guard let self, let accountSettings = (self.context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface)?.accountSettingsController else {
+                return
+            }
+            (self.screen?.navigationController as? NavigationController)?.pushViewController(accountSettings)
+        }, contextAction: { [weak self] sourceView, gesture in
+            let root = self?.context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface
+            (root?.accountSettingsController as? SGAccountSwitcherContextActionProvider)?.tabBarItemContextActionRawUIView(sourceView: sourceView, gesture: gesture)
+        })
+    }
+    //
 
     private let previousEditingAndNetworkStateValue = Atomic<(Bool, AccountNetworkState)?>(value: nil)
     private var didSetReady: Bool = false
@@ -157,6 +178,12 @@ final class ChatListV2HeaderModel {
         }
         |> distinctUntilChanged
 
+        // MARK: Swiftgram
+        let visibleStoryPosting = combineLatest(storyPostingAvailable, sgSimpleSettingsBoolSignal(.hideStories, defaultValue: false))
+        |> map { available, hidden in available && !hidden }
+        |> distinctUntilChanged
+        //
+
         let presentationDataSignal = context.sharedContext.presentationData
         // The current page's state (`ChatListContainerNode.currentItemState`), with its folder.
         let stateAndFilterId = currentHost
@@ -179,7 +206,7 @@ final class ChatListV2HeaderModel {
                     isReorderingTabs,
                     peerStatus,
                     presentationDataSignal,
-                    storyPostingAvailable
+                    visibleStoryPosting // MARK: Swiftgram
                 ).startStrict(next: { [weak self] networkState, proxy, passcode, stateAndFilterId, isReorderingTabs, peerStatus, presentationData, storyPostingAvailable in
                     guard let self else {
                         return
@@ -710,7 +737,10 @@ final class ChatListV2HeaderModel {
                 } else {
                     self.rightButton = NavigationBarComponent.Button(id: "compose",
                         content: .icon(imageName: "Chat List/ComposeIcon"),
-                        tint: .accent,
+                        // MARK: Swiftgram — Compose is a neutral action, not an accented confirmation.
+                        tint: .generic,
+                        requiresOwnSection: true,
+                        //
                         action: { [weak self] _ in
                             self?.screen?.composePressed()
                         }
