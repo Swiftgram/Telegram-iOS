@@ -167,6 +167,20 @@ public enum ChatInputDictationModels {
         return ChatInputDictationModels.isAvailable && ChatInputDictationModels.speechToTextAllows(context: context) && DictationDeviceCapability.supportsTinyASR && context.getAppConfigValue(ChatInputDictationModels.killswitchKey) == nil
     }
 
+    // MARK: Swiftgram
+    public static func sgOffersLocalMessageTranscription(context: AccountContext, setting: Bool = true, isSecretChat: Bool = false) -> Bool {
+        let gate = SpeechToTextGate(appConfigValue: context.getAppConfigValue(SpeechToTextGate.appConfigKey))
+        return LocalMessageTranscriptionGate.isEnabled(
+            setting: setting,
+            isSecretChat: isSecretChat,
+            killswitchValue: context.getAppConfigValue(self.killswitchKey),
+            speechToTextAllows: gate.sgAllowsLocalMessageTranscription,
+            modelsAvailable: self.isAvailable,
+            deviceSupported: DictationDeviceCapability.supportsTinyASR
+        )
+    }
+    //
+
     /// When the list in use was fetched, and when the hourly check last asked for it (Unix seconds). Main queue.
     private static var listFetchedAt: Int32?
     private static var listLastAskedAt: Int32?

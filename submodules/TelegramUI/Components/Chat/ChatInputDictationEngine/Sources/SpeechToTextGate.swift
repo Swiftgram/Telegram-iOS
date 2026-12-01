@@ -33,6 +33,13 @@ public enum SpeechToTextGate: Equatable {
         }
     }
 
+    // MARK: Swiftgram
+    /// Local voice and video message transcription does not require Premium. An explicit disable still wins.
+    public var sgAllowsLocalMessageTranscription: Bool {
+        return self != .disabled
+    }
+    //
+
     public func allows(isPremium: Bool) -> Bool {
         switch self {
         case .enabled:

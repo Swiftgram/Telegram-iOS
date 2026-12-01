@@ -610,8 +610,8 @@ private func dataAndStorageControllerEntries(context: AccountContext, state: Dat
     if #available(iOSApplicationExtension 13.2, iOS 13.2, *) {
         entries.append(.shareSheet(presentationData.theme, presentationData.strings.ChatSettings_IntentsSettings))
     }
-    // Only where on-device speech is offered (the server's model list, a device that runs tinyasr, no killswitch).
-    if ChatInputDictationModels.isOfferedOnDevice(context: context) {
+    // Only where on-device message transcription is offered. // MARK: Swiftgram
+    if ChatInputDictationModels.sgOffersLocalMessageTranscription(context: context) { // MARK: Swiftgram
         entries.append(.speechToText(presentationData.strings.SpeechToText_Title, presentationData.strings.Settings_New))
     }
     entries.append(.saveEditedPhotos(presentationData.theme, presentationData.strings.Settings_SaveEditedPhotos, data.generatedMediaStoreSettings.storeEditedPhotos))

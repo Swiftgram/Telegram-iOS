@@ -24,11 +24,22 @@ final class SpeechToTextGateTests: XCTestCase {
         XCTAssertFalse(SpeechToTextGate.disabled.allows(isPremium: true))
     }
 
-    /// Voice messages follow it too: a closed gate disables on-device transcription. // MARK: Swiftgram
-    func testTheMessageGateFollowsIt() {
-        XCTAssertFalse(LocalMessageTranscriptionGate.isEnabled(setting: true, killswitchValue: nil, speechToTextAllows: false, modelsAvailable: true, deviceSupported: true))
-        XCTAssertTrue(LocalMessageTranscriptionGate.isEnabled(setting: true, killswitchValue: nil, speechToTextAllows: true, modelsAvailable: true, deviceSupported: true))
+    // MARK: Swiftgram
+    func testSGPremiumRolloutDoesNotGateLocalMessageTranscription() {
+        let gate = SpeechToTextGate(appConfigValue: "premium")
+        XCTAssertFalse(gate.allows(isPremium: false), "the dictation rollout still applies")
+        XCTAssertTrue(gate.sgAllowsLocalMessageTranscription)
+        XCTAssertTrue(LocalMessageTranscriptionGate.isEnabled(setting: true, killswitchValue: nil, speechToTextAllows: gate.sgAllowsLocalMessageTranscription, modelsAvailable: true, deviceSupported: true))
     }
+
+    func testSGExplicitDisableStillBlocksLocalMessageTranscription() {
+        for value in [false, 0, "disabled", "unknown"] as [Any] {
+            let gate = SpeechToTextGate(appConfigValue: value)
+            XCTAssertFalse(LocalMessageTranscriptionGate.isEnabled(setting: true, killswitchValue: nil, speechToTextAllows: gate.sgAllowsLocalMessageTranscription, modelsAvailable: true, deviceSupported: true))
+        }
+        XCTAssertTrue(SpeechToTextGate.enabled.sgAllowsLocalMessageTranscription)
+    }
+    //
 
     /// A list with tinylid and the VAD but no tinyasr model offers no speech (§2.1: "at least one tinyasr model").
     func testAListWithoutARecognizerOffersNoSpeech() {

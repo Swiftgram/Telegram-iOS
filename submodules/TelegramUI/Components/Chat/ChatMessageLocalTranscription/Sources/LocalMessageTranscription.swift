@@ -30,14 +30,13 @@ public final class LocalMessageTranscription {
     /// no Transcribe where this is false), with the models, a device that runs tinyasr, and no dictation killswitch. Any
     /// queue.
     public static func isEnabled(context: AccountContext, peerId: EnginePeer.Id) -> Bool {
-        return LocalMessageTranscriptionGate.isEnabled(
+        // MARK: Swiftgram
+        return ChatInputDictationModels.sgOffersLocalMessageTranscription(
+            context: context,
             setting: ChatInputDictationModels.speechSettings.transcribesLocally(isPremium: context.isPremium),
-            isSecretChat: peerId.namespace == Namespaces.Peer.SecretChat,
-            killswitchValue: context.getAppConfigValue(ChatInputDictationModels.killswitchKey),
-            speechToTextAllows: ChatInputDictationModels.speechToTextAllows(context: context),
-            modelsAvailable: ChatInputDictationModels.isAvailable,
-            deviceSupported: DictationDeviceCapability.supportsTinyASR
+            isSecretChat: peerId.namespace == Namespaces.Peer.SecretChat
         )
+        //
     }
 
     // MARK: Swiftgram

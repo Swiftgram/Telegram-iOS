@@ -669,7 +669,7 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
             case .languageSettings:
                 pushControllerImpl?(context.sharedContext.makeLocalizationListController(context: context))
             case .transcriptionSettings:
-                if ChatInputDictationModels.isOfferedOnDevice(context: context) {
+                if ChatInputDictationModels.sgOffersLocalMessageTranscription(context: context) {
                     pushControllerImpl?(SpeechToTextSettingsScreen(context: context))
                 } else {
                     context.engine.messages.requestTranscriptionModelsRefresh()

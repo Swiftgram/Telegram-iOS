@@ -645,48 +645,56 @@ final class SpeechToTextSettingsScreenComponent: Component {
             }
 
             // The first block: what on-device speech does and Learn More (the design of 2026-11-27).
-            place(self.featuresSection, component: ListSectionComponent(
-                theme: theme,
-                style: .glass,
-                header: nil,
-                footer: nil,
-                items: [
-                    AnyComponentWithIdentity(id: "features", component: AnyComponent(SpeechToTextFeaturesComponent(
-                        features: [
-                            SpeechToTextFeaturesComponent.Feature(id: "dictation", iconName: "Settings/Dictation/FeatureMicrophone", title: strings.SpeechToText_FeatureDictationTitle, text: strings.SpeechToText_FeatureDictationText),
-                            SpeechToTextFeaturesComponent.Feature(id: "captions", iconName: "Settings/Dictation/FeatureCaptions", title: strings.SpeechToText_FeatureCaptionsTitle, text: strings.SpeechToText_FeatureCaptionsText),
-                            SpeechToTextFeaturesComponent.Feature(id: "private", iconName: "Settings/Dictation/FeaturePrivate", title: strings.SpeechToText_FeaturePrivateTitle, text: strings.SpeechToText_FeaturePrivateText)
-                        ],
-                        linkTitle: strings.SpeechToText_LearnMore,
-                        fontSize: titleFont.pointSize,
-                        titleColor: theme.list.itemPrimaryTextColor,
-                        textColor: theme.list.itemSecondaryTextColor,
-                        accentColor: theme.list.itemAccentColor,
-                        learnMore: { [weak self] in
-                            self?.openLearnMore()
-                        }
-                    )))
-                ]
-            ))
-            contentHeight += sectionSpacing
+            // MARK: Swiftgram — The message transcription rollout does not enable dictation or captions.
+            if ChatInputDictationModels.speechToTextAllows(context: component.context) {
+                // The first block: what on-device speech does and Learn More (the design of 2026-11-27).
+                place(self.featuresSection, component: ListSectionComponent(
+                    theme: theme,
+                    style: .glass,
+                    header: nil,
+                    footer: nil,
+                    items: [
+                        AnyComponentWithIdentity(id: "features", component: AnyComponent(SpeechToTextFeaturesComponent(
+                            features: [
+                                SpeechToTextFeaturesComponent.Feature(id: "dictation", iconName: "Settings/Dictation/FeatureMicrophone", title: strings.SpeechToText_FeatureDictationTitle, text: strings.SpeechToText_FeatureDictationText),
+                                SpeechToTextFeaturesComponent.Feature(id: "captions", iconName: "Settings/Dictation/FeatureCaptions", title: strings.SpeechToText_FeatureCaptionsTitle, text: strings.SpeechToText_FeatureCaptionsText),
+                                SpeechToTextFeaturesComponent.Feature(id: "private", iconName: "Settings/Dictation/FeaturePrivate", title: strings.SpeechToText_FeaturePrivateTitle, text: strings.SpeechToText_FeaturePrivateText)
+                            ],
+                            linkTitle: strings.SpeechToText_LearnMore,
+                            fontSize: titleFont.pointSize,
+                            titleColor: theme.list.itemPrimaryTextColor,
+                            textColor: theme.list.itemSecondaryTextColor,
+                            accentColor: theme.list.itemAccentColor,
+                            learnMore: { [weak self] in
+                                self?.openLearnMore()
+                            }
+                        )))
+                    ]
+                ))
+                contentHeight += sectionSpacing
 
-            // Transcribe While Recording (Live Text While Recording until 2026-11-27).
-            place(self.liveTextSection, component: ListSectionComponent(
-                theme: theme,
-                style: .glass,
-                header: nil,
-                footer: footer(NSAttributedString(string: strings.SpeechToText_LiveTextInfo, font: footerFont, textColor: theme.list.freeTextColor)),
-                items: [
-                    toggleItem(title: strings.SpeechToText_LiveText, isOn: self.settings.liveText, action: { [weak self] value in
-                        self?.updateSettings { current in
-                            var updated = current
-                            updated.liveText = value
-                            return updated
-                        }
-                    })
-                ]
-            ))
-            contentHeight += sectionSpacing
+                // Transcribe While Recording (Live Text While Recording until 2026-11-27).
+                place(self.liveTextSection, component: ListSectionComponent(
+                    theme: theme,
+                    style: .glass,
+                    header: nil,
+                    footer: footer(NSAttributedString(string: strings.SpeechToText_LiveTextInfo, font: footerFont, textColor: theme.list.freeTextColor)),
+                    items: [
+                        toggleItem(title: strings.SpeechToText_LiveText, isOn: self.settings.liveText, action: { [weak self] value in
+                            self?.updateSettings { current in
+                                var updated = current
+                                updated.liveText = value
+                                return updated
+                            }
+                        })
+                    ]
+                ))
+                contentHeight += sectionSpacing
+            } else {
+                self.featuresSection.view?.removeFromSuperview()
+                self.liveTextSection.view?.removeFromSuperview()
+            }
+            //
 
             // Supported Languages: Auto-Detect and every pack language, one checkmark list.
             var languageItems: [AnyComponentWithIdentity<Empty>] = []
