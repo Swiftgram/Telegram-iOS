@@ -1262,7 +1262,17 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             // MARK: Swiftgram
             guard !self.isModernCameraHandedOff else { return }
             let previewDisabled = SGSimpleSettings.shared.disableGalleryCameraPreview
+            let sgHadLivePreview = self.modernCameraHasLivePreview
             self.modernCameraHasLivePreview = (self.controller?.context.sharedContext.energyUsageSettings.fullTranslucency ?? true) && !previewDisabled
+            if self.cameraCellBranch == .chatCamera, self.modernCameraHasLivePreview, !sgHadLivePreview, let previewView = self.modernCameraView {
+                // The live preview was turned on after setup: drop the placeholder once frames arrive, as setup does.
+                let _ = (previewView.isPreviewing
+                |> filter { $0 }
+                |> take(1)
+                |> deliverOnMainQueue).startStandalone(next: { [weak previewView] _ in
+                    previewView?.removePlaceholder(delay: 0.35)
+                })
+            }
             self.sgUpdateCameraTile()
             if self.modernCamera == nil, self.modernCameraView != nil, !self.isModernCameraInvalidated,
                 isCameraActive, self.cameraWrapperView.window != nil,

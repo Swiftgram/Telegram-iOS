@@ -4418,7 +4418,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                                 }
                             } else if promoInfo == nil, let subChatActions = chatListSubChatActions(deletion: chatListRowDeletion(location: item.chatListLocation, accountPeerId: item.context.account.peerId), isAllThreadsRow: peerData.isSideListAllThreadsItem, isPinned: isPinned, isUnread: unreadCount.unread) {
                                 // A row here is the parent's sub-chat with the peer, not the peer's own chat.
-                                peerRevealOptions = subChatRevealOptions(subChatActions.trailingSwipe, strings: item.presentationData.strings, theme: item.presentationData.theme)
+                                peerRevealOptions = subChatRevealOptions(subChatActions.trailingSwipe.filter { $0 != .delete || !SGSimpleSettings.shared.disableDeleteChatSwipeOption } /* MARK: Swiftgram */, strings: item.presentationData.strings, theme: item.presentationData.theme)
                                 peerLeftRevealOptions = subChatRevealOptions(subChatActions.leadingSwipe, strings: item.presentationData.strings, theme: item.presentationData.theme)
                             } else if promoInfo == nil {
                                 if case let .peer(peerData) = item.content, case .community = peerData.peer.peer {

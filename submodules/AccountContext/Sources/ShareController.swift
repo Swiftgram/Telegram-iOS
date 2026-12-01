@@ -183,6 +183,7 @@ public final class ShareControllerParams {
     public let externalShareStarted: (() -> Void)?
     public weak var parentNavigationController: NavigationController?
     public let canSendInHighQuality: Bool
+    public var sgAllowsForcedSystemSharing: Bool = true // MARK: Swiftgram
 
     public init(
         subject: ShareControllerSubject,

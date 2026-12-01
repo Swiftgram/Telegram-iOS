@@ -1,3 +1,4 @@
+import TelegramCore // MARK: Swiftgram
 import Foundation
 
 /// The language the message Translation sheet translates a text in `sourceLanguage` into when it opens.

@@ -1184,7 +1184,6 @@ public protocol PeerInfoScreen: ViewController {
     func activateEdit()
     func openEmojiStatusSetup()
     func openBirthdaySetup()
-    func tabBarItemContextActionRawUIView(sourceView: UIView, gesture: ContextGesture?)
     func toggleStorySelection(ids: [Int32], isSelected: Bool)
     func togglePaneIsReordering(isReordering: Bool)
     func cancelItemSelection()
@@ -1525,3 +1524,12 @@ public extension ChatFolderTitle {
         return result
     }
 }
+
+
+
+// MARK: Swiftgram
+/// The Settings tab's account switcher, opened from a raw view (the chat list's Settings button with a hidden tab bar).
+public protocol SGAccountSwitcherContextActionProvider: AnyObject {
+    func tabBarItemContextActionRawUIView(sourceView: UIView, gesture: ContextGesture?)
+}
+//

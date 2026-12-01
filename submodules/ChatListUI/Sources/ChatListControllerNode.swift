@@ -566,14 +566,15 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
             // and so is every swipe without folders: the story camera's swipe gives way to it (with the rightward
             // direction gone at the first folder, `panGesture` never opens the camera). Anywhere else, as before.
             if let tabBarController = self.controller?.parent as? TabBarController, tabBarController.takesSwipesBetweenTabs {
-                guard self.availableFilters.count > 1, self.canBeginHorizontalSwipe else {
+                let availableFilters = self.sgEffectiveFilters // MARK: Swiftgram
+                guard availableFilters.count > 1, self.canBeginHorizontalSwipe else {
                     return []
                 }
                 var directions: InteractiveTransitionGestureRecognizerDirections = [.leftCenter, .rightCenter]
-                if self.availableFilters.first?.id == self.selectedId {
+                if availableFilters.first?.id == self.selectedId {
                     directions.remove(.rightCenter)
                 }
-                if self.availableFilters.last?.id == self.selectedId {
+                if availableFilters.last?.id == self.selectedId {
                     directions.remove(.leftCenter)
                 }
                 return directions
@@ -663,19 +664,31 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         if !self.transitionFraction.isZero || self.isSwitchingCurrentItemFilterByDragging || !self.canBeginHorizontalSwipe {
             return []
         }
-        if self.availableFilters.count <= 1 {
+        let availableFilters = self.sgEffectiveFilters // MARK: Swiftgram
+        if availableFilters.count <= 1 {
             return [.leftCenter, .rightCenter]
         }
         var directions: InteractiveTransitionGestureRecognizerDirections = []
-        if self.availableFilters.first?.id == self.selectedId {
+        if availableFilters.first?.id == self.selectedId {
             directions.insert(.rightCenter)
         }
-        if self.availableFilters.last?.id == self.selectedId {
+        if availableFilters.last?.id == self.selectedId {
             directions.insert(.leftCenter)
         }
         return directions
     }
     
+    // MARK: Swiftgram
+    /// The folders the pager pages through: without All Chats while it is hidden (`panGesture`).
+    private var sgEffectiveFilters: [ChatListContainerNodeFilter] {
+        var filters = self.availableFilters
+        if SGSimpleSettings.shared.allChatsHidden {
+            filters.removeAll { $0 == .all }
+        }
+        return filters
+    }
+    //
+
     @objc private func panGesture(_ recognizer: InteractiveTransitionGestureRecognizer) {
         // MARK: Swiftgram
         var _availableFilters = self.availableFilters

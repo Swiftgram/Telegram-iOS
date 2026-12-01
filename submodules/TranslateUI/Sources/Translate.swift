@@ -632,3 +632,30 @@ func getRandomUserAgent() -> String {
     ]
     return userAgents.randomElement() ?? userAgents[0]
 }
+
+
+
+// MARK: Swiftgram
+/// Whether manual translation opens the system Translate sheet: the server's choice (`TranslationConfiguration.manual`),
+/// overridden by Swiftgram's translation backend setting. Never on Mac Catalyst, where the system sheet is unavailable.
+public func sgUsesSystemTranslation(context: AccountContext) -> Bool {
+    #if targetEnvironment(macCatalyst)
+    return false
+    #else
+    guard #available(iOS 18.0, *) else {
+        return false
+    }
+    switch SGSimpleSettings.shared.translationBackendEnum {
+    case .system:
+        return true
+    case .gtranslate:
+        return false
+    case .default:
+        if case .system = TranslationConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 }).manual {
+            return true
+        }
+        return false
+    }
+    #endif
+}
+//

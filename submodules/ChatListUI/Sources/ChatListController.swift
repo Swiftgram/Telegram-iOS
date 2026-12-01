@@ -7874,7 +7874,7 @@ private final class ChatListLocationContext {
                                 return
                             }
                             if let rootController = self.context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface {
-                                if let accountSettingsController = rootController.accountSettingsController {
+                                if let accountSettingsController = rootController.accountSettingsController as? SGAccountSwitcherContextActionProvider {
                                     accountSettingsController.tabBarItemContextActionRawUIView(sourceView: sourceView, gesture: gesture)
                                 }
                             }

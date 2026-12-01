@@ -1,4 +1,5 @@
 import SGSimpleSettings
+import PlatformRestrictionMatching // MARK: Swiftgram
 import Foundation
 import UIKit
 import AsyncDisplayKit
@@ -537,9 +538,10 @@ public final class ChatMessageAccessibilityData {
         
         var (label, value) = dataForMessage(item.message, false)
         var replyValue: String?
+        let sgIsRestricted = item.message.restrictionReason(platform: "ios", contentSettings: item.context.currentContentSettings.with { $0 }) != nil // MARK: Swiftgram
         
         for attribute in item.message.attributes {
-            if let attribute = attribute as? TextEntitiesMessageAttribute {
+            if let attribute = attribute as? TextEntitiesMessageAttribute, !sgIsRestricted /* MARK: Swiftgram */ {
                 // A link a spoiler covers is neither read nor opened by a tap while the spoiler hides it (one only partly
                 // covered still opens from its visible part).
                 let spoilerRanges = attribute.entities.compactMap { entity -> Range<Int>? in

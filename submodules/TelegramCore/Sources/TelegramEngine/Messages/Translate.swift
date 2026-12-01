@@ -254,7 +254,7 @@ func _internal_translateRichMessages(account: Account, inputPeer: Api.InputPeer,
     if tone != .neutral {
         flags |= (1 << 2)
     }
-    return account.network.request(Api.functions.messages.translateRichMessage(flags: flags, peer: inputPeer, id: messageIds.map { $0.id }, text: nil, toLang: toLang, tone: tone != .neutral ? tone.rawValue : nil))
+    return account.network.request(Api.functions.messages.translateRichMessage(flags: flags, peer: inputPeer, id: messageIds.map { $0.id }, text: nil, toLang: normalizeTranslationLanguage(toLang) /* MARK: Swiftgram */, tone: tone != .neutral ? tone.rawValue : nil))
     |> mapError { error -> TranslationError in
         if error.errorDescription.hasPrefix("FLOOD_WAIT") {
             return .limitExceeded

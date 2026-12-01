@@ -7797,7 +7797,7 @@ struct ClearPeerHistory {
 
 
 // MARK: Swiftgram
-extension PeerInfoScreenImpl {
+extension PeerInfoScreenImpl: SGAccountSwitcherContextActionProvider {
 
     public func tabBarItemContextActionRawUIView(sourceView: UIView, gesture: ContextGesture?) {
         guard let (maybePrimary, other) = self.accountsAndPeersValue, let primary = maybePrimary else {

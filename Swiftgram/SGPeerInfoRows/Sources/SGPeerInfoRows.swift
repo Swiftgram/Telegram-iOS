@@ -7,6 +7,7 @@ import AccountContext
 import TelegramPresentationData
 import TelegramCore
 import TelegramStringFormatting
+import PeerInfoData
 
 func sgPeerInfoProfileItems(nearestChatParticipant: (String?, Int32?), data: PeerInfoScreenData, context: AccountContext, presentationData: PresentationData, interaction: PeerInfoInteraction, isMyProfile: Bool) -> [PeerInfoScreenItem] {
     var items: [PeerInfoScreenItem] = []

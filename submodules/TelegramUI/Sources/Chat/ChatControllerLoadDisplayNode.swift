@@ -4689,18 +4689,7 @@ extension ChatControllerImpl {
             default:
                 break
             }
-            // MARK: Swiftgram
-            switch SGSimpleSettings.shared.translationBackendEnum {
-            case .system:
-                if #available(iOS 18.0, *) {
-                    useSystemTranslation = true
-                }
-            case .gtranslate:
-                useSystemTranslation = false
-            case .default:
-                break
-            }
-            //
+            useSystemTranslation = sgUsesSystemTranslation(context: context) // MARK: Swiftgram
 
             if useSystemTranslation {
                 presentTranslateScreen(

@@ -1344,6 +1344,7 @@ final class NewsScreenNode: ASDisplayNode, ASGestureRecognizerDelegate {
             if case .system = TranslationConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 }).manual, #available(iOS 18.0, *) {
                 useSystemTranslation = true
             }
+            useSystemTranslation = sgUsesSystemTranslation(context: context) // MARK: Swiftgram
             if useSystemTranslation {
                 presentTranslateScreen(context: context, text: text, entities: entities, canCopy: canCopy, fromLanguage: language, ignoredLanguages: translationSettings.ignoredLanguages, display: { [weak self] controller in
                     self?.controller?.push(controller)

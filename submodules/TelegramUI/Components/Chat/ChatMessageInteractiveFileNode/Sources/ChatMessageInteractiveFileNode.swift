@@ -501,7 +501,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                 self.audioTranscriptionState = .inProgress
                 self.requestUpdateLayout(true)
                 
-                if LocalMessageTranscription.isEnabled(context: context, peerId: message.id.peerId) && (message.id.peerId.namespace == Namespaces.Peer.SecretChat || SGSimpleSettings.shared.transcriptionBackend != SGSimpleSettings.TranscriptionBackend.apple.rawValue) /* MARK: Swiftgram */ {
+                if LocalMessageTranscription.isEnabled(context: context, peerId: message.id.peerId) {
                     // On the device with tinyasr, never the server (the user, 2026-11-24; a secret chat always): a message the device doesn't
                     // write keeps why, which the bubble says. The job outlives this node.
                     self.transcribeDisposable = (LocalMessageTranscription.shared.transcribe(context: context, message: EngineMessage(message))

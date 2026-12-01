@@ -26,7 +26,7 @@ public func presentTranslateScreen(
     display: (ViewController) -> Void
 ) {
     let translationConfiguration = TranslationConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
-    var useSystemTranslation = SGSimpleSettings.shared.translationBackendEnum == .system
+    var useSystemTranslation = SGSimpleSettings.shared.translationBackendEnum == .system // MARK: Swiftgram
     switch translationConfiguration.manual {
     case .system:
         #if !targetEnvironment(macCatalyst)   // the system Translate sheet (translationPresentation) is unavailable in Mac Catalyst
@@ -37,6 +37,9 @@ public func presentTranslateScreen(
     default:
         break
     }
+    #if targetEnvironment(macCatalyst)
+    useSystemTranslation = false // MARK: Swiftgram
+    #endif
     
     if useSystemTranslation {
         presentSystemTranslateScreen(context: context, text: text)

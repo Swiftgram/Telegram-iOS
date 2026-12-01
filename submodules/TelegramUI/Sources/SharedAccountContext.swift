@@ -980,6 +980,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
                 }
                 if case .primary = stage {
                     if let primary = self.activeAccountsValue!.primary {
+                        self.performSGUISettingsMigrationIfNecessary() // MARK: Swiftgram
                         launchSyncMark(accountId: primary.account.id, .primaryReady)
                         self.launchPrimaryAccountContextPromise.set(.single(primary))
                     }
@@ -2800,7 +2801,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
                 return appConfiguration.data?[key]
             })
             let rememberedKillswitch = ChatListV2SwitchMemory().remembered(accountId: accountId.int64)
-            let result = ChatListV2Switch.opensV2(debugOptOut: debugOptOut, serverKillswitch: serverKillswitch, rememberedKillswitch: rememberedKillswitch)
+            let result = ChatListV2Switch.opensV2(debugOptOut: debugOptOut, serverKillswitch: serverKillswitch, rememberedKillswitch: rememberedKillswitch) && { return false }() // MARK: Swiftgram: legacy chat list until SG settings are ported to v2
             Logger.shared.log("ChatListV2", "opens v2: \(result) (debug opt-out \(debugOptOut), server \(String(describing: serverKillswitch)), remembered \(String(describing: rememberedKillswitch)))")
             return result
         }
@@ -5279,8 +5280,8 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     
     public func makeShareScreen(context: AccountContext, params: ShareControllerParams) -> ViewController {
         // MARK: Swiftgram
-        if SGSimpleSettings.shared.forceSystemSharing, params.segmentedValues == nil, sgCanPresentExternalShare(params.subject) {
-            return SGImmediateExternalShareController(context: context, subject: params.subject, shareAsLink: params.shareAsLink, started: params.externalShareStarted)
+        if SGSimpleSettings.shared.forceSystemSharing, params.sgAllowsForcedSystemSharing, params.externalShare, params.segmentedValues == nil, sgCanPresentExternalShare(params.subject) {
+            return SGImmediateExternalShareController(context: context, subject: params.subject, shareAsLink: params.shareAsLink, started: params.externalShareStarted, dismissed: params.dismissed)
         }
         //
         func mapSubject(_ subject: ShareControllerSubject) -> (ShareScreenSubject, ShareControllerSubject.MediaParameters?) {
@@ -5891,13 +5892,15 @@ private final class SGImmediateExternalShareController: ViewController {
     private let subject: ShareControllerSubject
     private let shareAsLink: Bool
     private let started: (() -> Void)?
+    private let dismissed: ((Bool) -> Void)?
     private var didStart = false
 
-    init(context: AccountContext, subject: ShareControllerSubject, shareAsLink: Bool, started: (() -> Void)?) {
+    init(context: AccountContext, subject: ShareControllerSubject, shareAsLink: Bool, started: (() -> Void)?, dismissed: ((Bool) -> Void)?) {
         self.context = context
         self.subject = subject
         self.shareAsLink = shareAsLink
         self.started = started
+        self.dismissed = dismissed
         super.init(navigationBarPresentationData: nil)
         self.statusBar.statusBarStyle = .Ignore
     }
@@ -5928,7 +5931,35 @@ private final class SGImmediateExternalShareController: ViewController {
         } else {
             self.presentingViewController?.dismiss(animated: false, completion: nil)
         }
-        context.sharedContext.presentExternalShare(context: context, subject: subject, shareAsLink: shareAsLink)
+        // The share screen's `dismissed` reports whether anything was sent in-app: never here. Called once, when the
+        // system sheet closes, or as the sheet's handler goes away if no sheet appeared (nothing to share, cancelled
+        // download).
+        let dismissedOnce = SGShareDismissedOnce(self.dismissed)
+        presentExternalShare(context: context, subject: subject, shareAsLink: shareAsLink, completion: { _, _ in
+            dismissedOnce.call()
+        })
+    }
+}
+
+private final class SGShareDismissedOnce {
+    private var f: ((Bool) -> Void)?
+
+    init(_ f: ((Bool) -> Void)?) {
+        self.f = f
+    }
+
+    func call() {
+        let f = self.f
+        self.f = nil
+        f?(false)
+    }
+
+    deinit {
+        if let f = self.f {
+            Queue.mainQueue().async {
+                f(false)
+            }
+        }
     }
 }
 //

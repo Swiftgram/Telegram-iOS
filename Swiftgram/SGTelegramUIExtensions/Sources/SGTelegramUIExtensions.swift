@@ -38,9 +38,7 @@ func sgHandleInternalUrlRoute(context: AccountContext, parsedUrl: URL, navigatio
         context.sharedContext.applicationBindings.openSettings()
         return true
     case "contacts":
-        if let lastViewController = navigationController?.viewControllers.last as? ViewController {
-            lastViewController.present(ContactsController(context: context), in: .window(.root), with: ViewControllerPresentationArguments(presentationAnimation: .modalSheet))
-        }
+        navigationController?.pushViewController(ContactsController(context: context, mode: .navigation))
         return true
     case "pro", "premium", "buy":
         if context.sharedContext.immediateSGStatus.status > 1 {
