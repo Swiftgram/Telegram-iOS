@@ -46,6 +46,7 @@
 "Settings.Translation.Backend.system" = "Sistema";
 "Settings.Translation.Backend.Notice" = "O Swiftgram usará %@ caso o serviço de tradução selecionado não esteja disponível.";
 
+"Settings.Transcription.Title" = "Voz para texto";
 "Settings.Transcription.Unavailable" = "A transcrição no dispositivo e o download de idiomas não estão disponíveis no momento.";
 
 "Stories.Warning.Author" = "Autor";
