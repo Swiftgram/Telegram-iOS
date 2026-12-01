@@ -81,6 +81,8 @@
 "Settings.ShowRegDate" = "Показать дату регистрации";
 "Settings.ShowRegDate.Notice" = "Дата регистрации приблизительная.";
 
+"Settings.ShowJoinDate" = "Показать дату вступления в чат";
+
 "Settings.SendWithReturnKey" = "Отправка кнопкой \"Ввод\"";
 "Settings.HidePhoneInSettingsUI" = "Скрыть номер";
 "Settings.HidePhoneInSettingsUI.Notice" = "Ваш номер будет скрыт только в интерфейсе настроек. Используйте настройки Конфиденциальности, чтобы скрыть его от других.";

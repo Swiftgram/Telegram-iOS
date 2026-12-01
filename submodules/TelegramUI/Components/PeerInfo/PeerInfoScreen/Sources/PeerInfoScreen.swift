@@ -7861,7 +7861,7 @@ extension PeerInfoScreenImpl: SGAccountSwitcherContextActionProvider {
 extension PeerInfoScreenNode {
     
     public func fetchNearestChatParticipant() -> Signal<(String?, Int32?), NoError> {
-        guard let navigationController = self.controller?.navigationController as? NavigationController else {
+        guard SGSimpleSettings.shared.showJoinDate, let navigationController = self.controller?.navigationController as? NavigationController else {
             return .single((nil, nil))
         }
         

@@ -90,6 +90,7 @@ private enum SGBoolSetting: String {
     case showDC
     case showCreationDate
     case showRegDate
+    case showJoinDate
     case compactChatList
     case compactMessagePreview
     case compactFolderNames
@@ -205,6 +206,7 @@ private func SGControllerEntries(presentationData: PresentationData, callListSet
     entries.append(.notice(id: id.count, section: .profiles, text: i18n("Settings.ShowRegDate.Notice", lang)))
     entries.append(.toggle(id: id.count, section: .profiles, settingName: .showCreationDate, value: SGSimpleSettings.shared.showCreationDate, text: i18n("Settings.ShowCreationDate", lang), enabled: true))
     entries.append(.notice(id: id.count, section: .profiles, text: i18n("Settings.ShowCreationDate.Notice", lang)))
+    entries.append(.toggle(id: id.count, section: .profiles, settingName: .showJoinDate, value: SGSimpleSettings.shared.showJoinDate, text: i18n("Settings.ShowJoinDate", lang), enabled: true))
     entries.append(.toggle(id: id.count, section: .profiles, settingName: .confirmCalls, value: SGSimpleSettings.shared.confirmCalls, text: i18n("Settings.CallConfirmation", lang), enabled: true))
     entries.append(.notice(id: id.count, section: .profiles, text: i18n("Settings.CallConfirmation.Notice", lang)))
     
@@ -479,6 +481,8 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
             SGSimpleSettings.shared.showCreationDate = value
         case .showRegDate:
             SGSimpleSettings.shared.showRegDate = value
+        case .showJoinDate:
+            SGSimpleSettings.shared.showJoinDate = value
         case .compactChatList:
             SGSimpleSettings.shared.compactChatList = value
             askForRestart?()

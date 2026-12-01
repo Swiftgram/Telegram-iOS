@@ -88,6 +88,8 @@
 "Settings.ShowRegDate" = "Show Registration Date";
 "Settings.ShowRegDate.Notice" = "The registration date is approximate.";
 
+"Settings.ShowJoinDate" = "Show Chat Join Date";
+
 "Settings.SendWithReturnKey" = "Send with \"return\" key";
 "Settings.HidePhoneInSettingsUI" = "Hide Phone in Settings";
 "Settings.HidePhoneInSettingsUI.Notice" = "This will only hide your phone number from the settings interface. To hide it from others, go to Privacy and Security.";

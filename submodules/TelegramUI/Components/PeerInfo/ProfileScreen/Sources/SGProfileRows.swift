@@ -16,6 +16,9 @@ struct SGProfileMembership {
     let joinedAt: Int32
 
     static func fetch(context: AccountContext, chatPeerId: EnginePeer.Id, participantId: EnginePeer.Id) -> Signal<SGProfileMembership?, NoError> {
+        guard SGSimpleSettings.shared.showJoinDate else {
+            return .single(nil)
+        }
         return combineLatest(
             context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: chatPeerId)),
             context.engine.peers.fetchChannelParticipant(peerId: chatPeerId, participantId: participantId)
@@ -100,7 +103,7 @@ extension ProfileScreenComponent {
             let text = stringForDate(timestamp: timestamp, strings: strings)
             append("sgProfileCreationDate", i18n("Chat.Created.Label", locale), text, menu: copy(text, title: strings.Chat_Context_Date_Copy, copiedKey: "Chat.Created.Copied"))
         }
-        if let membership {
+        if settings.showJoinDate, let membership {
             let text = stringForDate(timestamp: membership.joinedAt, strings: strings)
             append("sgProfileJoinDate", i18n("Chat.JoinedDateTitle", locale, membership.chatTitle ?? "chat"), text, menu: copy(text, title: strings.Chat_Context_Date_Copy, copiedKey: "Chat.JoinedDate.Copied"))
         }

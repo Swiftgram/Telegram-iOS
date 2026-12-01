@@ -143,6 +143,7 @@ public class SGSimpleSettings {
         case showDC
         case showCreationDate
         case showRegDate
+        case showJoinDate
         case regDateCache
         case compactChatList
         case chatListLines
@@ -299,6 +300,7 @@ public class SGSimpleSettings {
         Keys.showDC.rawValue: false,
         Keys.showCreationDate.rawValue: true,
         Keys.showRegDate.rawValue: true,
+        Keys.showJoinDate.rawValue: true,
         Keys.regDateCache.rawValue: [:],
         Keys.compactChatList.rawValue: false,
         Keys.chatListLines.rawValue: ChatListLines.defaultValue.rawValue,
@@ -507,6 +509,9 @@ public class SGSimpleSettings {
 
     @UserDefault(key: Keys.showRegDate.rawValue)
     public var showRegDate: Bool
+
+    @UserDefault(key: Keys.showJoinDate.rawValue)
+    public var showJoinDate: Bool
 
     public var regDateCache = UserDefaultsBackedDictionary<String, Data>(userDefaultsKey: Keys.regDateCache.rawValue, threadSafe: false)
     
