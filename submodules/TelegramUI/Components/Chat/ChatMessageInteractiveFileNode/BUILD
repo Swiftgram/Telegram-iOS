@@ -1,10 +1,5 @@
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
 
-sgdeps = [
-    "//Swiftgram/SGSimpleSettings:SGSimpleSettings" 
-]
-
-
 swift_library(
     name = "ChatMessageInteractiveFileNode",
     module_name = "ChatMessageInteractiveFileNode",
@@ -14,7 +9,7 @@ swift_library(
     copts = [
         "-warnings-as-errors",
     ],
-    deps = sgdeps + [
+    deps = [
         "//submodules/AsyncDisplayKit",
         "//submodules/SSignalKit/SwiftSignalKit",
         "//submodules/Display",
@@ -35,8 +30,6 @@ swift_library(
         "//submodules/TelegramUI/Components/AudioTranscriptionButtonComponent",
         "//submodules/TelegramUI/Components/AudioWaveformComponent",
         "//submodules/ShimmerEffect",
-        "//submodules/Media/ConvertOpusToAAC",
-        "//submodules/Media/LocalAudioTranscription",
         "//submodules/TelegramUI/Components/Chat/ChatMessageLocalTranscription",
         "//submodules/TelegramUI/Components/Chat/ChatInputDictation",
         "//submodules/TelegramUI/Components/Chat/ChatInputDictationEngine",

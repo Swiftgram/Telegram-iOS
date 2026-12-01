@@ -53,14 +53,6 @@
 "Settings.Translation.Backend.system" = "System";
 "Settings.Translation.Backend.Notice" = "Swiftgram will fallback to %@ if selected translation service is not available.";
 
-"Settings.Transcription.Header" = "VOICE-TO-TEXT";
-"Settings.Transcription.Backend" = "Service";
-/* Do not translate */
-"Settings.Transcription.Backend.default" = "Telegram";
-/* Do not translate */
-"Settings.Transcription.Backend.apple" = "Apple";
-"Settings.Transcription.Backend.Notice" = "Swiftgram will fallback to %@ if selected transcription service is not available.";
-
 "Stories.Warning.Author" = "Author";
 "Stories.Warning.ViewStory" = "View Story?";
 /* Author will be able to see that you viewed their Story */

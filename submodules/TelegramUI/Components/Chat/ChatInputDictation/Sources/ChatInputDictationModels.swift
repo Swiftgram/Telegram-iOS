@@ -188,9 +188,15 @@ public enum ChatInputDictationModels {
     /// The speech settings (Settings ▸ Data and Storage ▸ Speech to Text), kept current by `bind`. Any queue (bubbles
     /// read it while laying out).
     public static var speechSettings: SpeechRecognitionSettings {
+        return ChatInputDictationModels.speechSettingsValue.with { $0 } ?? .defaultSettings // MARK: Swiftgram
+    }
+    // MARK: Swiftgram
+    /// Until preferences load, the default is for display/local use only, not consent to use the server.
+    public static var sgLoadedSpeechSettings: SpeechRecognitionSettings? {
         return ChatInputDictationModels.speechSettingsValue.with { $0 }
     }
-    private static let speechSettingsValue = Atomic<SpeechRecognitionSettings>(value: SpeechRecognitionSettings.defaultSettings)
+    private static let speechSettingsValue = Atomic<SpeechRecognitionSettings?>(value: nil)
+    //
     private static var settingsDisposable: Disposable?
 
     private static var bindDisposable: Disposable?

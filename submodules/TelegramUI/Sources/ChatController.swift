@@ -1971,15 +1971,6 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 begun?.drop()
             }
             return opened
-        }, sgGetChatPredictedLang: { [weak self] in
-            if let strongSelf = self {
-                var result: String?
-                if let chatPeerId = strongSelf.chatLocation.peerId {
-                    result = SGSimpleSettings.shared.outgoingLanguageTranslation[SGSimpleSettings.makeOutgoingLanguageTranslationKey(accountId: strongSelf.context.account.peerId.id._internalGetInt64Value(), peerId: chatPeerId.id._internalGetInt64Value())]
-                }
-                return result ?? strongSelf.contentData?.state.predictedChatLanguage
-            }
-            return nil
         }, sgStartMessageEdit: { [weak self] message in
             if let strongSelf = self {
                 if canEditMessage(context: strongSelf.context, limitsConfiguration: strongSelf.context.currentLimitsConfiguration.with { EngineConfiguration.Limits($0) }, message: message) {

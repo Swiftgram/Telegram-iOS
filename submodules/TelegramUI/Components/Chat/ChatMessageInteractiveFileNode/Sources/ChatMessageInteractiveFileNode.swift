@@ -1,4 +1,3 @@
-import SGSimpleSettings
 import Foundation
 import UIKit
 import AsyncDisplayKit
@@ -21,8 +20,6 @@ import ComponentFlow
 import AudioTranscriptionButtonComponent
 import AudioWaveformComponent
 import ShimmerEffect
-import ConvertOpusToAAC
-import LocalAudioTranscription
 import ChatMessageLocalTranscription
 import ChatInputDictationEngine
 import TextSelectionNode
@@ -416,6 +413,11 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
         guard let arguments = self.arguments, let context = self.context else {
             return false
         }
+        // MARK: Swiftgram
+        guard LocalMessageTranscription.sgAllowsServer(context: context, messageId: arguments.message.id) else {
+            return false
+        }
+        //
         if arguments.associatedData.alwaysDisplayTranscribeButton.providedByGroupBoost {
             return true
         }
@@ -457,20 +459,23 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
     }
 
     private func transcribe() {
-        guard self.arguments != nil, let context = self.context, let message = self.message else {
+        guard self.arguments != nil, let context = self.context, let message = self.message, LocalMessageTranscription.isTranscribable(message.id) /* MARK: Swiftgram */ else {
             return
         }
         
-        if /*!context.isPremium,*/ case .inProgress = self.audioTranscriptionState {
+        if case .inProgress = self.audioTranscriptionState { // MARK: Swiftgram
             return
         }
         
-        let transcriptionText = self.forcedAudioTranscriptionText ?? transcribedText(message: EngineMessage(message))
-        // On the device (the speech settings, on by default without Premium) no trial is needed; the server's
-        // transcription passes the trial check first (here, or before the device hands a message to the server).
-        if transcriptionText == nil && { return false }() /* MARK: Swiftgram */ && !LocalMessageTranscription.isEnabled(context: context, peerId: message.id.peerId) && !self.serverTranscriptionAllowed() {
+        // MARK: Swiftgram
+        let sgTranscribesOnDevice = LocalMessageTranscription.isEnabled(context: context, peerId: message.id.peerId)
+        if !sgTranscribesOnDevice, !LocalMessageTranscription.sgAllowsServer(context: context, messageId: message.id), self.forcedAudioTranscriptionText == nil, transcribedText(message: EngineMessage(message)) == nil, let arguments = self.arguments {
+            let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+            let tipController = UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: presentationData.strings.Message_AudioTranscription_ErrorOnDevice, timeout: nil, customUndoText: nil), position: .top, action: { _ in return false })
+            arguments.controllerInteraction.presentControllerInCurrent(tipController, nil)
             return
         }
+        //
         
         var shouldBeginTranscription = false
         var shouldExpandNow = false
@@ -497,11 +502,11 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
         }
         
         if shouldBeginTranscription {
-            if self.transcribeDisposable == nil {
+            if self.transcribeDisposable == nil && (sgTranscribesOnDevice || self.serverTranscriptionAllowed()) { // MARK: Swiftgram
                 self.audioTranscriptionState = .inProgress
                 self.requestUpdateLayout(true)
                 
-                if LocalMessageTranscription.isEnabled(context: context, peerId: message.id.peerId) {
+                if sgTranscribesOnDevice { // MARK: Swiftgram
                     // On the device with tinyasr, never the server (the user, 2026-11-24; a secret chat always): a message the device doesn't
                     // write keeps why, which the bubble says. The job outlives this node.
                     self.transcribeDisposable = (LocalMessageTranscription.shared.transcribe(context: context, message: EngineMessage(message))
@@ -518,60 +523,6 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                             strongSelf.audioTranscriptionState = .collapsed
                             strongSelf.requestUpdateLayout(true)
                         }
-                    })
-                } else if context.sharedContext.immediateExperimentalUISettings.localTranscription || !context.isPremium || SGSimpleSettings.shared.transcriptionBackend == SGSimpleSettings.TranscriptionBackend.apple.rawValue /* MARK: Swiftgram */ {
-                    let appLocale = self.arguments?.controllerInteraction.sgGetChatPredictedLang() ?? context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode // MARK: Swiftgram
-                    
-                    let signal: Signal<LocallyTranscribedAudio?, NoError> = context.engine.data.get(TelegramEngine.EngineData.Item.Messages.Message(id: message.id))
-                    |> mapToSignal { message -> Signal<String?, NoError> in
-                        guard let message = message else {
-                            return .single(nil)
-                        }
-                        guard let file = message.media.first(where: { $0 is TelegramMediaFile }) as? TelegramMediaFile else {
-                            return .single(nil)
-                        }
-                        return context.engine.resources.data(id: EngineMediaResource.Id(file.resource.id))
-                        |> take(1)
-                        |> mapToSignal { data -> Signal<String?, NoError> in
-                            if !data.isComplete {
-                                return .single(nil)
-                            }
-                            return .single(data.path)
-                        }
-                    }
-                    |> mapToSignal { result -> Signal<String?, NoError> in
-                        guard let result = result else {
-                            return .single(nil)
-                        }
-                        return convertOpusToAAC(sourcePath: result, allocateTempFile: {
-                            return EngineTempBox.shared.tempFile(fileName: "audio.m4a").path
-                        })
-                    }
-                    |> mapToSignal { result -> Signal<LocallyTranscribedAudio?, NoError> in
-                        guard let result = result else {
-                            return .single(nil)
-                        }
-                        return transcribeAudio(path: result, appLocale: appLocale)
-                    }
-                    
-                    self.transcribeDisposable = (signal
-                    |> deliverOnMainQueue).startStrict(next: { [weak self] result in
-                        guard let strongSelf = self, let arguments = strongSelf.arguments else {
-                            return
-                        }
-                        
-                        if let result = result {
-                            let _ = arguments.context.engine.messages.storeLocallyTranscribedAudio(messageId: arguments.message.id, text: result.text, isFinal: result.isFinal, error: nil).startStandalone()
-                        } else {
-                            strongSelf.audioTranscriptionState = .collapsed
-                            strongSelf.requestUpdateLayout(true)
-                        }
-                    }, completed: { [weak self] in
-                        guard let strongSelf = self else {
-                            return
-                        }
-                        strongSelf.transcribeDisposable?.dispose()
-                        strongSelf.transcribeDisposable = nil
                     })
                 } else {
                     LocalMessageTranscription.forgetOnDevice(context: context, messageId: message.id)
@@ -872,7 +823,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                 var updatedAudioTranscriptionState: AudioTranscriptionButtonComponent.TranscriptionState?
                 
                 var displayTranscribe = false
-                if Namespaces.Message.allNonRegular.contains(arguments.message.id.namespace) {
+                if Namespaces.Message.allNonRegular.contains(arguments.message.id.namespace) || !LocalMessageTranscription.isTranscribable(arguments.message.id) /* MARK: Swiftgram */ {
                     displayTranscribe = false
                 } else if !isViewOnceMessage && !arguments.presentationData.isPreview {
                     let premiumConfiguration = PremiumConfiguration.with(appConfiguration: arguments.context.currentAppConfiguration.with { $0 })

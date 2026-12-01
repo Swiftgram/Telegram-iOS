@@ -41,6 +41,13 @@ public enum LocalTranscriptionWay {
         return !hasFinishedText || madeOnDevice
     }
 
+    // MARK: Swiftgram
+    /// Only a cloud message with Cloud-based transcription selected may be sent to the server. `nil` means settings haven't loaded.
+    public static func sgAllowsServer(messageNamespace: Int32, isSecretChat: Bool, prefersOnDevice: Bool?) -> Bool {
+        return messageNamespace == Namespaces.Message.Cloud && !isSecretChat && prefersOnDevice == false
+    }
+    //
+
     /// Whether a message can be transcribed: one in the cloud, or any of a secret chat's (they never are in the cloud:
     /// incoming ones are `SecretIncoming`, sent ones stay `Local`; the round video's Transcribe did nothing there).
     public static func isTranscribable(messageNamespace: Int32, isSecretChat: Bool) -> Bool {

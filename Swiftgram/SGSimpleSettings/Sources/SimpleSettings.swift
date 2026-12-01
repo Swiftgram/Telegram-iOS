@@ -169,7 +169,6 @@ public class SGSimpleSettings {
         case status
         case dismissedSGSuggestions
         case duckyAppIconAvailable
-        case transcriptionBackend
         case translationBackend
         case translatorLogsExpiration
         case customAppBadge
@@ -227,11 +226,6 @@ public class SGSimpleSettings {
         case up
         case down
         case none
-    }
-
-    public enum TranscriptionBackend: String, CaseIterable {
-        case `default`
-        case apple
     }
 
     public enum TranslationBackend: String, CaseIterable {
@@ -326,7 +320,6 @@ public class SGSimpleSettings {
         Keys.primaryUserId.rawValue: "",
         Keys.dismissedSGSuggestions.rawValue: [],
         Keys.duckyAppIconAvailable.rawValue: true,
-        Keys.transcriptionBackend.rawValue: TranscriptionBackend.default.rawValue,
         Keys.translationBackend.rawValue: TranslationBackend.default.rawValue,
         Keys.translatorLogsExpiration.rawValue: 0.0,
         Keys.customAppBadge.rawValue: "",
@@ -596,9 +589,6 @@ public class SGSimpleSettings {
     @UserDefault(key: Keys.duckyAppIconAvailable.rawValue)
     public var duckyAppIconAvailable: Bool
 
-    @UserDefault(key: Keys.transcriptionBackend.rawValue)
-    public var transcriptionBackend: String
-
     @UserDefault(key: Keys.translationBackend.rawValue)
     public var translationBackend: String
 
@@ -657,10 +647,6 @@ extension SGSimpleSettings {
 extension SGSimpleSettings {
     public var translationBackendEnum: SGSimpleSettings.TranslationBackend {
         return TranslationBackend(rawValue: translationBackend) ?? .default
-    }
-    
-    public var transcriptionBackendEnum: SGSimpleSettings.TranscriptionBackend {
-        return TranscriptionBackend(rawValue: transcriptionBackend) ?? .default
     }
 }
 

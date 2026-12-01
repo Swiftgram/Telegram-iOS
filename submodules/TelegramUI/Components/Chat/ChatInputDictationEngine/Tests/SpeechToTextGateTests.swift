@@ -24,7 +24,7 @@ final class SpeechToTextGateTests: XCTestCase {
         XCTAssertFalse(SpeechToTextGate.disabled.allows(isPremium: true))
     }
 
-    /// Voice messages follow it too: the gate closed, Transcribe is the server's (or, in a secret chat, nothing).
+    /// Voice messages follow it too: a closed gate disables on-device transcription. // MARK: Swiftgram
     func testTheMessageGateFollowsIt() {
         XCTAssertFalse(LocalMessageTranscriptionGate.isEnabled(setting: true, killswitchValue: nil, speechToTextAllows: false, modelsAvailable: true, deviceSupported: true))
         XCTAssertTrue(LocalMessageTranscriptionGate.isEnabled(setting: true, killswitchValue: nil, speechToTextAllows: true, modelsAvailable: true, deviceSupported: true))

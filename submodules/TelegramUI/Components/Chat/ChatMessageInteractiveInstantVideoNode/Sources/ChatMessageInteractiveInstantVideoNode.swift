@@ -658,7 +658,7 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
             }
             
             let currentTime = Int32(Date().timeIntervalSince1970)
-            if LocalMessageTranscription.isLockedByTrialCooldown(context: item.context, message: EngineMessage(item.message), hasText: transcribedText != nil, cooldownUntil: item.associatedData.audioTranscriptionTrial.cooldownUntilTime, now: currentTime) {
+            if LocalMessageTranscription.sgAllowsServer(context: item.context, messageId: item.message.id) /* MARK: Swiftgram */, LocalMessageTranscription.isLockedByTrialCooldown(context: item.context, message: EngineMessage(item.message), hasText: transcribedText != nil, cooldownUntil: item.associatedData.audioTranscriptionTrial.cooldownUntilTime, now: currentTime) {
                 updatedAudioTranscriptionState = .locked
             }
             
@@ -1884,6 +1884,11 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
         guard let item = self.item else {
             return false
         }
+        // MARK: Swiftgram
+        guard LocalMessageTranscription.sgAllowsServer(context: item.context, messageId: item.message.id) else {
+            return false
+        }
+        //
         if item.associatedData.alwaysDisplayTranscribeButton.providedByGroupBoost {
             return true
         }
@@ -1934,12 +1939,15 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
             return
         }
         
-        let transcriptionText = transcribedText(message: EngineMessage(item.message))
-        // On the device (the speech settings, on by default without Premium) no trial is needed; the server's
-        // transcription passes the trial check first (here, or before the device hands a message to the server).
-        if transcriptionText == nil && !LocalMessageTranscription.isEnabled(context: item.context, peerId: item.message.id.peerId) && !self.serverTranscriptionAllowed() {
+        // MARK: Swiftgram
+        let sgTranscribesOnDevice = LocalMessageTranscription.isEnabled(context: item.context, peerId: item.message.id.peerId)
+        if !sgTranscribesOnDevice, !LocalMessageTranscription.sgAllowsServer(context: item.context, messageId: item.message.id), transcribedText(message: EngineMessage(item.message)) == nil {
+            let presentationData = item.context.sharedContext.currentPresentationData.with { $0 }
+            let tipController = UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: presentationData.strings.Message_AudioTranscription_ErrorOnDevice, timeout: nil, customUndoText: nil), position: .top, action: { _ in return false })
+            item.controllerInteraction.presentControllerInCurrent(tipController, nil)
             return
         }
+        //
         
         var shouldBeginTranscription = false
         var shouldExpandNow = false
@@ -1967,11 +1975,11 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
         
         // TODO(swiftgram): Transcribe Video Messages
         if shouldBeginTranscription {
-            if self.transcribeDisposable == nil {
+            if self.transcribeDisposable == nil && (sgTranscribesOnDevice || self.serverTranscriptionAllowed()) { // MARK: Swiftgram
                 self.audioTranscriptionState = .inProgress
                 self.requestUpdateLayout(true)
                 
-                if LocalMessageTranscription.isEnabled(context: item.context, peerId: item.message.id.peerId) {
+                if sgTranscribesOnDevice { // MARK: Swiftgram
                     // On the device with tinyasr, never the server (the user, 2026-11-24; a secret chat always): a message the device doesn't
                     // write keeps why, which the bubble says. The job outlives this node (the bubble's file node asking
                     // for the same message joins it).

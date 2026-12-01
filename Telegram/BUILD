@@ -2058,8 +2058,10 @@ plist_fragment(
     <string>We need this so that you can share photos and videos from your photo library.</string>
     <key>NSSiriUsageDescription</key>
     <string>You can use Siri to send messages.</string>
+    <!-- MARK: Swiftgram -->
     <key>NSSpeechRecognitionUsageDescription</key>
-    <string>We need this to transcribe audio messages on your request.</string>
+    <string>Speech recognition can provide on-device dictation while a language model downloads.</string>
+    <!-- End Swiftgram -->
     <key>NSUserActivityTypes</key>
     <array>
         <string>INSendMessageIntent</string>

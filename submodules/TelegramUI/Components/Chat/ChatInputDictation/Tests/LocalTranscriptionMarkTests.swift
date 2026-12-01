@@ -1,6 +1,7 @@
 import Foundation
 import XCTest
 import TelegramCore
+import ChatInputDictationEngine // MARK: Swiftgram
 @testable import ChatInputDictation
 
 final class LocalTranscriptionMarkTests: XCTestCase {
@@ -64,6 +65,31 @@ final class LocalTranscriptionMarkTests: XCTestCase {
         XCTAssertTrue(LocalTranscriptionWay.failureReplaces(hasFinishedText: true, madeOnDevice: true))
         XCTAssertTrue(LocalTranscriptionWay.failureReplaces(hasFinishedText: false, madeOnDevice: false))
     }
+
+    // MARK: Swiftgram
+    func testServerRequiresCloudSelectionAndACloudMessageOutsideSecretChats() {
+        XCTAssertTrue(LocalTranscriptionWay.sgAllowsServer(messageNamespace: Namespaces.Message.Cloud, isSecretChat: false, prefersOnDevice: false))
+        XCTAssertFalse(LocalTranscriptionWay.sgAllowsServer(messageNamespace: Namespaces.Message.Cloud, isSecretChat: false, prefersOnDevice: true))
+        XCTAssertFalse(LocalTranscriptionWay.sgAllowsServer(messageNamespace: Namespaces.Message.Cloud, isSecretChat: false, prefersOnDevice: nil))
+        XCTAssertFalse(LocalTranscriptionWay.sgAllowsServer(messageNamespace: Namespaces.Message.Cloud, isSecretChat: true, prefersOnDevice: false))
+        XCTAssertFalse(LocalTranscriptionWay.sgAllowsServer(messageNamespace: Namespaces.Message.SecretIncoming, isSecretChat: true, prefersOnDevice: false))
+        XCTAssertFalse(LocalTranscriptionWay.sgAllowsServer(messageNamespace: Namespaces.Message.Local, isSecretChat: false, prefersOnDevice: false))
+    }
+
+    func testUnavailableOnDeviceSelectionDoesNotAllowServerTranscription() {
+        let localFailures: [(killswitch: Any?, flagAllows: Bool, modelsAvailable: Bool, deviceSupported: Bool)] = [
+            (true, true, true, true),
+            (nil, false, true, true),
+            (nil, true, false, true),
+            (nil, true, true, false)
+        ]
+        let prefersOnDevice = true
+        for failure in localFailures {
+            XCTAssertFalse(LocalMessageTranscriptionGate.isEnabled(setting: prefersOnDevice, killswitchValue: failure.killswitch, speechToTextAllows: failure.flagAllows, modelsAvailable: failure.modelsAvailable, deviceSupported: failure.deviceSupported))
+            XCTAssertFalse(LocalTranscriptionWay.sgAllowsServer(messageNamespace: Namespaces.Message.Cloud, isSecretChat: false, prefersOnDevice: prefersOnDevice))
+        }
+    }
+    //
 
     /// The review of phase 4, finding 3: a secret chat's messages are never in the cloud namespace (incoming ones are
     /// `SecretIncoming`, sent ones stay `Local`), and the round video's Transcribe did nothing there.

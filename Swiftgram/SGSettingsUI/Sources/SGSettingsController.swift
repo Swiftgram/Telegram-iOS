@@ -117,7 +117,6 @@ private enum SGOneFromManySetting: String {
     case allChatsTitleLengthOverride
 //    case allChatsFolderPositionOverride
     case translationBackend
-    case transcriptionBackend
 }
 
 private enum SGSliderSetting: String {
@@ -230,13 +229,6 @@ private func SGControllerEntries(presentationData: PresentationData, callListSet
     entries.append(.disclosure(id: id.count, section: .translation, link: .languageSettings, text: strings.Localization_TranslateEntireChat))
     entries.append(.notice(id: id.count, section: .translation, text: i18n("Common.NoTelegramPremiumNeeded", lang, strings.Settings_Premium)))
 
-    entries.append(.header(id: id.count, section: .voiceMessages, text: "Settings.Transcription.Header".i18n(lang), badge: nil))
-    entries.append(.oneFromManySelector(id: id.count, section: .voiceMessages, settingName: .transcriptionBackend, text: i18n("Settings.Transcription.Backend", lang), value: i18n("Settings.Transcription.Backend.\(SGSimpleSettings.shared.transcriptionBackend)", lang), enabled: true))
-    if SGSimpleSettings.shared.transcriptionBackendEnum != .apple {
-        entries.append(.notice(id: id.count, section: .voiceMessages, text: i18n("Settings.Transcription.Backend.Notice", lang, "Settings.Transcription.Backend.\(SGSimpleSettings.TranscriptionBackend.apple.rawValue)".i18n(lang))))
-    } else {
-        id.increment(1)
-    }
     entries.append(.header(id: id.count, section: .voiceMessages, text: strings.Privacy_VoiceMessages.uppercased(), badge: nil))
     entries.append(.toggle(id: id.count, section: .voiceMessages, settingName: .forceBuiltInMic, value: SGSimpleSettings.shared.forceBuiltInMic, text: i18n("Settings.forceBuiltInMic", lang), enabled: true))
     entries.append(.notice(id: id.count, section: .voiceMessages, text: i18n("Settings.forceBuiltInMic.Notice", lang)))
@@ -648,23 +640,6 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
                         }
                     }
                     options.append(SGOneFromManyOption(title: i18n("Settings.Translation.Backend.\(value.rawValue)", presentationData.strings.baseLanguageCode), isSelected: SGSimpleSettings.shared.translationBackend == value.rawValue, action: {
-                        setAction(value.rawValue)
-                    }))
-                }
-            case .transcriptionBackend:
-                let setAction: (String) -> Void = { value in
-                    SGSimpleSettings.shared.transcriptionBackend = value
-                    simplePromise.set(true)
-                }
-
-                for value in SGSimpleSettings.TranscriptionBackend.allCases {
-                    if #available(iOS 13.0, *) {
-                    } else {
-                        if value == .apple {
-                            continue // Apple recognition is not available on iOS 12
-                        }
-                    }
-                    options.append(SGOneFromManyOption(title: i18n("Settings.Transcription.Backend.\(value.rawValue)", presentationData.strings.baseLanguageCode), isSelected: SGSimpleSettings.shared.transcriptionBackend == value.rawValue, action: {
                         setAction(value.rawValue)
                     }))
                 }

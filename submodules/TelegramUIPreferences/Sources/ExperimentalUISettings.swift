@@ -45,7 +45,6 @@ public struct ExperimentalUISettings: Codable, Equatable {
     public var enableDebugDataDisplay: Bool
     public var fakeGlass: Bool
     public var compressedEmojiCache: Bool
-    public var localTranscription: Bool
     public var enableReactionOverrides: Bool
     public var browserExperiment: Bool
     public var accountReactionEffectOverrides: [AccountReactionOverrides]
@@ -160,7 +159,6 @@ public struct ExperimentalUISettings: Codable, Equatable {
             enableDebugDataDisplay: false,
             fakeGlass: false,
             compressedEmojiCache: false,
-            localTranscription: false,
             enableReactionOverrides: false,
             browserExperiment: false,
             accountReactionEffectOverrides: [],
@@ -237,7 +235,6 @@ public struct ExperimentalUISettings: Codable, Equatable {
         enableDebugDataDisplay: Bool,
         fakeGlass: Bool,
         compressedEmojiCache: Bool,
-        localTranscription: Bool,
         enableReactionOverrides: Bool,
         browserExperiment: Bool,
         accountReactionEffectOverrides: [AccountReactionOverrides],
@@ -314,7 +311,6 @@ public struct ExperimentalUISettings: Codable, Equatable {
         self.enableDebugDataDisplay = enableDebugDataDisplay
         self.fakeGlass = fakeGlass
         self.compressedEmojiCache = compressedEmojiCache
-        self.localTranscription = localTranscription
         self.enableReactionOverrides = enableReactionOverrides
         self.browserExperiment = browserExperiment
         self.accountReactionEffectOverrides = accountReactionEffectOverrides
@@ -395,7 +391,6 @@ public struct ExperimentalUISettings: Codable, Equatable {
         self.enableDebugDataDisplay = (try container.decodeIfPresent(Int32.self, forKey: "enableDebugDataDisplay") ?? 0) != 0
         self.fakeGlass = (try container.decodeIfPresent(Int32.self, forKey: "fakeGlass") ?? 0) != 0
         self.compressedEmojiCache = (try container.decodeIfPresent(Int32.self, forKey: "compressedEmojiCache") ?? 0) != 0
-        self.localTranscription = (try container.decodeIfPresent(Int32.self, forKey: "localTranscription") ?? 0) != 0
         self.enableReactionOverrides = try container.decodeIfPresent(Bool.self, forKey: "enableReactionOverrides") ?? false
         self.browserExperiment = try container.decodeIfPresent(Bool.self, forKey: "browserExperiment") ?? false
         self.accountReactionEffectOverrides = (try? container.decodeIfPresent([AccountReactionOverrides].self, forKey: "accountReactionEffectOverrides")) ?? []
@@ -479,7 +474,6 @@ public struct ExperimentalUISettings: Codable, Equatable {
         try container.encode((self.enableDebugDataDisplay ? 1 : 0) as Int32, forKey: "enableDebugDataDisplay")
         try container.encode((self.fakeGlass ? 1 : 0) as Int32, forKey: "fakeGlass")
         try container.encode((self.compressedEmojiCache ? 1 : 0) as Int32, forKey: "compressedEmojiCache")
-        try container.encode((self.localTranscription ? 1 : 0) as Int32, forKey: "localTranscription")
         try container.encode(self.enableReactionOverrides, forKey: "enableReactionOverrides")
         try container.encode(self.browserExperiment, forKey: "browserExperiment")
         try container.encode(self.accountReactionEffectOverrides, forKey: "accountReactionEffectOverrides")

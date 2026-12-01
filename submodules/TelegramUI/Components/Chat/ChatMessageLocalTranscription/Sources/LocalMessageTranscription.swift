@@ -40,6 +40,17 @@ public final class LocalMessageTranscription {
         )
     }
 
+    // MARK: Swiftgram
+    /// Independent of device/model availability: an unavailable local path is not consent to use the server.
+    public static func sgAllowsServer(context: AccountContext, messageId: EngineMessage.Id) -> Bool {
+        return LocalTranscriptionWay.sgAllowsServer(
+            messageNamespace: messageId.namespace,
+            isSecretChat: messageId.peerId.namespace == Namespaces.Peer.SecretChat,
+            prefersOnDevice: ChatInputDictationModels.sgLoadedSpeechSettings?.transcribesLocally(isPremium: context.isPremium)
+        )
+    }
+    //
+
     /// 0...1 while the message's job downloads a speech model (spec 2026-11-16), nil otherwise; the bubble shows
     /// "Downloading… N%" where the transcription will be.
     public func downloadProgress(messageId: EngineMessage.Id) -> Signal<Double?, NoError> {
