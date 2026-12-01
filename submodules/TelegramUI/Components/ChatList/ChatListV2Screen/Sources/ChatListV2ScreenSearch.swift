@@ -1,4 +1,7 @@
-import SGSimpleSettings // MARK: Swiftgram
+// MARK: Swiftgram
+import SGSimpleSettings
+import SearchBarNode
+//
 import Foundation
 import UIKit
 import Display
