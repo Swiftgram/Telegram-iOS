@@ -356,6 +356,8 @@ class Assembler:
         ipa = self.args.ios_ipa or os.path.join(self.res["bazel_bin_overlay"], "Telegram", f"{APP_NAME}.ipa")
         with zipfile.ZipFile(ipa) as z:
             names = [n[len(IPA_PAYLOAD):] for n in z.namelist() if n.startswith(IPA_PAYLOAD) and not n.endswith("/")]
+        if "Info.plist" not in names:
+            sys.exit(f"{ipa} has no {IPA_PAYLOAD}Info.plist")
         ios = set()
         for n in names:
             m = re.match(r"^Frameworks/[^/]+\.framework/(.+)$", n)
