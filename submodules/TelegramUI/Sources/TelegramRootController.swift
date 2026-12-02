@@ -88,6 +88,15 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
     public var chatListController: ChatListController?
     public var accountSettingsController: PeerInfoScreen?
     public var newsController: NewsScreen?
+
+    // MARK: Swiftgram
+    public var sgIsNewsTabVisible: Bool {
+        guard let newsController = self.newsController, let rootTabController = self.rootTabController, !rootTabController.sgIsTabBarHidden else {
+            return false
+        }
+        return rootTabController.controllers.contains(where: { $0 === newsController })
+    }
+    //
     
     private var permissionsDisposable: Disposable?
     private var presentationDataDisposable: Disposable?

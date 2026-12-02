@@ -5,6 +5,8 @@
 "Settings.Tabs.Header" = "TABS";
 "Settings.Tabs.HideTabBar" = "Hide Tab bar";
 "Settings.Tabs.ShowContacts" = "Show Contacts Tab";
+"Settings.Tabs.ShowNews" = "Show Feed Tab";
+"Settings.Tabs.HideNews" = "Hide Feed Tab";
 "Settings.Tabs.ShowNames" = "Show Tab Names";
 "Settings.Tabs.SearchButton" = "Search Button";
 "Settings.Tabs.WideTabBar" = "Wide Tab bar";

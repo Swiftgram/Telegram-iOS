@@ -99,6 +99,7 @@ public class SGSimpleSettings {
     public enum Keys: String, CaseIterable {
         case hidePhoneInSettings
         case showTabNames
+        case hideNewsTab
         case startTelescopeWithRearCam
         case accountColorsSaturation
         case uploadSpeedBoost
@@ -257,6 +258,7 @@ public class SGSimpleSettings {
     public static let defaultValues: [String: Any] = [
         Keys.hidePhoneInSettings.rawValue: true,
         Keys.showTabNames.rawValue: true,
+        Keys.hideNewsTab.rawValue: false,
         Keys.startTelescopeWithRearCam.rawValue: false,
         Keys.accountColorsSaturation.rawValue: 100,
         Keys.uploadSpeedBoost.rawValue: false,
@@ -351,6 +353,9 @@ public class SGSimpleSettings {
     
     @UserDefault(key: Keys.showTabNames.rawValue)
     public var showTabNames: Bool
+
+    @UserDefault(key: Keys.hideNewsTab.rawValue)
+    public var hideNewsTab: Bool
     
     @UserDefault(key: Keys.startTelescopeWithRearCam.rawValue)
     public var startTelescopeWithRearCam: Bool
@@ -413,6 +418,13 @@ public class SGSimpleSettings {
     
     @UserDefault(key: Keys.disableSwipeToRecordStory.rawValue)
     public var disableSwipeToRecordStory: Bool   
+
+    // Park the story camera swipe without losing the user's saved preference.
+    private static let storyCameraSwipeEnabled = false
+
+    public var allowsStoryCameraSwipe: Bool {
+        return Self.storyCameraSwipeEnabled && !self.disableSwipeToRecordStory
+    }
     
     @UserDefault(key: Keys.quickTranslateButton.rawValue)
     public var quickTranslateButton: Bool

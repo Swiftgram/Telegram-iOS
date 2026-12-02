@@ -579,7 +579,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
                 }
                 return directions
             }
-            guard self.availableFilters.count > 1 || (self.controller?.isStoryPostingAvailable == true && !(self.context.sharedContext.callManager?.hasActiveCall ?? false) && !SGSimpleSettings.shared.disableSwipeToRecordStory /* MARK: Swiftgram */) else {
+            guard self.availableFilters.count > 1 || (self.controller?.isStoryPostingAvailable == true && !(self.context.sharedContext.callManager?.hasActiveCall ?? false) && SGSimpleSettings.shared.allowsStoryCameraSwipe /* MARK: Swiftgram */) else {
                 return []
             }
             guard case .chatList(.root) = self.location else {
@@ -704,7 +704,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
             && !recognizer.currentAllowedDirections.intersection(.right).isEmpty
             && self.controller?.isStoryPostingAvailable == true
             && !(self.context.sharedContext.callManager?.hasActiveCall ?? false)
-            && !SGSimpleSettings.shared.disableSwipeToRecordStory // MARK: Swiftgram
+            && SGSimpleSettings.shared.allowsStoryCameraSwipe // MARK: Swiftgram
         let hasLiveStream = canOpenStoryCamera && self.controller?.chatListHeaderView()?.storyPeerListView()?.isLiveStreaming == true
         
         switch recognizer.state {

@@ -1,3 +1,7 @@
+// MARK: Swiftgram
+import SGSimpleSettings
+import SGStrings
+//
 import Foundation
 import UIKit
 import AsyncDisplayKit
@@ -469,6 +473,16 @@ public final class NewsScreen: ViewController {
                 })
             })))
         }
+        // MARK: Swiftgram
+        items.append(.separator)
+        items.append(.action(ContextMenuActionItem(text: i18n("Settings.Tabs.HideNews", strings.baseLanguageCode), icon: { theme in
+            return generateTintedImage(image: UIImage(systemName: "eye.slash", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14.0, weight: .semibold)), color: theme.contextMenu.primaryColor)
+        }, action: { controller, _ in
+            controller?.dismiss(completion: {
+                SGSimpleSettings.shared.hideNewsTab = true
+            })
+        })))
+        //
         return items
     }
 }

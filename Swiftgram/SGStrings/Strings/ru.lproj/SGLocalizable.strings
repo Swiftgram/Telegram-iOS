@@ -3,6 +3,8 @@
 "Settings.Tabs.Header" = "ВКЛАДКИ";
 "Settings.Tabs.HideTabBar" = "Скрыть панель вкладок";
 "Settings.Tabs.ShowContacts" = "Вкладка «Контакты»";
+"Settings.Tabs.ShowNews" = "Вкладка «Новости»";
+"Settings.Tabs.HideNews" = "Скрыть «Новости»";
 "Settings.Tabs.ShowNames" = "Имена вкладок";
 "Settings.Tabs.SearchButton" = "Кнопка поиска";
 "Settings.Tabs.WideTabBar" = "Широкая панель";

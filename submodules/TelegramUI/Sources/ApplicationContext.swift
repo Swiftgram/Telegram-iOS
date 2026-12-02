@@ -1,4 +1,5 @@
 // MARK: Swiftgram
+import SGSimpleSettings
 import SGStrings
 //
 
@@ -177,7 +178,7 @@ final class AuthorizedApplicationContext {
         self.showCallsTab = showCallsTab
         // `context.isPremium` is the stored account peer's from the context's creation (`AccountInitialData.premium`), so
         // under `news_feed = premium` a Premium account's tab bar is built with News, not given it once the peer is read.
-        self.showNewsTab = isNewsFeedEnabled(appConfiguration: context.currentAppConfiguration.with { $0 }, isPremium: context.isPremium)
+        self.showNewsTab = !SGSimpleSettings.shared.hideNewsTab && isNewsFeedEnabled(appConfiguration: context.currentAppConfiguration.with { $0 }, isPremium: context.isPremium) // MARK: Swiftgram
         // Before the root controller: its chat list comes from the factory, which follows this decision.
         let _ = context.sharedContextImpl.latchChatListV2(appConfiguration: context.currentAppConfiguration.with { $0 }, accountId: context.account.id)
         // Before the root controller too: its Settings tab follows this decision.
@@ -855,9 +856,9 @@ final class AuthorizedApplicationContext {
             return peer?.isPremium ?? false
         }
         |> distinctUntilChanged
-        self.showNewsTabDisposable = (combineLatest(context.appConfiguration, isPremiumSignal)
-        |> map { appConfiguration, isPremium -> Bool in
-            return isNewsFeedEnabled(appConfiguration: appConfiguration, isPremium: isPremium)
+        self.showNewsTabDisposable = (combineLatest(context.appConfiguration, /* MARK: Swiftgram */ sgSimpleSettingsBoolSignal(.hideNewsTab, defaultValue: false), isPremiumSignal)
+        |> map { appConfiguration, /* MARK: Swiftgram */ sgHideNewsTab, isPremium -> Bool in
+            return !sgHideNewsTab && isNewsFeedEnabled(appConfiguration: appConfiguration, isPremium: isPremium) // MARK: Swiftgram
         }
         |> distinctUntilChanged
         |> deliverOnMainQueue).start(next: { [weak self] value in

@@ -29,8 +29,12 @@ extension ChatListV2Screen {
     }
 
     var sgCanSwipeToStoryCamera: Bool {
-        // Hide Stories controls the header; the camera swipe has its own setting.
-        return self.isStoryPostingAvailable && !SGSimpleSettings.shared.disableSwipeToRecordStory
+        // Hide Stories controls the header. The camera swipe has its own setting and yields while News is visible.
+        guard SGSimpleSettings.shared.allowsStoryCameraSwipe, self.isStoryPostingAvailable else {
+            return false
+        }
+        let rootController = self.context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface
+        return rootController?.sgIsNewsTabVisible != true
     }
     //
 

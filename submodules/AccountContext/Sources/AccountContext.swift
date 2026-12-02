@@ -1159,6 +1159,7 @@ public enum StickerEditorMode {
 
 public protocol TelegramRootControllerInterface: NavigationController {
     var accountSettingsController: PeerInfoScreen? { get set }
+    var sgIsNewsTabVisible: Bool { get } // MARK: Swiftgram
 
     @discardableResult
     func openStoryCamera(mode: StoryCameraMode, customTarget: Stories.PendingTarget?, resumeLiveStream: Bool, transitionIn: StoryCameraTransitionIn?, transitionedIn: @escaping () -> Void, transitionOut: @escaping (Stories.PendingTarget?, Bool) -> StoryCameraTransitionOut?) -> StoryCameraTransitionInCoordinator?
