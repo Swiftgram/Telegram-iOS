@@ -1,0 +1,25 @@
+name: Apply patch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply swiftgram-features.patch
+        run: |
+          test -f swiftgram-features.patch
+          git apply --check swiftgram-features.patch
+          git apply swiftgram-features.patch
+          rm swiftgram-features.patch
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -m "Add ghost mode, keep deleted messages, hide ads, plugin engine"
+          git push

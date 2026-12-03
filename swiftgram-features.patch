@@ -1,0 +1,883 @@
+diff --git a/Swiftgram/SGPeerInfoRows/Sources/SGPeerInfoRows.swift b/Swiftgram/SGPeerInfoRows/Sources/SGPeerInfoRows.swift
+index 5240c48..6e32f97 100644
+--- a/Swiftgram/SGPeerInfoRows/Sources/SGPeerInfoRows.swift
++++ b/Swiftgram/SGPeerInfoRows/Sources/SGPeerInfoRows.swift
+@@ -185,5 +185,9 @@ func sgPeerInfoSettingsItems(context: AccountContext, paymentsEnabled: Bool, pre
+     items.append(PeerInfoScreenDisclosureItem(id: 1, label: swiftgramLabel, text: "Swiftgram", icon: PresentationResourcesSettings.swiftgram, action: {
+         interaction.openSettings(.swiftgram)
+     }))
++    // MARK: WleGram
++    items.append(PeerInfoScreenDisclosureItem(id: 2, label: .none, text: "WleGram", icon: PresentationResourcesSettings.swiftgram, action: {
++        interaction.openSettings(.wlegram)
++    }))
+     return items
+ }
+diff --git a/Swiftgram/SGPlugins/BUILD b/Swiftgram/SGPlugins/BUILD
+new file mode 100644
+index 0000000..8657130
+--- /dev/null
++++ b/Swiftgram/SGPlugins/BUILD
+@@ -0,0 +1,21 @@
++load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
++
++swift_library(
++    name = "SGPlugins",
++    module_name = "SGPlugins",
++    srcs = glob([
++        "Sources/**/*.swift",
++    ]),
++    copts = [
++        "-warnings-as-errors",
++    ],
++    deps = [
++        "//Swiftgram/SGLogging:SGLogging",
++    ],
++    sdk_frameworks = [
++        "JavaScriptCore",
++    ],
++    visibility = [
++        "//visibility:public",
++    ],
++)
+diff --git a/Swiftgram/SGPlugins/Examples/hello.js b/Swiftgram/SGPlugins/Examples/hello.js
+new file mode 100644
+index 0000000..e9b885d
+--- /dev/null
++++ b/Swiftgram/SGPlugins/Examples/hello.js
+@@ -0,0 +1,15 @@
++/**
++ * @name Hello
++ * @id example.hello
++ * @version 1.0.0
++ * @author example
++ * @permissions read_messages
++ */
++module.exports = {
++    start: function (tg) {
++        tg.on('message_received', function (msg) {
++            tg.log('new message in', msg.peerId, ':', msg.text);
++        });
++    },
++    stop: function () {}
++};
+diff --git a/Swiftgram/SGPlugins/Examples/signature.js b/Swiftgram/SGPlugins/Examples/signature.js
+new file mode 100644
+index 0000000..98588e5
+--- /dev/null
++++ b/Swiftgram/SGPlugins/Examples/signature.js
+@@ -0,0 +1,17 @@
++/**
++ * @name Signature
++ * @id example.signature
++ * @version 1.0.0
++ * @author example
++ * @permissions storage
++ */
++module.exports = {
++    start: function (tg) {
++        // Handlers of message_send may return a modified payload
++        tg.on('message_send', function (msg) {
++            var suffix = tg.storage.get('suffix') || ' (sent from my client)';
++            return { peerId: msg.peerId, text: msg.text + suffix };
++        });
++    },
++    stop: function () {}
++};
+diff --git a/Swiftgram/SGPlugins/README.md b/Swiftgram/SGPlugins/README.md
+new file mode 100644
+index 0000000..b7de913
+--- /dev/null
++++ b/Swiftgram/SGPlugins/README.md
+@@ -0,0 +1,42 @@
++# SGPlugins
++
++JavaScript plugins (JavaScriptCore) in the style of Discord client mods. A plugin is a single `.js` file placed in `Documents/SGPlugins`.
++
++## Header
++
++```js
++/**
++ * @name My plugin
++ * @id my.plugin
++ * @version 1.0.0
++ * @author me
++ * @permissions read_messages, send_messages, storage, network
++ */
++```
++
++## API (`tg`)
++
++| Call | Permission |
++|---|---|
++| `tg.on(event, fn)` / `tg.off(event, fn)` | none |
++| `tg.log(...)` | none |
++| `tg.storage.get(key)` / `tg.storage.set(key, value)` | `storage` |
++| `tg.sendMessage(peerId, text)` | `send_messages` |
++| `tg.http.get(url, (status, body) => ...)` (https only) | `network` |
++
++## Events
++
++| Event | Payload | May modify |
++|---|---|---|
++| `message_received` | `{peerId, messageId, text}` | no |
++| `message_send` | `{peerId, text}` | yes, return a new payload |
++| `message_deleted` | `{peerId, messageId}` | no |
++
++Events are declared here, but the app has to call `SGPluginManager.shared.dispatch(...)` at the matching places; see the app integration notes.
++
++## Limits
++
++- Plugins are off until the user enables them.
++- Permissions are checked natively, a plugin cannot reach anything it did not declare.
++- JavaScriptCore has no public way to interrupt an infinite loop, so a broken plugin can freeze the plugin queue.
++- JS only. Other languages work through transpilers (TypeScript, etc.) that output a `.js` file.
+diff --git a/Swiftgram/SGPlugins/Sources/SGPlugin.swift b/Swiftgram/SGPlugins/Sources/SGPlugin.swift
+new file mode 100644
+index 0000000..890a83d
+--- /dev/null
++++ b/Swiftgram/SGPlugins/Sources/SGPlugin.swift
+@@ -0,0 +1,198 @@
++import Foundation
++import JavaScriptCore
++import SGLogging
++
++/// One running plugin = one isolated JSContext. Every method must be called on the manager's serial queue.
++final class SGPlugin {
++    let manifest: SGPluginManifest
++    private let context: JSContext
++    private let queue: DispatchQueue
++    private weak var host: SGPluginHost?
++    private let storageKey: String
++    private(set) var isRunning: Bool = false
++
++    init(manifest: SGPluginManifest, queue: DispatchQueue, host: SGPluginHost?) {
++        self.manifest = manifest
++        self.queue = queue
++        self.host = host
++        self.storageKey = "sgplugin.storage." + manifest.id
++        self.context = JSContext()
++        self.installNativeFunctions()
++    }
++
++    // MARK: - Lifecycle
++
++    func start() {
++        if self.isRunning {
++            return
++        }
++        let pluginId = self.manifest.id
++        self.context.exceptionHandler = { _, exception in
++            SGLogger.shared.log("SGPlugin.\(pluginId)", "JS error: \(String(describing: exception?.toString()))")
++        }
++        self.context.evaluateScript(SGPlugin.bootstrapScript)
++        self.context.evaluateScript(self.manifest.source, withSourceURL: URL(fileURLWithPath: "/plugin.js"))
++        self.isRunning = true
++
++        if let exports = self.context.evaluateScript("module.exports"), let startFunction = exports.objectForKeyedSubscript("start"), startFunction.isObject, let tg = self.context.objectForKeyedSubscript("tg") {
++            _ = startFunction.call(withArguments: [tg])
++        }
++    }
++
++    func stop() {
++        if !self.isRunning {
++            return
++        }
++        if let exports = self.context.evaluateScript("module.exports"), let stopFunction = exports.objectForKeyedSubscript("stop"), stopFunction.isObject {
++            _ = stopFunction.call(withArguments: [])
++        }
++        self.isRunning = false
++    }
++
++    // MARK: - Events
++
++    /// Runs the handlers registered with `tg.on(event, fn)`. A handler may return a new payload object.
++    func emit(event: String, payload: [String: Any]) -> [String: Any] {
++        guard self.isRunning, let tg = self.context.objectForKeyedSubscript("tg"), let emitFunction = tg.objectForKeyedSubscript("__emit"), let jsPayload = JSValue(object: payload, in: self.context) else {
++            return payload
++        }
++        guard let result = emitFunction.call(withArguments: [event, jsPayload]) else {
++            return payload
++        }
++        return (result.toDictionary() as? [String: Any]) ?? payload
++    }
++
++    // MARK: - Native API exposed to JS
++
++    private func deny(_ permission: SGPluginPermission) {
++        if let current = JSContext.current() {
++            current.exception = JSValue(newErrorFromMessage: "Permission denied: \(permission.rawValue)", in: current)
++        }
++    }
++
++    private func installNativeFunctions() {
++        let pluginId = self.manifest.id
++
++        let log: @convention(block) (String) -> Void = { message in
++            SGLogger.shared.log("SGPlugin.\(pluginId)", message)
++        }
++        self.context.setObject(log, forKeyedSubscript: "__sgLog" as NSString)
++
++        let storageGet: @convention(block) (String) -> String? = { [weak self] key in
++            guard let self = self else {
++                return nil
++            }
++            guard self.manifest.permissions.contains(.storage) else {
++                self.deny(.storage)
++                return nil
++            }
++            let dict = UserDefaults.standard.dictionary(forKey: self.storageKey) as? [String: String]
++            return dict?[key]
++        }
++        self.context.setObject(storageGet, forKeyedSubscript: "__sgStorageGet" as NSString)
++
++        let storageSet: @convention(block) (String, String) -> Void = { [weak self] key, value in
++            guard let self = self else {
++                return
++            }
++            guard self.manifest.permissions.contains(.storage) else {
++                self.deny(.storage)
++                return
++            }
++            var dict = (UserDefaults.standard.dictionary(forKey: self.storageKey) as? [String: String]) ?? [:]
++            dict[key] = value
++            UserDefaults.standard.set(dict, forKey: self.storageKey)
++        }
++        self.context.setObject(storageSet, forKeyedSubscript: "__sgStorageSet" as NSString)
++
++        let send: @convention(block) (String, String) -> Void = { [weak self] peerIdString, text in
++            guard let self = self else {
++                return
++            }
++            guard self.manifest.permissions.contains(.sendMessages) else {
++                self.deny(.sendMessages)
++                return
++            }
++            guard let peerId = Int64(peerIdString) else {
++                return
++            }
++            self.host?.sgPluginSendMessage(pluginId: self.manifest.id, peerId: peerId, text: text)
++        }
++        self.context.setObject(send, forKeyedSubscript: "__sgSend" as NSString)
++
++        let httpGet: @convention(block) (String, JSValue) -> Void = { [weak self] urlString, callback in
++            guard let self = self else {
++                return
++            }
++            guard self.manifest.permissions.contains(.network) else {
++                self.deny(.network)
++                return
++            }
++            guard let url = URL(string: urlString), url.scheme == "https" else {
++                _ = callback.call(withArguments: [0, "Only https URLs are allowed"])
++                return
++            }
++            let queue = self.queue
++            URLSession.shared.dataTask(with: url) { data, response, _ in
++                let status = (response as? HTTPURLResponse)?.statusCode ?? 0
++                let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
++                queue.async {
++                    _ = callback.call(withArguments: [status, body])
++                }
++            }.resume()
++        }
++        self.context.setObject(httpGet, forKeyedSubscript: "__sgHttpGet" as NSString)
++    }
++
++    private static let bootstrapScript: String = """
++    var module = { exports: {} };
++    var exports = module.exports;
++    var tg = (function () {
++        var handlers = {};
++        var api = {
++            on: function (event, fn) {
++                (handlers[event] = handlers[event] || []).push(fn);
++            },
++            off: function (event, fn) {
++                var list = handlers[event];
++                if (!list) { return; }
++                handlers[event] = list.filter(function (f) { return f !== fn; });
++            },
++            log: function () {
++                __sgLog(Array.prototype.slice.call(arguments).join(' '));
++            },
++            storage: {
++                get: function (key) {
++                    var value = __sgStorageGet(String(key));
++                    return (value === null || value === undefined) ? undefined : JSON.parse(value);
++                },
++                set: function (key, value) {
++                    __sgStorageSet(String(key), JSON.stringify(value));
++                }
++            },
++            sendMessage: function (peerId, text) {
++                __sgSend(String(peerId), String(text));
++            },
++            http: {
++                get: function (url, callback) {
++                    __sgHttpGet(String(url), callback);
++                }
++            },
++            __emit: function (event, payload) {
++                var list = handlers[event];
++                if (!list) { return payload; }
++                for (var i = 0; i < list.length; i++) {
++                    try {
++                        var result = list[i](payload);
++                        if (result !== undefined && result !== null) { payload = result; }
++                    } catch (e) {
++                        __sgLog('handler error in ' + event + ': ' + e);
++                    }
++                }
++                return payload;
++            }
++        };
++        return api;
++    })();
++    """
++}
+diff --git a/Swiftgram/SGPlugins/Sources/SGPluginHost.swift b/Swiftgram/SGPlugins/Sources/SGPluginHost.swift
+new file mode 100644
+index 0000000..33e241b
+--- /dev/null
++++ b/Swiftgram/SGPlugins/Sources/SGPluginHost.swift
+@@ -0,0 +1,7 @@
++import Foundation
++
++/// Implemented by the app. The plugin engine itself knows nothing about accounts or chats.
++public protocol SGPluginHost: AnyObject {
++    /// Called when a plugin that has the `send_messages` permission asks to send a text message.
++    func sgPluginSendMessage(pluginId: String, peerId: Int64, text: String)
++}
+diff --git a/Swiftgram/SGPlugins/Sources/SGPluginManager.swift b/Swiftgram/SGPlugins/Sources/SGPluginManager.swift
+new file mode 100644
+index 0000000..5cf612c
+--- /dev/null
++++ b/Swiftgram/SGPlugins/Sources/SGPluginManager.swift
+@@ -0,0 +1,147 @@
++import Foundation
++import SGLogging
++
++/// Loads .js plugins from `Documents/SGPlugins`, keeps track of which of them are enabled and dispatches events.
++///
++/// Plugins are disabled until the user enables them: a plugin runs arbitrary code with access to
++/// whatever permissions it declares in its header.
++public final class SGPluginManager {
++    public static let shared = SGPluginManager()
++
++    public weak var host: SGPluginHost?
++
++    private let queue = DispatchQueue(label: "app.swiftgram.plugins")
++    private var manifests: [String: SGPluginManifest] = [:]
++    private var running: [String: SGPlugin] = [:]
++    private let enabledKey = "sgPluginsEnabled"
++
++    private init() {}
++
++    public var pluginsDirectory: URL {
++        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
++        return documents.appendingPathComponent("SGPlugins", isDirectory: true)
++    }
++
++    // MARK: - Listing / enabling
++
++    public func installedPlugins() -> [SGPluginManifest] {
++        return self.queue.sync {
++            return self.manifests.values.sorted { $0.name.lowercased() < $1.name.lowercased() }
++        }
++    }
++
++    public func isEnabled(id: String) -> Bool {
++        return self.enabledIds().contains(id)
++    }
++
++    public func setEnabled(id: String, enabled: Bool) {
++        var ids = self.enabledIds()
++        if enabled {
++            ids.insert(id)
++        } else {
++            ids.remove(id)
++        }
++        UserDefaults.standard.set(Array(ids), forKey: self.enabledKey)
++        self.queue.sync {
++            self.applyEnabledState()
++        }
++    }
++
++    private func enabledIds() -> Set<String> {
++        return Set(UserDefaults.standard.stringArray(forKey: self.enabledKey) ?? [])
++    }
++
++    // MARK: - Loading
++
++    /// Re-reads the plugins directory and (re)starts the enabled plugins.
++    public func reload() {
++        self.queue.sync {
++            for (_, plugin) in self.running {
++                plugin.stop()
++            }
++            self.running.removeAll()
++            self.manifests.removeAll()
++
++            let directory = self.pluginsDirectory
++            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
++            let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
++            for file in files where file.pathExtension.lowercased() == "js" {
++                guard let source = try? String(contentsOf: file, encoding: .utf8) else {
++                    continue
++                }
++                let fallbackId = file.deletingPathExtension().lastPathComponent
++                do {
++                    let manifest = try SGPluginManifest.parse(source: source, fallbackId: fallbackId)
++                    self.manifests[manifest.id] = manifest
++                } catch {
++                    SGLogger.shared.log("SGPlugins", "Skipping \(file.lastPathComponent): \(error)")
++                }
++            }
++            self.applyEnabledState()
++        }
++    }
++
++    /// Copies a .js file into the plugins directory. The plugin stays disabled until the user enables it.
++    public func install(from url: URL) throws {
++        let directory = self.pluginsDirectory
++        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
++        let destination = directory.appendingPathComponent(url.lastPathComponent)
++        if FileManager.default.fileExists(atPath: destination.path) {
++            try FileManager.default.removeItem(at: destination)
++        }
++        try FileManager.default.copyItem(at: url, to: destination)
++        self.reload()
++    }
++
++    public func remove(id: String) {
++        self.setEnabled(id: id, enabled: false)
++        let directory = self.pluginsDirectory
++        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
++        for file in files where file.pathExtension.lowercased() == "js" {
++            if let source = try? String(contentsOf: file, encoding: .utf8), let manifest = try? SGPluginManifest.parse(source: source, fallbackId: file.deletingPathExtension().lastPathComponent), manifest.id == id {
++                try? FileManager.default.removeItem(at: file)
++            }
++        }
++        self.reload()
++    }
++
++    // Must be called on `queue`.
++    private func applyEnabledState() {
++        let enabled = self.enabledIds()
++        for (id, plugin) in self.running where !enabled.contains(id) || self.manifests[id] == nil {
++            plugin.stop()
++            self.running.removeValue(forKey: id)
++        }
++        for id in enabled where self.running[id] == nil {
++            guard let manifest = self.manifests[id] else {
++                continue
++            }
++            let plugin = SGPlugin(manifest: manifest, queue: self.queue, host: self.host)
++            plugin.start()
++            self.running[id] = plugin
++        }
++    }
++
++    // MARK: - Events
++
++    /// Synchronous: plugins may modify the payload (for example the text of an outgoing message).
++    /// Do not call from the plugin queue. Slow plugins block the caller, keep handlers short.
++    public func dispatch(event: String, payload: [String: Any]) -> [String: Any] {
++        return self.queue.sync {
++            var current = payload
++            for (_, plugin) in self.running {
++                current = plugin.emit(event: event, payload: current)
++            }
++            return current
++        }
++    }
++
++    /// Fire and forget, for events that plugins can only observe.
++    public func dispatchAsync(event: String, payload: [String: Any]) {
++        self.queue.async {
++            for (_, plugin) in self.running {
++                _ = plugin.emit(event: event, payload: payload)
++            }
++        }
++    }
++}
+diff --git a/Swiftgram/SGPlugins/Sources/SGPluginManifest.swift b/Swiftgram/SGPlugins/Sources/SGPluginManifest.swift
+new file mode 100644
+index 0000000..2862933
+--- /dev/null
++++ b/Swiftgram/SGPlugins/Sources/SGPluginManifest.swift
+@@ -0,0 +1,79 @@
++import Foundation
++
++public enum SGPluginPermission: String, CaseIterable {
++    case readMessages = "read_messages"
++    case sendMessages = "send_messages"
++    case storage = "storage"
++    case network = "network"
++}
++
++/// Plugin metadata, read from the first `/** ... */` comment of the .js file:
++///
++///     /**
++///      * @name My plugin
++///      * @id my.plugin
++///      * @version 1.0.0
++///      * @author me
++///      * @permissions read_messages, send_messages, storage, network
++///      */
++public struct SGPluginManifest {
++    public let id: String
++    public let name: String
++    public let version: String
++    public let author: String
++    public let permissions: Set<SGPluginPermission>
++    public let source: String
++
++    public enum ParseError: Error {
++        case missingHeader
++        case missingId
++    }
++
++    public static func parse(source: String, fallbackId: String) throws -> SGPluginManifest {
++        guard let start = source.range(of: "/**"), let end = source.range(of: "*/", range: start.upperBound ..< source.endIndex) else {
++            throw ParseError.missingHeader
++        }
++        let header = String(source[start.upperBound ..< end.lowerBound])
++
++        var fields: [String: String] = [:]
++        for rawLine in header.components(separatedBy: "\n") {
++            var line = rawLine.trimmingCharacters(in: .whitespaces)
++            if line.hasPrefix("*") {
++                line = String(line.dropFirst()).trimmingCharacters(in: .whitespaces)
++            }
++            guard line.hasPrefix("@") else {
++                continue
++            }
++            let body = line.dropFirst()
++            let parts = body.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: true)
++            guard let key = parts.first else {
++                continue
++            }
++            let value = parts.count > 1 ? String(parts[1]).trimmingCharacters(in: .whitespaces) : ""
++            fields[String(key).lowercased()] = value
++        }
++
++        let id = (fields["id"] ?? fallbackId).trimmingCharacters(in: .whitespaces)
++        if id.isEmpty {
++            throw ParseError.missingId
++        }
++
++        var permissions = Set<SGPluginPermission>()
++        if let rawPermissions = fields["permissions"] {
++            for item in rawPermissions.split(whereSeparator: { $0 == "," || $0 == " " }) {
++                if let permission = SGPluginPermission(rawValue: String(item)) {
++                    permissions.insert(permission)
++                }
++            }
++        }
++
++        return SGPluginManifest(
++            id: id,
++            name: fields["name"] ?? id,
++            version: fields["version"] ?? "0",
++            author: fields["author"] ?? "",
++            permissions: permissions,
++            source: source
++        )
++    }
++}
+diff --git a/Swiftgram/SGSettingsUI/Sources/WleGramSettingsController.swift b/Swiftgram/SGSettingsUI/Sources/WleGramSettingsController.swift
+new file mode 100644
+index 0000000..f854f27
+--- /dev/null
++++ b/Swiftgram/SGSettingsUI/Sources/WleGramSettingsController.swift
+@@ -0,0 +1,86 @@
++// MARK: WleGram
++import SGSimpleSettings
++import SGStrings
++import SGItemListUI
++import Foundation
++import UIKit
++import Display
++import SwiftSignalKit
++import TelegramPresentationData
++import ItemListUI
++import PresentationDataUtils
++import AccountContext
++
++private enum WleSection: Int32, SGItemListSection {
++    case privacy
++    case messages
++    case ads
++}
++
++private enum WleBoolSetting: String {
++    case ghostModeRead
++    case ghostModeTyping
++    case keepDeletedMessages
++    case hideAds
++}
++
++// Placeholder for the generic parameters that this screen does not use
++private enum WleUnused: Hashable {
++    case unused
++}
++
++private typealias WleEntry = SGItemListUIEntry<WleSection, WleBoolSetting, WleUnused, WleUnused, WleUnused, WleUnused>
++
++private func wleEntries(presentationData: PresentationData) -> [WleEntry] {
++    let lang = presentationData.strings.baseLanguageCode
++    let id = SGItemListCounter()
++    var entries: [WleEntry] = []
++
++    entries.append(.header(id: id.count, section: .privacy, text: i18n("WleGram.Privacy.Header", lang), badge: nil))
++    entries.append(.toggle(id: id.count, section: .privacy, settingName: .ghostModeRead, value: SGSimpleSettings.shared.ghostModeRead, text: i18n("Settings.GhostModeRead", lang), enabled: true))
++    entries.append(.toggle(id: id.count, section: .privacy, settingName: .ghostModeTyping, value: SGSimpleSettings.shared.ghostModeTyping, text: i18n("Settings.GhostModeTyping", lang), enabled: true))
++    entries.append(.notice(id: id.count, section: .privacy, text: i18n("WleGram.Privacy.Notice", lang)))
++
++    entries.append(.header(id: id.count, section: .messages, text: i18n("WleGram.Messages.Header", lang), badge: nil))
++    entries.append(.toggle(id: id.count, section: .messages, settingName: .keepDeletedMessages, value: SGSimpleSettings.shared.keepDeletedMessages, text: i18n("Settings.KeepDeletedMessages", lang), enabled: true))
++    entries.append(.notice(id: id.count, section: .messages, text: i18n("WleGram.Messages.Notice", lang)))
++
++    entries.append(.header(id: id.count, section: .ads, text: i18n("WleGram.Ads.Header", lang), badge: nil))
++    entries.append(.toggle(id: id.count, section: .ads, settingName: .hideAds, value: SGSimpleSettings.shared.hideAds, text: i18n("Settings.HideAds", lang), enabled: true))
++
++    return entries
++}
++
++public func wleGramSettingsController(context: AccountContext) -> ViewController {
++    let simplePromise = ValuePromise(true, ignoreRepeated: false)
++
++    let arguments = SGItemListArguments<WleBoolSetting, WleUnused, WleUnused, WleUnused, WleUnused>(
++        context: context,
++        setBoolValue: { setting, value in
++            switch setting {
++            case .ghostModeRead:
++                SGSimpleSettings.shared.ghostModeRead = value
++            case .ghostModeTyping:
++                SGSimpleSettings.shared.ghostModeTyping = value
++            case .keepDeletedMessages:
++                SGSimpleSettings.shared.keepDeletedMessages = value
++            case .hideAds:
++                SGSimpleSettings.shared.hideAds = value
++            }
++            simplePromise.set(true)
++        }
++    )
++
++    let signal = combineLatest(simplePromise.get(), context.sharedContext.presentationData)
++    |> map { _, presentationData -> (ItemListControllerState, (ItemListNodeState, Any)) in
++        let entries = wleEntries(presentationData: presentationData)
++
++        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("WleGram"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
++
++        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, ensureVisibleItemTag: nil, initialScrollToItem: nil)
++
++        return (controllerState, (listState, arguments))
++    }
++
++    return ItemListController(context: context, state: signal)
++}
+diff --git a/Swiftgram/SGSimpleSettings/Sources/SimpleSettings.swift b/Swiftgram/SGSimpleSettings/Sources/SimpleSettings.swift
+index b56740d..d913c3b 100644
+--- a/Swiftgram/SGSimpleSettings/Sources/SimpleSettings.swift
++++ b/Swiftgram/SGSimpleSettings/Sources/SimpleSettings.swift
+@@ -115,6 +115,10 @@ public class SGSimpleSettings {
+         case quickTranslateButton
+         case outgoingLanguageTranslation
+         case hideReactions
++        case ghostModeRead
++        case ghostModeTyping
++        case keepDeletedMessages
++        case hideAds
+         case showRepostToStory
+         case showRepostToStoryV2
+         case contextShowSelectFromUser
+@@ -278,6 +282,10 @@ public class SGSimpleSettings {
+         Keys.quickTranslateButton.rawValue: false,
+         Keys.outgoingLanguageTranslation.rawValue: [:],
+         Keys.hideReactions.rawValue: false,
++        Keys.ghostModeRead.rawValue: false,
++        Keys.ghostModeTyping.rawValue: false,
++        Keys.keepDeletedMessages.rawValue: false,
++        Keys.hideAds.rawValue: false,
+         Keys.showRepostToStory.rawValue: true,
+         Keys.contextShowSelectFromUser.rawValue: true,
+         Keys.contextShowSaveToCloud.rawValue: true,
+@@ -427,6 +435,19 @@ public class SGSimpleSettings {
+     @UserDefault(key: Keys.hideReactions.rawValue)
+     public var hideReactions: Bool
+ 
++    // Read directly from UserDefaults by TelegramCore (SGFlags), keep key names in sync
++    @UserDefault(key: Keys.ghostModeRead.rawValue)
++    public var ghostModeRead: Bool
++
++    @UserDefault(key: Keys.ghostModeTyping.rawValue)
++    public var ghostModeTyping: Bool
++
++    @UserDefault(key: Keys.keepDeletedMessages.rawValue)
++    public var keepDeletedMessages: Bool
++
++    @UserDefault(key: Keys.hideAds.rawValue)
++    public var hideAds: Bool
++
+     // @available(*, deprecated, message: "Use showRepostToStoryV2 instead")
+     @UserDefault(key: Keys.showRepostToStory.rawValue)
+     public var showRepostToStory: Bool
+diff --git a/Swiftgram/SGStrings/Strings/en.lproj/SGLocalizable.strings b/Swiftgram/SGStrings/Strings/en.lproj/SGLocalizable.strings
+index 164281b..1db23e9 100644
+--- a/Swiftgram/SGStrings/Strings/en.lproj/SGLocalizable.strings
++++ b/Swiftgram/SGStrings/Strings/en.lproj/SGLocalizable.strings
+@@ -292,3 +292,12 @@
+ "Settings.NY.Style.lightning" = "Lightning";
+ "Settings.NY.Notice" = "Available for a limited time only!";
+ "Settings.HideAccountInNotifications" = "Hide Account in Notifications";
++"Settings.GhostModeRead" = "Ghost Mode: Don't Send Read Receipts";
++"Settings.GhostModeTyping" = "Ghost Mode: Hide Typing Status";
++"Settings.KeepDeletedMessages" = "Keep Deleted Messages";
++"Settings.HideAds" = "Hide Ads";
++"WleGram.Privacy.Header" = "Privacy";
++"WleGram.Privacy.Notice" = "Applies to new activity. Messages stay unread on your side and the other person does not see that you read them.";
++"WleGram.Messages.Header" = "Messages";
++"WleGram.Messages.Notice" = "Messages deleted by the other side stay in the chat on this device. Edit history is not saved yet.";
++"WleGram.Ads.Header" = "Ads";
+diff --git a/Swiftgram/SGStrings/Strings/ru.lproj/SGLocalizable.strings b/Swiftgram/SGStrings/Strings/ru.lproj/SGLocalizable.strings
+index 0df0401..034543a 100644
+--- a/Swiftgram/SGStrings/Strings/ru.lproj/SGLocalizable.strings
++++ b/Swiftgram/SGStrings/Strings/ru.lproj/SGLocalizable.strings
+@@ -284,3 +284,12 @@
+ "Settings.NY.Notice" = "Доступны только на ограниченное время!";
+ "Settings.videoControlsInFooter" = "Кнопки видео снизу";
+ "Settings.HideAccountInNotifications" = "Скрыть аккаунт в уведомлениях";
++"Settings.GhostModeRead" = "Призрак: не отправлять «прочитано»";
++"Settings.GhostModeTyping" = "Призрак: скрыть статус «печатает»";
++"Settings.KeepDeletedMessages" = "Сохранять удалённые сообщения";
++"Settings.HideAds" = "Скрыть рекламу";
++"WleGram.Privacy.Header" = "Приватность";
++"WleGram.Privacy.Notice" = "Действует на новую активность. Сообщения остаются непрочитанными у вас, собеседник не видит, что вы их прочитали.";
++"WleGram.Messages.Header" = "Сообщения";
++"WleGram.Messages.Notice" = "Сообщения, удалённые собеседником, остаются в чате на этом устройстве. История правок пока не сохраняется.";
++"WleGram.Ads.Header" = "Реклама";
+diff --git a/submodules/TelegramCore/Sources/SGFlags.swift b/submodules/TelegramCore/Sources/SGFlags.swift
+new file mode 100644
+index 0000000..b3c7645
+--- /dev/null
++++ b/submodules/TelegramCore/Sources/SGFlags.swift
+@@ -0,0 +1,22 @@
++import Foundation
++
++// MARK: Swiftgram
++// Flags are read straight from UserDefaults so that TelegramCore does not need a dependency on SGSimpleSettings.
++// Key names must match SGSimpleSettings.Keys (ghostModeRead, ghostModeTyping, keepDeletedMessages, hideAds).
++enum SGFlags {
++    static var ghostRead: Bool {
++        return UserDefaults.standard.bool(forKey: "ghostModeRead")
++    }
++
++    static var ghostTyping: Bool {
++        return UserDefaults.standard.bool(forKey: "ghostModeTyping")
++    }
++
++    static var keepDeleted: Bool {
++        return UserDefaults.standard.bool(forKey: "keepDeletedMessages")
++    }
++
++    static var hideAds: Bool {
++        return UserDefaults.standard.bool(forKey: "hideAds")
++    }
++}
+diff --git a/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift b/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
+index e8e0887..e6399f6 100644
+--- a/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
++++ b/submodules/TelegramCore/Sources/State/ManagedLocalInputActivities.swift
+@@ -142,6 +142,10 @@ private func actionFromActivity(_ activity: PeerInputActivity?) -> Api.SendMessa
+ }
+ 
+ private func requestActivity(postbox: Postbox, network: Network, accountPeerId: PeerId, peerId: PeerId, threadId: Int64?, activity: PeerInputActivity?) -> Signal<Void, NoError> {
++    // MARK: Swiftgram ghost mode
++    if SGFlags.ghostTyping {
++        return .complete()
++    }
+     return postbox.transaction { transaction -> Signal<Void, NoError> in
+         if let peer = transaction.getPeer(peerId) {
+             if peerId == accountPeerId {
+diff --git a/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift b/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
+index cf1ab15..9f1a729 100644
+--- a/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
++++ b/submodules/TelegramCore/Sources/State/Sync/StateReplay+Messages.swift
+@@ -274,6 +274,10 @@ extension ReplayContext {
+     }
+     
+     func applyDeleteMessagesWithGlobalIds(_ ids: [Int32]) {
++        // MARK: Swiftgram keep deleted messages
++        if SGFlags.keepDeleted {
++            return
++        }
+         var resourceIds: [MediaResourceId] = []
+         transaction.deleteMessagesWithGlobalIds(ids, forEachMedia: { media in
+             addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
+@@ -285,6 +289,10 @@ extension ReplayContext {
+     }
+     
+     func applyDeleteMessages(_ ids: [MessageId]) {
++        // MARK: Swiftgram keep deleted messages
++        if SGFlags.keepDeleted {
++            return
++        }
+         _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: ids, manualAddMessageThreadStatsDifference: { id, add, remove in
+             self.addMessageThreadStatsDifference(threadKey: id, remove: remove, addedMessagePeer: nil, addedMessageId: nil, isOutgoing: false)
+         })
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/AdMessages.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/AdMessages.swift
+index a8e5b04..aef631b 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/AdMessages.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/AdMessages.swift
+@@ -494,6 +494,10 @@ private class AdMessagesHistoryContextImpl {
+             guard let inputPeer else {
+                 return .single((nil, nil, nil, []))
+             }
++            // MARK: Swiftgram hide ads
++            if SGFlags.hideAds {
++                return .single((nil, nil, nil, []))
++            }
+             var flags: Int32 = 0
+             if let _ = messageId {
+                 flags |= (1 << 0)
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/InstallInteractiveReadMessagesAction.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/InstallInteractiveReadMessagesAction.swift
+index 90992a9..b310a76 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/InstallInteractiveReadMessagesAction.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/InstallInteractiveReadMessagesAction.swift
+@@ -101,7 +101,8 @@ func _internal_installInteractiveReadMessagesAction(postbox: Postbox, stateManag
+             }
+         }
+         
+-        for (_, index) in readMessageIndexByNamespace {
++        // MARK: Swiftgram ghost mode: do not send read receipts
++        for (_, index) in readMessageIndexByNamespace where !SGFlags.ghostRead {
+             if let threadId {
+                 var newCountIsZero = false
+                 if var data = transaction.getMessageHistoryThreadInfo(peerId: peerId, threadId: threadId)?.data.get(MessageHistoryThreadData.self) {
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+index 5f1e30c..8b8e93a 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+@@ -172,6 +172,7 @@ enum PeerInfoSettingsSection {
+     // MARK: Swiftgram
+     case swiftgram
+     case swiftgramPro
++    case wlegram // MARK: WleGram
+     //
+     case avatar
+     case edit
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
+index 446979e..c33a4b4 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
+@@ -56,6 +56,8 @@ extension PeerInfoScreenNode {
+         switch section {
+         case .swiftgram:
+             self.controller?.push(sgSettingsController(context: self.context))
++        case .wlegram: // MARK: WleGram
++            self.controller?.push(wleGramSettingsController(context: self.context))
+         case .swiftgramPro:
+             if self.context.sharedContext.immediateSGStatus.status > 1 {
+                 self.controller?.push(self.context.sharedContext.makeSGProController(context: self.context))
