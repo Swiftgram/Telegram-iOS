@@ -29,16 +29,6 @@ workflows:
           python3 build-system/Make/Make.py --help || true
           python3 build-system/Make/Make.py build --help || true
 
-      - name: Install Bazel (версия из versions.json)
-        script: |
-          set -e
-          BAZEL_VERSION=$(python3 -c "import json;print(json.load(open('versions.json'))['bazel'])")
-          mkdir -p "$HOME/bin"
-          curl -fL -o "$HOME/bin/bazel" "https://github.com/bazelbuild/bazel/releases/download/${BAZEL_VERSION}/bazel-${BAZEL_VERSION}-darwin-arm64"
-          chmod +x "$HOME/bin/bazel"
-          echo "PATH=$HOME/bin:$PATH" >> $CM_ENV
-          "$HOME/bin/bazel" --version
-
       - name: Generate configuration
         script: |
           set -e
