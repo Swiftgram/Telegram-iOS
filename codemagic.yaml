@@ -46,9 +46,9 @@ workflows:
       - name: Build IPA
         script: |
           set -e
-          # Если Xcode на образе не совпадает с versions.json, можно добавить
-          # --overrideXcodeVersion сразу после Make.py (на свой риск).
+          # Xcode на образе (27.2) новее требуемого (27.1), поэтому проверку версии отключаем.
           python3 build-system/Make/Make.py \
+            --overrideXcodeVersion \
             --cacheDir="$HOME/telegram-bazel-cache" \
             build \
             --configurationPath=my-config.json \
