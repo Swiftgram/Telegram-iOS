@@ -66,10 +66,14 @@ workflows:
       - name: Сборка IPA
         script: |
           set -m
+          # --disableProvisioningProfiles: фейковые профили в репо просрочены (30.10.2026),
+          # и Bazel отказывается с ними собирать. IPA без встроенных профилей как раз то,
+          # что нужно SideStore: он подписывает приложение своим профилем.
           python3 build-system/Make/Make.py \
             --overrideXcodeVersion \
             --cacheDir="$HOME/telegram-bazel-cache" \
             build \
+            --disableProvisioningProfiles \
             --configurationPath=my-config.json \
             --codesigningInformationPath=build-system/fake-codesigning \
             --configuration=release_arm64 \
