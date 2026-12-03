@@ -54,6 +54,15 @@ workflows:
           print({k: ('***' if k == 'api_hash' else v) for k, v in cfg.items()})
           PY
 
+      - name: Metal Toolchain (нужен новому Xcode для компиляции шейдеров)
+        script: |
+          set -e
+          df -h / | tail -1
+          xcrun --sdk iphoneos --show-sdk-version
+          xcodebuild -downloadComponent MetalToolchain
+          # Проверяем, что metal реально запускается (без тулчейна здесь будет ошибка)
+          xcrun -sdk iphoneos metal --version
+
       - name: Сборка IPA
         script: |
           set -m
