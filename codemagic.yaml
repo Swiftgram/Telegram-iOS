@@ -1,0 +1,71 @@
+workflows:
+  tg-sidestore:
+    name: Telegram fork (IPA for SideStore)
+    # Для отладки дешёвая машина. Когда сборка дойдёт до конца, смени на M4
+    # (точное имя instance_type смотри в доках Codemagic).
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      # ЗАМЕНИ на версию Xcode из versions.json (поле "xcode"), например 16.2
+      xcode: latest
+      groups:
+        # Создай в Codemagic группу переменных tg_secrets с:
+        # API_ID, API_HASH (secure), BUNDLE_ID, TEAM_ID
+        - tg_secrets
+    cache:
+      cache_paths:
+        - $HOME/telegram-bazel-cache
+    scripts:
+      - name: Diagnostics (читай этот шаг в логе при первой ошибке)
+        script: |
+          git submodule update --init --recursive
+          echo "=== versions.json ==="
+          cat versions.json
+          echo "=== xcode ==="
+          xcodebuild -version
+          echo "=== build-system ==="
+          ls build-system build-system/fake-codesigning
+          echo "=== Make.py --help ==="
+          python3 build-system/Make/Make.py --help || true
+          python3 build-system/Make/Make.py build --help || true
+
+      - name: Install Bazel (версия из versions.json)
+        script: |
+          set -e
+          BAZEL_VERSION=$(python3 -c "import json;print(json.load(open('versions.json'))['bazel'])")
+          mkdir -p "$HOME/bin"
+          curl -fL -o "$HOME/bin/bazel" "https://github.com/bazelbuild/bazel/releases/download/${BAZEL_VERSION}/bazel-${BAZEL_VERSION}-darwin-arm64"
+          chmod +x "$HOME/bin/bazel"
+          echo "PATH=$HOME/bin:$PATH" >> $CM_ENV
+          "$HOME/bin/bazel" --version
+
+      - name: Generate configuration
+        script: |
+          set -e
+          python3 - <<'PY'
+          import json, os
+          cfg = json.load(open('build-system/appstore-configuration.json'))
+          cfg['bundle_id'] = os.environ['BUNDLE_ID']
+          cfg['api_id'] = os.environ['API_ID']
+          cfg['api_hash'] = os.environ['API_HASH']
+          cfg['team_id'] = os.environ['TEAM_ID']
+          json.dump(cfg, open('my-config.json', 'w'), indent=2)
+          print({k: ('***' if k == 'api_hash' else v) for k, v in cfg.items()})
+          PY
+
+      - name: Build IPA
+        script: |
+          set -e
+          # Если Xcode на образе не совпадает с versions.json, можно добавить
+          # --overrideXcodeVersion сразу после Make.py (на свой риск).
+          python3 build-system/Make/Make.py \
+            --cacheDir="$HOME/telegram-bazel-cache" \
+            build \
+            --configurationPath=my-config.json \
+            --codesigningInformationPath=build-system/fake-codesigning \
+            --buildNumber=$((100000 + BUILD_NUMBER)) \
+            --configuration=release_arm64
+
+    artifacts:
+      - build/artifacts/*.ipa
+      - build/artifacts/*.zip
