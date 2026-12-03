@@ -1,61 +1,96 @@
 workflows:
   tg-sidestore:
-    name: Telegram fork (IPA for SideStore)
-    # Для отладки дешёвая машина. Когда сборка дойдёт до конца, смени на M4
+    name: Swiftgram fork (IPA для SideStore)
+    # mac_mini_m2 подходит для проверки конфига. Для полной холодной сборки лучше M4
     # (точное имя instance_type смотри в доках Codemagic).
     instance_type: mac_mini_m2
     max_build_duration: 120
     environment:
-      # ЗАМЕНИ на версию Xcode из versions.json (поле "xcode"), например 16.2
+      # versions.json требует Xcode 27.1, а "latest" у Codemagic сейчас 27.2.
+      # Поэтому ниже стоит --overrideXcodeVersion. Если Codemagic даёт именно 27.1,
+      # лучше написать здесь xcode: 27.1 и убрать этот флаг.
       xcode: latest
       groups:
-        # Создай в Codemagic группу переменных tg_secrets с:
-        # API_ID, API_HASH (secure), BUNDLE_ID, TEAM_ID
+        # Группа переменных tg_secrets: API_ID и API_HASH (secure) с my.telegram.org.
+        # BUNDLE_ID и TEAM_ID больше не нужны.
         - tg_secrets
+      vars:
+        # Лимит на сам Bazel-билд (минуты). Если не уложился, билд завершается без ошибки,
+        # а прогретый кеш сохраняется, и следующий запуск продолжает с того же места.
+        BUILD_LIMIT_MIN: 95
     cache:
       cache_paths:
         - $HOME/telegram-bazel-cache
     scripts:
-      - name: Diagnostics (читай этот шаг в логе при первой ошибке)
+      - name: Проверка секретов и сабмодули
         script: |
+          set -e
+          [ -n "$API_ID" ] || { echo "ОШИБКА: не задана переменная API_ID (группа tg_secrets)"; exit 1; }
+          [ -n "$API_HASH" ] || { echo "ОШИБКА: не задана переменная API_HASH (группа tg_secrets)"; exit 1; }
           git submodule update --init --recursive
-          echo "=== versions.json ==="
           cat versions.json
-          echo "=== xcode ==="
           xcodebuild -version
-          echo "=== build-system ==="
-          ls build-system build-system/fake-codesigning
-          echo "=== Make.py --help ==="
-          python3 build-system/Make/Make.py --help || true
-          python3 build-system/Make/Make.py build --help || true
 
-      - name: Generate configuration
+      - name: Генерация конфигурации
         script: |
           set -e
           python3 - <<'PY'
           import json, os
           cfg = json.load(open('build-system/appstore-configuration.json'))
-          cfg['bundle_id'] = os.environ['BUNDLE_ID']
-          cfg['api_id'] = os.environ['API_ID']
-          cfg['api_hash'] = os.environ['API_HASH']
-          cfg['team_id'] = os.environ['TEAM_ID']
+          # team_id и bundle_id НЕ менять: фейковые профили в build-system/fake-codesigning
+          # выписаны именно на них, Make.py копирует только профили с совпадающим app id.
+          # SideStore при установке сам переподпишет приложение под твой Apple ID.
+          cfg['api_id'] = os.environ['API_ID'].strip()
+          cfg['api_hash'] = os.environ['API_HASH'].strip()
+          # Ключ sg_config обязателен для Swiftgram. Пустое значение = настройки по умолчанию.
+          cfg.setdefault('sg_config', '')
+          required = ['sg_config', 'bundle_id', 'api_id', 'api_hash', 'team_id',
+                      'is_internal_build', 'is_appstore_build', 'appstore_id',
+                      'app_specific_url_scheme', 'premium_iap_product_id',
+                      'enable_siri', 'enable_icloud']
+          missing = [k for k in required if k not in cfg]
+          assert not missing, 'В конфиге нет ключей: %s' % missing
           json.dump(cfg, open('my-config.json', 'w'), indent=2)
           print({k: ('***' if k == 'api_hash' else v) for k, v in cfg.items()})
           PY
 
-      - name: Build IPA
+      - name: Сборка IPA
         script: |
-          set -e
-          # Xcode на образе (27.2) новее требуемого (27.1), поэтому проверку версии отключаем.
+          set -m
           python3 build-system/Make/Make.py \
             --overrideXcodeVersion \
             --cacheDir="$HOME/telegram-bazel-cache" \
             build \
             --configurationPath=my-config.json \
             --codesigningInformationPath=build-system/fake-codesigning \
+            --configuration=release_arm64 \
             --buildNumber=$((100000 + BUILD_NUMBER)) \
-            --configuration=release_arm64
+            --outputBuildArtifactsPath=build/artifacts &
+          BUILD_PID=$!
+          ( sleep $((BUILD_LIMIT_MIN * 60)); kill -TERM -- -"$BUILD_PID" 2>/dev/null ) >/dev/null 2>&1 &
+          WATCH_PID=$!
+          set +e
+          wait "$BUILD_PID"
+          STATUS=$?
+          pkill -P "$WATCH_PID" 2>/dev/null
+          kill "$WATCH_PID" 2>/dev/null
+          if [ "$STATUS" -eq 0 ]; then
+            if [ -f build/artifacts/Swiftgram.ipa ]; then
+              ls -lh build/artifacts
+              exit 0
+            fi
+            echo "ОШИБКА: сборка прошла, но build/artifacts/Swiftgram.ipa нет"
+            exit 1
+          elif [ "$STATUS" -eq 143 ] || [ "$STATUS" -eq 137 ]; then
+            echo "=============================================================="
+            echo "Сборка не уложилась в ${BUILD_LIMIT_MIN} мин и остановлена."
+            echo "Это НЕ ошибка: кеш Bazel прогрет и сохранится."
+            echo "IPA пока нет. Запусти этот workflow ещё раз, он продолжит."
+            echo "=============================================================="
+            exit 0
+          fi
+          echo "Сборка упала с кодом $STATUS"
+          exit "$STATUS"
 
     artifacts:
-      - build/artifacts/*.ipa
-      - build/artifacts/*.zip
+      - build/artifacts/Swiftgram.ipa
