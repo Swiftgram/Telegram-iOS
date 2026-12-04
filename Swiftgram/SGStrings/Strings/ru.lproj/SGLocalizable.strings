@@ -284,3 +284,5 @@
 "Settings.NY.Notice" = "Доступны только на ограниченное время!";
 "Settings.videoControlsInFooter" = "Кнопки видео снизу";
 "Settings.HideAccountInNotifications" = "Скрыть аккаунт в уведомлениях";
+"Settings.ProMotionFix" = "Фикс ProMotion 120 Гц";
+"Settings.ProMotionFix.Notice" = "Поддерживать полные 120 Гц при прокрутке, переключении папок, свайпе для ответа и открытии контекстного меню на экранах ProMotion. Автоматически отключается в режиме энергосбережения.";

@@ -292,3 +292,5 @@
 "Settings.NY.Style.lightning" = "Lightning";
 "Settings.NY.Notice" = "Available for a limited time only!";
 "Settings.HideAccountInNotifications" = "Hide Account in Notifications";
+"Settings.ProMotionFix" = "Fix ProMotion 120Hz";
+"Settings.ProMotionFix.Notice" = "Keep scrolling, folder switching, swipe-to-reply, and context menu animations at full 120Hz on ProMotion displays. Automatically disabled in Low Power Mode.";

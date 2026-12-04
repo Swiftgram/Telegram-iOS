@@ -78,7 +78,8 @@ public class SGSimpleSettings {
             { let _ = self.hideRecordingButton },
             { let _ = self.inputToolbar },
             { let _ = self.dismissedSGSuggestions },
-            { let _ = self.customAppBadge }
+            { let _ = self.customAppBadge },
+            { let _ = self.proMotionFix }
         ]
 
         tasks.forEach { task in
@@ -184,6 +185,7 @@ public class SGSimpleSettings {
         case videoControlsInFooter
         case combinedMediaViewer
         case hideAccountInNotifications
+        case proMotionFix
     }
     
     public enum DownloadSpeedBoostValues: String, CaseIterable {
@@ -340,6 +342,7 @@ public class SGSimpleSettings {
         Keys.sendWithReturnKey.rawValue: false,
         Keys.videoControlsInFooter.rawValue: false,
         Keys.combinedMediaViewer.rawValue: false,
+        Keys.proMotionFix.rawValue: true,
     ]
     
     public static let groupDefaultValues: [String: Any] = [
@@ -642,6 +645,9 @@ public class SGSimpleSettings {
 
     @UserDefault(key: Keys.hideAccountInNotifications.rawValue, userDefaults: UserDefaults(suiteName: APP_GROUP_IDENTIFIER) ?? .standard)
     public var hideAccountInNotifications: Bool
+
+    @UserDefault(key: Keys.proMotionFix.rawValue)
+    public var proMotionFix: Bool
 }
 
 extension SGSimpleSettings {
