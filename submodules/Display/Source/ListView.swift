@@ -463,6 +463,7 @@ open class ListViewImpl: ASDisplayNode, ListView, ASScrollViewDelegate, ASGestur
     
     private var auxiliaryDisplayLink: CADisplayLink?
     private var auxiliaryDisplayLinkHandle: SharedDisplayLinkDriver.Link?
+    private let scrollRefreshLease = ProMotionRefreshRateLease()
     private var debugView: UIView?
     private var isAuxiliaryDisplayLinkEnabled: Bool = false {
         didSet {
@@ -617,7 +618,10 @@ open class ListViewImpl: ASDisplayNode, ListView, ASScrollViewDelegate, ASGestur
         self.displayLink.add(to: RunLoop.main, forMode: RunLoop.Mode.common)
         
         if #available(iOS 15.0, iOSApplicationExtension 15.0, *) {
-            self.displayLink?.preferredFrameRateRange = CAFrameRateRange(minimum: 60.0, maximum: 120.0, preferred: 120.0)
+            let maxFps = Float(UIScreen.main.maximumFramesPerSecond)
+            if maxFps > 61.0 && !ProcessInfo.processInfo.isLowPowerModeEnabled {
+                self.displayLink?.preferredFrameRateRange = CAFrameRateRange(minimum: maxFps, maximum: maxFps, preferred: maxFps)
+            }
         }
         
         self.displayLink.isPaused = true
@@ -655,6 +659,14 @@ open class ListViewImpl: ASDisplayNode, ListView, ASScrollViewDelegate, ASGestur
     private func setNeedsAnimations() {
         if !self.needsAnimations {
             self.needsAnimations = true
+            if #available(iOS 15.0, iOSApplicationExtension 15.0, *) { // MARK: Swiftgram
+                let maxFps = Float(UIScreen.main.maximumFramesPerSecond)
+                if maxFps > 61.0 && ProMotionRefreshRateLease.isEnabled && !ProcessInfo.processInfo.isLowPowerModeEnabled {
+                    self.displayLink?.preferredFrameRateRange = CAFrameRateRange(minimum: maxFps, maximum: maxFps, preferred: maxFps)
+                } else {
+                    self.displayLink?.preferredFrameRateRange = CAFrameRateRange(minimum: 60.0, maximum: 120.0, preferred: 120.0)
+                }
+            }
             self.displayLink.isPaused = false
         }
     }
@@ -929,6 +941,7 @@ open class ListViewImpl: ASDisplayNode, ListView, ASScrollViewDelegate, ASGestur
 
         self.scroller.forceDecelerating = false
         self.isDragging = true
+        self.scrollRefreshLease.begin(in: self.view, scrollView: scrollView)
         
         self.beganInteractiveDragging(self.touchesPosition)
         
@@ -970,6 +983,7 @@ open class ListViewImpl: ASDisplayNode, ListView, ASScrollViewDelegate, ASGestur
             
             self.lastContentOffsetTimestamp = 0.0
             self.isAuxiliaryDisplayLinkEnabled = false
+            self.scrollRefreshLease.end()
         }
         self.ignoreScrollingEvents = true
         self.ignoreScrollingEvents = false
@@ -986,6 +1000,7 @@ open class ListViewImpl: ASDisplayNode, ListView, ASScrollViewDelegate, ASGestur
         self.updateHeaderItemsFlashing(animated: true)
         self.resetScrollIndicatorFlashTimer(start: true)
         self.isAuxiliaryDisplayLinkEnabled = false
+        self.scrollRefreshLease.end()
         if !scrollView.isTracking {
             self.didEndScrolling?(true)
         }

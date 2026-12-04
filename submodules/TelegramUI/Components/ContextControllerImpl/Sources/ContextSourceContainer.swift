@@ -384,6 +384,7 @@ final class ContextSourceContainer: ASDisplayNode {
     private var presentationData: PresentationData?
     private var validLayout: ContainerViewLayout?
     private var panState: PanState?
+    private let panRefreshLease = ProMotionRefreshRateLease()
     
     let ready = Promise<Bool>()
     
@@ -460,6 +461,9 @@ final class ContextSourceContainer: ASDisplayNode {
     @objc private func panGesture(_ recognizer: InteractiveTransitionGestureRecognizer) {
         switch recognizer.state {
         case .began, .changed:
+            if case .began = recognizer.state {
+                self.panRefreshLease.begin(in: self.view, gesture: recognizer)
+            }
             if let validLayout = self.validLayout {
                 var translationX = recognizer.translation(in: self.view).x
                 if self.activeIndex == 0 && translationX > 0.0 {
@@ -500,6 +504,9 @@ final class ContextSourceContainer: ASDisplayNode {
                 }
                 
                 self.update(transition: .animated(duration: 0.4, curve: .spring))
+                self.panRefreshLease.hold(in: self.view, for: 0.45)
+            } else {
+                self.panRefreshLease.end()
             }
         default:
             break

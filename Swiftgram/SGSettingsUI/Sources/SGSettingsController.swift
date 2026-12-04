@@ -108,6 +108,7 @@ private enum SGBoolSetting: String {
     case videoControlsInFooter
     case combinedMediaViewer
     case hideAccountInNotifications
+    case proMotionFix
 }
 
 private enum SGOneFromManySetting: String {
@@ -307,6 +308,10 @@ private func SGControllerEntries(presentationData: PresentationData, callListSet
     
     id.increment(10000)
     entries.append(.header(id: id.count, section: .other, text: strings.Appearance_Other.uppercased(), badge: nil))
+    if UIScreen.main.maximumFramesPerSecond > 61 {
+        entries.append(.toggle(id: id.count, section: .other, settingName: .proMotionFix, value: SGSimpleSettings.shared.proMotionFix, text: i18n("Settings.ProMotionFix", lang), enabled: true))
+        entries.append(.notice(id: id.count, section: .other, text: i18n("Settings.ProMotionFix.Notice", lang)))
+    }
     entries.append(.toggle(id: id.count, section: .other, settingName: .combinedMediaViewer, value: SGSimpleSettings.shared.combinedMediaViewer, text: i18n("Settings.CombinedMediaViewer", lang), enabled: true))
     entries.append(.notice(id: id.count, section: .other, text: i18n("Settings.CombinedMediaViewer.Notice", lang)))
     entries.append(.toggle(id: id.count, section: .other, settingName: .videoControlsInFooter, value: SGSimpleSettings.shared.videoControlsInFooter, text: i18n("Settings.videoControlsInFooter", lang), enabled: true))
@@ -535,6 +540,9 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
         case .hideAccountInNotifications:
             SGSimpleSettings.shared.hideAccountInNotifications = value
             SGSimpleSettings.shared.synchronizeShared()
+        case .proMotionFix:
+            SGSimpleSettings.shared.proMotionFix = value
+            ProMotionRefreshRateLease.isEnabled = value
         }
     }, updateSliderValue: { setting, value in
         switch (setting) {

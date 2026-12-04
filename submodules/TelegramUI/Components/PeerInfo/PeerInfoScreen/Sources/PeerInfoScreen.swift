@@ -6267,8 +6267,10 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
         self.canAddVelocity = true
         self.canOpenAvatarByDragging = self.headerNode.isAvatarExpanded
         self.paneContainerNode.currentPane?.node.cancelPreviewGestures()
+        self.scrollRefreshLease.begin(in: scrollView, scrollView: scrollView)
     }
     
+    private let scrollRefreshLease = ProMotionRefreshRateLease()
     private var previousVelocityM1: CGFloat = 0.0
     private var previousVelocity: CGFloat = 0.0
     private var canAddVelocity: Bool = false
@@ -6345,7 +6347,14 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
         self.updateNavigation(transition: .immediate, additive: false, animateHeader: true)
     }
     
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        if !decelerate {
+            self.scrollRefreshLease.end()
+        }
+    }
+    
     func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+        self.scrollRefreshLease.end()
         guard let (_, navigationHeight) = self.validLayout else {
             return
         }
