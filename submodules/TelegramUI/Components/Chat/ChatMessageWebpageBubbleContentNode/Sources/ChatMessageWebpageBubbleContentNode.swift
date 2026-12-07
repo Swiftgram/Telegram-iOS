@@ -579,9 +579,12 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
             } else if let adAttribute = item.message.adAttribute {
                 switch adAttribute.messageType {
                 case .sponsored:
-                    title = item.presentationData.strings.Message_AdSponsoredLabel
+                    title = item.presentationData.strings.sgTelegramAdLabel // MARK: Swiftgram
                 case .recommended:
-                    title = item.presentationData.strings.Message_AdRecommendedLabel
+                    // MARK: Swiftgram
+                    let status = item.presentationData.strings.Message_AdRecommendedLabel
+                    title = adAttribute.canReport ? status : item.presentationData.strings.sgTelegramAdRecommendedLabel(status: status)
+                    //
                 }
                 subtitle = item.message.author.flatMap {
                     NSAttributedString(string: EnginePeer($0).compactDisplayTitle, font: titleFont)
@@ -602,7 +605,7 @@ public final class ChatMessageWebpageBubbleContentNode: ChatMessageBubbleContent
                 }
 
                 if adAttribute.canReport {
-                    titleBadge = item.presentationData.strings.Message_AdWhatIsThis
+                    titleBadge = item.presentationData.strings.sgAboutTelegramAd // MARK: Swiftgram
                 }
                 
                 actionTitle = adAttribute.buttonText.uppercased()

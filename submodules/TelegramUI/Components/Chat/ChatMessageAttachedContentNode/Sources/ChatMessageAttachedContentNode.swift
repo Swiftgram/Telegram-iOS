@@ -565,6 +565,11 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
                 var subtitleLayoutAndApply: (TextNodeLayout, (TextNodeWithEntities.Arguments?) -> TextNodeWithEntities)?
                 var textLayoutAndApply: (TextNodeLayout, (TextNodeWithEntities.Arguments?) -> TextNodeWithEntities)?
                 var titleBadgeLayoutAndApply: (TextNodeLayout, () -> TextNode)?
+                // MARK: Swiftgram
+                let sgTitleBadgeSpacing: CGFloat = 5.0
+                var sgTitleBadgeOnSeparateLine = false
+                var sgTitleBadgeRequiredWidth: CGFloat = 0.0
+                //
                 
                 var remainingCutoutHeight: CGFloat = 0.0
                 var cutoutWidth: CGFloat = 0.0
@@ -592,7 +597,20 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
                             
                             if let titleBadge {
                                 let titleBadgeString = NSAttributedString(string: titleBadge, font: badgeFont, textColor: mainColor)
-                                titleBadgeLayoutAndApply = makeTitleBadgeLayout(TextNodeLayoutArguments(attributedString: titleBadgeString, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: maxContentsWidth, height: 10000.0)))
+                                // MARK: Swiftgram
+                                let badgePadding: CGFloat = 5.0
+                                let titleLayout = titleLayoutAndApplyValue.0
+                                let firstLineWidth = titleLayout.linesRects().first?.width ?? titleLayout.size.width
+                                let badgeLayout = makeTitleBadgeLayout(TextNodeLayoutArguments(attributedString: titleBadgeString, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(1.0, maxContentsWidth - textCutoutSize.width - badgePadding * 2.0), height: 10000.0)))
+                                let badgeWidth = badgeLayout.0.size.width + badgePadding * 2.0
+                                sgTitleBadgeRequiredWidth = firstLineWidth + sgTitleBadgeSpacing + badgeWidth + textCutoutSize.width
+                                if sgTitleBadgeRequiredWidth > maxContentsWidth {
+                                    sgTitleBadgeOnSeparateLine = true
+                                    sgTitleBadgeRequiredWidth = badgeWidth + textCutoutSize.width
+                                    remainingCutoutHeight -= badgeLayout.0.size.height + sgTitleBadgeSpacing
+                                }
+                                titleBadgeLayoutAndApply = badgeLayout
+                                //
                             }
                             
                             remainingCutoutHeight -= titleLayoutAndApplyValue.0.size.height
@@ -626,12 +644,8 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
                 }
                 
                 let titleBadgePadding: CGFloat = 5.0
-                let titleBadgeSpacing: CGFloat = 5.0
                 if let (titleLayout, _) = titleLayoutAndApply {
-                    actualWidth = max(actualWidth, titleLayout.size.width)
-                    if let (titleBadgeLayout, _) = titleBadgeLayoutAndApply {
-                        actualWidth = max(actualWidth, titleLayout.size.width + titleBadgeLayout.size.width + (titleBadgePadding + titleBadgeSpacing) * 2.0)
-                    }
+                    actualWidth = max(actualWidth, titleLayout.size.width, sgTitleBadgeRequiredWidth) // MARK: Swiftgram
                 }
                 if let (subtitleLayout, _) = subtitleLayoutAndApply {
                     actualWidth = max(actualWidth, subtitleLayout.size.width)
@@ -877,6 +891,11 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
                                 ))
                                 
                                 actualSize.height += max(titleLayout.size.height - titleLayout.insets.top - titleLayout.insets.bottom, item == giftTextItem ? giftLayerSize.height : 0.0)
+                                // MARK: Swiftgram
+                                if sgTitleBadgeOnSeparateLine, let (badgeLayout, _) = titleBadgeLayoutAndApply {
+                                    actualSize.height += sgTitleBadgeSpacing + badgeLayout.size.height
+                                }
+                                //
                             }
                         case .subtitle:
                             if let (subtitleLayout, _) = subtitleLayoutAndApply {
@@ -1223,7 +1242,16 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
                                     titleLineWidth = titleFrame.width
                                 }
                                 
-                                let titleBadgeFrame = CGRect(origin: CGPoint(x: titleFrame.minX + titleLineWidth + titleBadgeSpacing + titleBadgePadding, y: floorToScreenPixels(titleFrame.midY - titleBadgeLayout.size.height / 2.0)), size: titleBadgeLayout.size)
+                                // MARK: Swiftgram
+                                let badgeOrigin: CGPoint
+                                if sgTitleBadgeOnSeparateLine {
+                                    badgeOrigin = CGPoint(x: titleFrame.minX + titleBadgePadding, y: titleFrame.maxY - titleLayout.insets.bottom + sgTitleBadgeSpacing)
+                                } else {
+                                    let firstLineMidY = titleLayout.linesRects().first.map { titleFrame.minY + $0.midY } ?? titleFrame.midY
+                                    badgeOrigin = CGPoint(x: titleFrame.minX + titleLineWidth + sgTitleBadgeSpacing + titleBadgePadding, y: floorToScreenPixels(firstLineMidY - titleBadgeLayout.size.height / 2.0))
+                                }
+                                let titleBadgeFrame = CGRect(origin: badgeOrigin, size: titleBadgeLayout.size)
+                                //
                                 let badgeBackgroundFrame = titleBadgeFrame.insetBy(dx: -titleBadgePadding, dy: -1.0 + UIScreenPixel)
                                 
                                 let button: HighlightTrackingButtonNode
@@ -1254,6 +1282,11 @@ public final class ChatMessageAttachedContentNode: ASDisplayNode {
                                     self.transformContainer.addSubnode(button)
                                 }
                                 
+                                // MARK: Swiftgram
+                                button.accessibilityLabel = titleBadge
+                                button.accessibilityTraits = .button
+                                button.isAccessibilityElement = true
+                                //
                                 if themeUpdated || button.backgroundImage(for: .normal) == nil {
                                     button.setBackgroundImage(generateFilledCircleImage(diameter: badgeBackgroundFrame.height, color: mainColor.withMultipliedAlpha(0.1))?.stretchableImage(withLeftCapWidth: Int(badgeBackgroundFrame.height / 2), topCapHeight: Int(badgeBackgroundFrame.height / 2)), for: .normal)
                                 }

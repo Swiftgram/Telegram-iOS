@@ -469,7 +469,7 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
         
         var title: String?
         if let _ = message.adAttribute {
-            title = self.presentationData.strings.Gallery_Ad
+            title = self.presentationData.strings.sgTelegramAdLabel // MARK: Swiftgram
         } else if let location {
             title = self.presentationData.strings.Items_NOfM("\(location.index + 1)", "\(location.count)").string
         }
@@ -589,7 +589,7 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
         let presentationData = self.presentationData
         var actions: [ContextMenuItem] = []
         if adAttribute.canReport {
-            actions.append(.action(ContextMenuActionItem(text: presentationData.strings.Chat_ContextMenu_AboutAd, textColor: .primary, textLayout: .twoLinesMax, textFont: .custom(font: Font.regular(presentationData.listsFontSize.baseDisplaySize - 1.0), height: nil, verticalOffset: nil), badge: nil, icon: { theme in
+            actions.append(.action(ContextMenuActionItem(text: presentationData.strings.sgAboutTelegramAd /* MARK: Swiftgram */, textColor: .primary, textLayout: .twoLinesMax, textFont: .custom(font: Font.regular(presentationData.listsFontSize.baseDisplaySize - 1.0), height: nil, verticalOffset: nil), badge: nil, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Info"), color: theme.actionSheet.primaryTextColor)
             }, iconSource: nil, action: { [weak self] _, f in
                 f(.dismissWithoutContent)
@@ -646,7 +646,7 @@ final class ChatImageGalleryItemNode: ZoomableContentGalleryItemNode {
                 })
             })))
         } else {
-            actions.append(.action(ContextMenuActionItem(text: presentationData.strings.SponsoredMessageMenu_Info, textColor: .primary, textLayout: .twoLinesMax, textFont: .custom(font: Font.regular(presentationData.listsFontSize.baseDisplaySize - 1.0), height: nil, verticalOffset: nil), badge: nil, icon: { theme in
+            actions.append(.action(ContextMenuActionItem(text: presentationData.strings.sgAboutTelegramAd /* MARK: Swiftgram */, textColor: .primary, textLayout: .twoLinesMax, textFont: .custom(font: Font.regular(presentationData.listsFontSize.baseDisplaySize - 1.0), height: nil, verticalOffset: nil), badge: nil, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Info"), color: theme.actionSheet.primaryTextColor)
             }, iconSource: nil, action: { [weak self] _, f in
                 f(.dismissWithoutContent)

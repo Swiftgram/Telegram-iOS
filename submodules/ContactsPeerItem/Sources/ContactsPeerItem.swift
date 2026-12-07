@@ -1390,6 +1390,12 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                             
                             strongSelf.accessibilityLabel = titleAttributedString?.string
                             var accessibilityValue = statusAttributedString?.string ?? ""
+                            // MARK: Swiftgram
+                            if item.isAd {
+                                let adLabel = item.presentationData.strings.sgTelegramAdLabel
+                                accessibilityValue = accessibilityValue.isEmpty ? adLabel : adLabel + "\n" + accessibilityValue
+                            }
+                            //
                             if let badge = item.badge, badge.count > 0 {
                                 // The unread badge: a number on screen, "7 unread messages" for VoiceOver.
                                 let unreadString = item.presentationData.strings.VoiceOver_Chat_UnreadMessages(badge.count)

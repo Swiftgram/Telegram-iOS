@@ -210,7 +210,6 @@ final class ChatAdPanelNode: ASDisplayNode {
         if self.theme !== theme {
             self.theme = theme
             self.removeBackgroundNode.image = generateStretchableFilledCircleImage(diameter: 15.0, color: theme.chat.inputPanel.panelControlColor.withMultipliedAlpha(0.1))
-            self.removeTextNode.attributedText = NSAttributedString(string: strings.Chat_BotAd_WhatIsThis, font: Font.regular(11.0), textColor: theme.chat.inputPanel.panelControlColor)
             self.closeButton.setImage(generateImage(CGSize(width: 12.0, height: 12.0), contextGenerator: { size, context in
                 context.clear(CGRect(origin: CGPoint(), size: size))
                 context.setStrokeColor(theme.chat.inputPanel.panelControlColor.cgColor)
@@ -225,6 +224,13 @@ final class ChatAdPanelNode: ASDisplayNode {
             }), for: [])
         }
                 
+        // MARK: Swiftgram
+        let about = strings.sgAboutTelegramAd
+        self.removeTextNode.attributedText = NSAttributedString(string: about, font: Font.regular(11.0), textColor: theme.chat.inputPanel.panelControlColor)
+        self.removeButtonNode.accessibilityLabel = about
+        self.removeButtonNode.accessibilityTraits = .button
+        self.removeButtonNode.isAccessibilityElement = true
+        //
         self.contextContainer.isGestureEnabled = false
         
         let panelHeight: CGFloat
@@ -377,9 +383,14 @@ final class ChatAdPanelNode: ASDisplayNode {
             }
         }
         
-        let (adLayout, adApply) = makeAdLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: strings.Chat_BotAd_Title, font: Font.semibold(14.0), textColor: theme.chat.inputPanel.panelControlColor), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: width, height: .greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: .zero))
-        
-        let titleConstrainedSize = CGSize(width: width - contentLeftInset - contentRightInset - textRightInset - adLayout.size.width - 90.0, height: CGFloat.greatestFiniteMagnitude)
+        // MARK: Swiftgram
+        let adTitle = message.adAttribute?.messageType == .recommended ? strings.Message_AdRecommendedLabel : strings.Chat_BotAd_Title
+        let (adLayout, adApply) = makeAdLayout(TextNodeLayoutArguments(attributedString: NSAttributedString(string: adTitle, font: Font.semibold(14.0), textColor: theme.chat.inputPanel.panelControlColor), backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: width, height: .greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: .zero))
+        let headerWidth = width - contentLeftInset - contentRightInset - textRightInset
+        let helpWidth = max(1.0, headerWidth - adLayout.size.width - 13.0)
+        let removeTextSize = self.removeTextNode.updateLayout(CGSize(width: helpWidth, height: .greatestFiniteMagnitude))
+        let titleConstrainedSize = CGSize(width: max(1.0, headerWidth), height: CGFloat.greatestFiniteMagnitude)
+        //
         let textConstrainedSize = CGSize(width: width - contentLeftInset - contentRightInset - textRightInset, height: CGFloat.greatestFiniteMagnitude)
                 
         var titleText: String = ""
@@ -433,7 +444,7 @@ final class ChatAdPanelNode: ASDisplayNode {
         
         var textHeight: CGFloat
         var titleOnSeparateLine = false
-        if textLayout.numberOfLines == 1 || contentLeftInset + adLayout.size.width + 2.0 + titleLayout.size.width > width - contentRightInset - textRightInset {
+        if textLayout.numberOfLines == 1 || adLayout.size.width + 2.0 + titleLayout.size.width + 13.0 + removeTextSize.width > headerWidth { // MARK: Swiftgram
             textHeight = adLayout.size.height + titleLayout.size.height + textLayout.size.height + 15.0
             titleOnSeparateLine = true
         } else {
@@ -459,8 +470,6 @@ final class ChatAdPanelNode: ASDisplayNode {
             
             let textContainerFrame = CGRect(origin: CGPoint(x: contentLeftInset, y: 0.0), size: CGSize(width: width, height: panelHeight))
             animationTransition.updateFrameAdditive(node: self.contentTextContainer, frame: textContainerFrame)
-            
-            let removeTextSize = self.removeTextNode.updateLayout(CGSize(width: width, height: .greatestFiniteMagnitude))
             
             if titleOnSeparateLine {
                 self.adNode.frame = CGRect(origin: CGPoint(x: 0.0, y: 9.0), size: adLayout.size)

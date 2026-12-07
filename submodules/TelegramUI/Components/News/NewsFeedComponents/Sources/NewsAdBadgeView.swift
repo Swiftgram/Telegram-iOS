@@ -5,8 +5,8 @@ import ComponentFlow
 import MultilineTextComponent
 import TelegramPresentationData
 
-/// "Ad ⋮" after a sponsored post's name (the design of 2026-11-27): "Ad" and a vertical ellipsis in the accent colour on
-/// its tint, 32 × 14 pt, in both modes. A tap is the ad's menu (`NewsFeedPostComponent.adBadgeAction`); it takes its
+/// "Telegram Ad ⋮" after a sponsored post's name in both modes. The badge sizes to its localized title.
+/// A tap is the ad's menu (`NewsFeedPostComponent.adBadgeAction`); it takes its
 /// own touches, so the row's tap leaves it.
 final class NewsAdBadgeView: HighlightTrackingButton {
     private let backgroundLayer = SimpleLayer()

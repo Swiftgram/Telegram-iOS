@@ -346,7 +346,7 @@ public final class NewsScreen: ViewController {
                 })
             })))
         }
-        items.append(.action(ContextMenuActionItem(text: strings.Chat_ContextMenu_AboutAd, icon: { theme in
+        items.append(.action(ContextMenuActionItem(text: strings.sgAboutTelegramAd, icon: { theme in
             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Info"), color: theme.contextMenu.primaryColor)
         }, action: { [weak self] _, f in
             f(.dismissWithoutContent)

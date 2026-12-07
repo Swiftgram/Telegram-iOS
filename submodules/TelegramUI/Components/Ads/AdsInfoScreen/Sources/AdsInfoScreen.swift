@@ -70,7 +70,7 @@ private final class SheetContent: CombinedComponent {
         let icon = Child(BundleIconComponent.self)
 
         let title = Child(BalancedTextComponent.self)
-        let text = Child(BalancedTextComponent.self)
+        let text = Child(MultilineTextComponent.self) // MARK: Swiftgram
         let list = Child(List<Empty>.self)
 
         let infoBackground = Child(RoundedRectangle.self)
@@ -146,7 +146,7 @@ private final class SheetContent: CombinedComponent {
 
             let title = title.update(
                 component: BalancedTextComponent(
-                    text: .plain(NSAttributedString(string: strings.AdsInfo_Title, font: titleFont, textColor: textColor)),
+                    text: .plain(NSAttributedString(string: strings.sgAboutTelegramAd, font: titleFont, textColor: textColor)), // MARK: Swiftgram
                     horizontalAlignment: .center,
                     maximumNumberOfLines: 0,
                     lineSpacing: 0.1
@@ -158,16 +158,34 @@ private final class SheetContent: CombinedComponent {
             contentSize.height += title.size.height
             contentSize.height += spacing - 8.0
 
+            // MARK: Swiftgram
+            let disclosure = strings.sgTelegramAdDisclosure + (component.mode == .channel ? "\n\n" + strings.sgTelegramAdChannelTerms : "")
             let text = text.update(
-                component: BalancedTextComponent(
-                    text: .plain(NSAttributedString(string: strings.AdsInfo_Info, font: textFont, textColor: secondaryTextColor)),
+                component: MultilineTextComponent(
+                    text: .markdown(text: disclosure, attributes: MarkdownAttributes(
+                        body: MarkdownAttributeSet(font: textFont, textColor: secondaryTextColor),
+                        bold: MarkdownAttributeSet(font: textFont, textColor: secondaryTextColor),
+                        link: MarkdownAttributeSet(font: textFont, textColor: linkColor),
+                        linkAttribute: { (TelegramTextAttributes.URL, $0) }
+                    )),
                     horizontalAlignment: .center,
                     maximumNumberOfLines: 0,
-                    lineSpacing: 0.2
+                    lineSpacing: 0.2,
+                    highlightColor: linkColor.withAlphaComponent(0.1),
+                    highlightAction: { attributes in
+                        let key = NSAttributedString.Key(rawValue: TelegramTextAttributes.URL)
+                        return attributes[key] == nil ? nil : key
+                    },
+                    tapAction: { attributes, _ in
+                        if let url = attributes[NSAttributedString.Key(rawValue: TelegramTextAttributes.URL)] as? String {
+                            component.context.sharedContext.openExternalUrl(context: component.context, urlContext: .generic, url: url, forceExternal: true, presentationData: presentationData, navigationController: nil, dismissInput: {})
+                        }
+                    }
                 ),
                 availableSize: CGSize(width: context.availableSize.width - textSideInset * 2.0, height: context.availableSize.height),
                 transition: .immediate
             )
+            //
             context.add(text.position(CGPoint(x: context.availableSize.width / 2.0, y: contentSize.height + text.size.height / 2.0)))
             contentSize.height += text.size.height
             contentSize.height += spacing
@@ -544,6 +562,7 @@ private final class FeedSheetContent: CombinedComponent {
         let iconBackground = Child(Image.self)
         let icon = Child(BundleIconComponent.self)
         let title = Child(BalancedTextComponent.self)
+        let disclosure = Child(BalancedTextComponent.self) // MARK: Swiftgram
         let rows = ChildMap(environment: Empty.self, keyedBy: Int.self)
 
         return { context in
@@ -603,7 +622,21 @@ private final class FeedSheetContent: CombinedComponent {
                 transition: .immediate
             )
             context.add(title.position(CGPoint(x: context.availableSize.width / 2.0, y: contentHeight + title.size.height / 2.0)))
-            contentHeight += title.size.height + 35.5
+            // MARK: Swiftgram
+            let disclosure = disclosure.update(
+                component: BalancedTextComponent(
+                    text: .plain(NSAttributedString(string: strings.sgTelegramAdDisclosure, font: Font.regular(15.0), textColor: secondaryTextColor)),
+                    horizontalAlignment: .center,
+                    maximumNumberOfLines: 0,
+                    lineSpacing: 0.2
+                ),
+                availableSize: CGSize(width: context.availableSize.width - 60.0 - environment.safeInsets.left - environment.safeInsets.right, height: context.availableSize.height),
+                transition: .immediate
+            )
+            contentHeight += title.size.height + 12.0
+            context.add(disclosure.position(CGPoint(x: context.availableSize.width / 2.0, y: contentHeight + disclosure.size.height / 2.0)))
+            contentHeight += disclosure.size.height + 23.5
+            //
 
             let rowIcons: [UIImage]
             if let current = state.cachedRowIcons, current.theme === theme {

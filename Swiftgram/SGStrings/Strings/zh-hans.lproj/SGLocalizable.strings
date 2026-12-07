@@ -1,3 +1,9 @@
+"TelegramAds.Label" = "Telegram 广告";
+"TelegramAds.RecommendedLabel" = "%@ · Telegram 广告";
+"TelegramAds.About" = "关于 Telegram 广告";
+"TelegramAds.Disclosure" = "这条广告由 Telegram 的广告平台投放。Swiftgram 没有添加这条广告，Telegram 也不允许 Swiftgram 移除它。";
+"TelegramAds.ChannelTerms" = "根据 [Telegram API 使用条款](https://core.telegram.org/api/terms#3-advertising-amp-monetization)，Swiftgram 等第三方客户端必须在 Telegram 频道中展示官方赞助消息。违反这些条款的应用可能会被 App Store 下架。";
+
 "Settings.ContentSettings" = "敏感内容设置";
 
 "Settings.Tabs.Header" = "标签";

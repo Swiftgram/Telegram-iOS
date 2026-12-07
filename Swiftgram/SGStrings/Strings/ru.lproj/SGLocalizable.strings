@@ -1,3 +1,9 @@
+"TelegramAds.Label" = "Реклама Telegram";
+"TelegramAds.RecommendedLabel" = "%@ Реклама Telegram";
+"TelegramAds.About" = "О Telegram рекламе";
+"TelegramAds.Disclosure" = "Это объявление показано через рекламную платформу Telegram. Swiftgram не добавлял эту рекламу, а Telegram не разрешает её удалять.";
+"TelegramAds.ChannelTerms" = "По [условиям использования API Telegram](https://core.telegram.org/api/terms#3-advertising-amp-monetization) сторонние приложения, такие как Swiftgram, обязаны показывать официальную рекламу в каналах Telegram. Приложения, нарушающие эти условия, могут быть удалены из App Store.";
+
 "Settings.ContentSettings" = "Настройки контента";
 
 "Settings.Tabs.Header" = "ВКЛАДКИ";

@@ -274,7 +274,7 @@ final class VideoAdComponent: Component {
 }
 
 private func generateAdIcon(color: UIColor, strings: PresentationStrings) -> UIImage? {
-    let titleString = NSAttributedString(string: strings.ChatList_Search_Ad, font: Font.regular(11.0), textColor: color, paragraphAlignment: .center)
+    let titleString = NSAttributedString(string: strings.sgTelegramAdLabel, font: Font.regular(11.0), textColor: color, paragraphAlignment: .center) // MARK: Swiftgram
     let stringRect = titleString.boundingRect(with: CGSize(width: 200.0, height: 20.0), options: .usesLineFragmentOrigin, context: nil)
     
     return generateImage(CGSize(width: floor(stringRect.width) + 18.0, height: 15.0), rotatedContext: { size, context in

@@ -1085,7 +1085,7 @@ public final class NewsFeedPostComponent: Component {
         }
 
         /// The compact row (Feed2's): the channel line, up to three lines of text and a thumbnail on the right.
-        /// The "Ad ⋮" badge laid out for `component`; its size.
+        /// The "Telegram Ad ⋮" badge laid out for `component`; its size.
         private func updateAdBadge(component: NewsFeedPostComponent) -> CGSize {
             let action = component.adBadgeAction
             self.adBadge.action = { [weak self] in
@@ -1094,7 +1094,7 @@ public final class NewsFeedPostComponent: Component {
                 }
                 action?(self.adBadge)
             }
-            return self.adBadge.update(title: component.strings.Chat_BotAd_Title, theme: component.theme)
+            return self.adBadge.update(title: component.strings.sgTelegramAdLabel, theme: component.theme)
         }
 
         /// The badge in the header line of a sponsored post; hidden on any other.
@@ -2017,7 +2017,7 @@ public final class NewsFeedPostComponent: Component {
             self.accessibilityLabel = component.peer.compactDisplayTitle
             if component.isAd {
                 // "Ad" where a post reads its time; the badge's menu as an action (the row is one element).
-                let adTitle = component.strings.Chat_BotAd_Title
+                let adTitle = component.strings.sgTelegramAdLabel
                 self.accessibilityValue = postText.string.isEmpty ? adTitle : "\(adTitle), \(postText.string)"
             } else {
                 self.accessibilityValue = postText.string.isEmpty ? timeText : "\(timeText), \(postText.string)"

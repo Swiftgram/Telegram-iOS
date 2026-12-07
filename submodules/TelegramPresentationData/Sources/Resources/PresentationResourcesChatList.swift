@@ -661,8 +661,11 @@ public struct PresentationResourcesChatList {
     }
     
     public static func searchAdIcon(_ theme: PresentationTheme, strings: PresentationStrings) -> UIImage? {
-        return theme.image(PresentationResourceKey.searchAdIcon.rawValue, { theme in
-            let titleString = NSAttributedString(string: strings.ChatList_Search_Ad, font: Font.regular(11.0), textColor: theme.list.itemAccentColor, paragraphAlignment: .center)
+        // MARK: Swiftgram
+        let title = strings.sgTelegramAdLabel
+        return theme.image(.sgSearchAdIcon(title), { theme in
+            let titleString = NSAttributedString(string: title, font: Font.regular(11.0), textColor: theme.list.itemAccentColor, paragraphAlignment: .center)
+            //
             let stringRect = titleString.boundingRect(with: CGSize(width: 200.0, height: 20.0), options: .usesLineFragmentOrigin, context: nil)
             
             return generateImage(CGSize(width: floor(stringRect.width) + 18.0, height: 15.0), rotatedContext: { size, context in

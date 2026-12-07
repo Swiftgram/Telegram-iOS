@@ -128,12 +128,14 @@ public func stringForMessageTimestampStatus(
     ignoreAuthor: Bool = false
 ) -> String {
     if let adAttribute = message.adAttribute {
+        // MARK: Swiftgram
         switch adAttribute.messageType {
         case .sponsored:
-            return strings.Message_SponsoredLabel
+            return strings.sgTelegramAdLabel
         case .recommended:
-            return strings.Message_RecommendedLabel
+            return strings.sgTelegramAdRecommendedLabel(status: strings.Message_RecommendedLabel)
         }
+        //
     }
     
     var format = format

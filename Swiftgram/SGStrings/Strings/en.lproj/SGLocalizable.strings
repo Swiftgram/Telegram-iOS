@@ -1,5 +1,11 @@
 "Telescope.PaidMediaConflict" = "Round videos cannot be sold as paid media. Turn off “Send as Round Video” or remove the media price, then try again.";
 
+"TelegramAds.Label" = "Telegram Ad";
+"TelegramAds.RecommendedLabel" = "%@ · Telegram Ad";
+"TelegramAds.About" = "About Telegram Ads";
+"TelegramAds.Disclosure" = "This ad is delivered through Telegram’s ad platform. Swiftgram didn’t add it, and Telegram doesn’t allow Swiftgram to remove it.";
+"TelegramAds.ChannelTerms" = "The [Telegram API Terms](https://core.telegram.org/api/terms#3-advertising-amp-monetization) require all third-party clients like Swiftgram to display official sponsored messages in Telegram channels. Apps that violate these terms may be removed from the App Store.";
+
 "Settings.ContentSettings" = "Content Settings";
 
 "Settings.Tabs.Header" = "TABS";
