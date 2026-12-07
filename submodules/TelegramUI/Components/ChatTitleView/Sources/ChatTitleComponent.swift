@@ -1,3 +1,4 @@
+import SGSimpleSettings // MARK: Swiftgram
 import Foundation
 import UIKit
 import SwiftSignalKit
@@ -822,7 +823,7 @@ public final class ChatTitleComponent: Component {
                                     participation = .kicked
                                 }
                             }
-                            let featureEnabled = isNewsFeedEnabled(appConfiguration: component.context.currentAppConfiguration.with { $0 }, isPremium: component.context.isPremium)
+                            let featureEnabled = isNewsFeedEnabled(appConfiguration: component.context.currentAppConfiguration.with { $0 }, isPremium: component.context.isPremium) && !SGSimpleSettings.shared.hideNewsTab // MARK: Swiftgram
                             if newsChatTitleShowsMuteIcon(isBroadcast: isBroadcast, participation: participation, isMuted: isMutedNow, isVerified: titleCredibilityIcon == .verified, featureEnabled: featureEnabled) {
                                 titleRightIcon = .mute
                             }
