@@ -1243,6 +1243,35 @@ public class Account {
     public let auxiliaryMethods: AccountAuxiliaryMethods
     
     private let serviceQueue = Queue()
+    private let hasTemporaryConnectionDemand = ValuePromise<Bool>(false, ignoreRepeated: true)
+    private var temporaryConnectionCount = 0
+
+    /// Keep this account connected for a short request without replacing its service state.
+    /// Dispose the returned token when the request finishes. Overlapping requests are independent.
+    public func acquireTemporaryConnection(timeout: Double) -> Disposable {
+        let queue = self.serviceQueue
+        queue.justDispatch { [weak self] in
+            guard let self else {
+                return
+            }
+            self.temporaryConnectionCount += 1
+            self.hasTemporaryConnectionDemand.set(true)
+        }
+        let token = ActionDisposable { [weak self] in
+            queue.justDispatch { [weak self] in
+                guard let self else {
+                    return
+                }
+                self.temporaryConnectionCount -= 1
+                self.hasTemporaryConnectionDemand.set(self.temporaryConnectionCount != 0)
+            }
+        }
+        queue.after(timeout) {
+            token.dispose()
+        }
+        return token
+    }
+
     
     private let accountManager: AccountManager<TelegramAccountManagerTypes>
     public private(set) var stateManager: AccountStateManager!
@@ -1473,7 +1502,12 @@ public class Account {
         }
         |> distinctUntilChanged
         
-        self.network.shouldKeepConnection.set(shouldBeMaster)
+        let masterDemand: Signal<Bool, NoError> = .single(false) |> then(shouldBeMaster)
+        self.network.shouldKeepConnection.set(combineLatest(masterDemand, self.hasTemporaryConnectionDemand.get())
+        |> map { isMaster, hasTemporaryDemand in
+            return isMaster || hasTemporaryDemand
+        }
+        |> distinctUntilChanged)
         self.network.shouldExplicitelyKeepWorkerConnections.set(self.shouldExplicitelyKeepWorkerConnections.get())
         self.network.shouldKeepBackgroundDownloadConnections.set(self.shouldKeepBackgroundDownloadConnections.get())
         
