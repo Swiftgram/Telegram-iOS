@@ -7,6 +7,9 @@ on:
     paths:
       - 'ci/zxcgram/**'
       - 'Swiftgram/SGAppGroupIdentifier/**'
+      - 'Swiftgram/SGStrings/**'
+      - 'Telegram/BUILD'
+      - 'Telegram/Telegram-iOS/**'
       - 'build-system/Make/**'
       - 'build-system/fake-codesigning/**'
       - '.github/workflows/zxcgram-*.yml'
@@ -16,7 +19,8 @@ permissions:
 
 jobs:
   checks:
-    runs-on: xcode-27
+    # Linux: macOS machines are often unavailable. The build repeats the script tests on macOS, with codesign.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -28,7 +32,7 @@ jobs:
 
       - name: Data container choice
         run: |
-          xcrun swiftc -swift-version 5 -warnings-as-errors -parse-as-library \
-            Swiftgram/SGAppGroupIdentifier/Sources/*.swift ci/zxcgram/tests/DataContainerTests.swift \
+          swiftc -swift-version 5 -warnings-as-errors -parse-as-library \
+            Swiftgram/SGAppGroupIdentifier/Sources/ZXCDataContainerChoice.swift ci/zxcgram/tests/DataContainerTests.swift \
             -o "$RUNNER_TEMP/data-container-tests"
           "$RUNNER_TEMP/data-container-tests"

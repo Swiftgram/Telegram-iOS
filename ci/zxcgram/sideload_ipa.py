@@ -24,6 +24,21 @@ def entitlements(bundle_id, team_id):
     }
 
 
+DISPLAY_NAME = 'zxcgram'
+URL_SCHEME = 'zxcgram'
+ALTERNATE_ICONS = {'ZXCDemon', 'ZXCZ', 'ZXCGhost', 'ZXCJet', 'ZXCStar'}
+
+
+def check_brand(info):
+    if info.get('CFBundleDisplayName') != DISPLAY_NAME:
+        raise ValueError('unexpected name: {}'.format(info.get('CFBundleDisplayName')))
+    if not any(URL_SCHEME in item.get('CFBundleURLSchemes', []) for item in info.get('CFBundleURLTypes', [])):
+        raise ValueError('the URL scheme is not registered')
+    icons = info.get('CFBundleIcons', {})
+    if 'CFBundlePrimaryIcon' not in icons or set(icons.get('CFBundleAlternateIcons', {})) != ALTERNATE_ICONS:
+        raise ValueError('unexpected icons')
+
+
 def check_ipa(path, bundle_id):
     """Raises ValueError unless `path` is a device build of the app without extensions. Returns its Info.plist."""
     with zipfile.ZipFile(path) as archive:
@@ -85,5 +100,6 @@ if __name__ == '__main__':
     check_ipa(args.ipa, BUNDLE_ID)
     sign(args.ipa, args.output, BUNDLE_ID, TEAM_ID)
     info = check_ipa(args.output, BUNDLE_ID)
+    check_brand(info)
     print('{} {} ({})'.format(BUNDLE_ID, info['CFBundleShortVersionString'], info['CFBundleVersion']))
     print('sha256 ' + hashlib.sha256(args.output.read_bytes()).hexdigest())

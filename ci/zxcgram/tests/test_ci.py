@@ -2,6 +2,8 @@ import contextlib
 import datetime
 import io
 import plistlib
+import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -60,6 +62,47 @@ class FakeProfileTests(unittest.TestCase):
         self.assertGreater(profile['ExpirationDate'], datetime.datetime.now() + datetime.timedelta(days=300))
         self.assertEqual(len(profile['DeveloperCertificates']), 1)
         self.assertNotIn('ph.telegra.Telegraph', str(profile['Entitlements']))
+
+
+class BrandTests(unittest.TestCase):
+    app = ROOT / 'Telegram/Telegram-iOS'
+
+    def test_icons_exist_and_are_listed_everywhere(self):
+        def size(path):
+            data = path.read_bytes()
+            # Width, height and colour type: an app icon must have no alpha channel.
+            return struct.unpack('>II', data[16:24]) + (data[25],)
+        names = sideload_ipa.ALTERNATE_ICONS
+        for name in names:
+            for scale in (2, 3):
+                self.assertEqual(size(self.app / f'{name}.alticon/{name}@{scale}x.png'), (60 * scale, 60 * scale, 2))
+        self.assertEqual(size(self.app / 'ZXCAppIcon.xcassets/ZXCAppIcon.appiconset/ZXCAppIcon.png'), (1024, 1024, 2))
+        listed = re.search(r'alternate_icon_folders = \[(.*?)\]', (ROOT / 'Telegram/BUILD').read_text(encoding='utf-8'), re.S).group(1)
+        self.assertEqual(set(re.findall(r'"(\w+)"', listed)), names)
+        delegate = (ROOT / 'submodules/TelegramUI/Sources/AppDelegate.swift').read_text(encoding='utf-8')
+        self.assertEqual(set(re.findall(r'PresentationAppIcon\(name: "(ZXC\w+)", imageName: "\1"', delegate)), names)
+
+    def test_permission_texts_do_not_use_another_name(self):
+        for path in self.app.glob('*.lproj/InfoPlist.strings'):
+            text = path.read_text(encoding='utf-8')
+            self.assertNotIn('Swiftgram', text, path)
+            name = re.search(r'"CFBundleDisplayName" = "(.*)";', text)
+            self.assertIn(name and name.group(1), (None, 'zxcgram'), path)
+
+    def test_about_is_translated(self):
+        for language in ('en', 'ru'):
+            text = (ROOT / f'Swiftgram/SGStrings/Strings/{language}.lproj/SGLocalizable.strings').read_text(encoding='utf-8')
+            for key in ('Header', 'SourceCode', 'Notice'):
+                self.assertEqual(len(re.findall(rf'^"ZXC\.About\.{key}" = "[^"]+";$', text, re.M)), 1)
+            self.assertEqual(re.search(r'"ZXC\.About\.Notice" = "(.*)";', text).group(1).count('%@'), 1)
+
+    def test_checks_the_built_app(self):
+        info = {'CFBundleDisplayName': 'zxcgram', 'CFBundleURLTypes': [{'CFBundleURLSchemes': ['zxcgram']}],
+                'CFBundleIcons': {'CFBundlePrimaryIcon': {}, 'CFBundleAlternateIcons': dict.fromkeys(sideload_ipa.ALTERNATE_ICONS, {})}}
+        sideload_ipa.check_brand(info)
+        for key, value in [('CFBundleDisplayName', 'Swiftgram'), ('CFBundleURLTypes', []), ('CFBundleIcons', {'CFBundlePrimaryIcon': {}})]:
+            with self.assertRaises(ValueError):
+                sideload_ipa.check_brand({**info, key: value})
 
 
 class IpaTests(unittest.TestCase):

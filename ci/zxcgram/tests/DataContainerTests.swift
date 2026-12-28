@@ -1,6 +1,6 @@
 import Foundation
 
-// Compiled together with Swiftgram/SGAppGroupIdentifier/Sources by the checks job.
+// Compiled together with ZXCDataContainerChoice.swift by the checks job.
 @main
 struct DataContainerTests {
     static func main() {
