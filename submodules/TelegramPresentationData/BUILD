@@ -13,6 +13,7 @@ swift_library(
     ],
     deps = [
         "//Swiftgram/SGStrings:SGStrings", # MARK: Swiftgram
+        "//Swiftgram/SGSimpleSettings:SGSimpleSettings", # MARK: zxcgram
         "//submodules/TelegramCore:TelegramCore",
         "//submodules/Postbox:Postbox",
         "//submodules/Display:Display",

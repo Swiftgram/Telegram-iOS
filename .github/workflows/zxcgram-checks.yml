@@ -8,6 +8,7 @@ on:
       - 'ci/zxcgram/**'
       - 'Swiftgram/SGAppGroupIdentifier/**'
       - 'Swiftgram/SGStrings/**'
+      - 'Swiftgram/ZXCText/**'
       - 'Telegram/BUILD'
       - 'Telegram/Telegram-iOS/**'
       - 'build-system/Make/**'
@@ -36,3 +37,10 @@ jobs:
             Swiftgram/SGAppGroupIdentifier/Sources/ZXCDataContainerChoice.swift ci/zxcgram/tests/DataContainerTests.swift \
             -o "$RUNNER_TEMP/data-container-tests"
           "$RUNNER_TEMP/data-container-tests"
+
+      - name: Monospace ranges
+        run: |
+          swiftc -swift-version 5 -warnings-as-errors -parse-as-library \
+            Swiftgram/ZXCText/Sources/MonospaceRanges.swift ci/zxcgram/tests/MonospaceRangesTests.swift \
+            -o "$RUNNER_TEMP/monospace-ranges-tests"
+          "$RUNNER_TEMP/monospace-ranges-tests"

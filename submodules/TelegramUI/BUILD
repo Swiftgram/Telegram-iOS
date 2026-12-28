@@ -7,6 +7,7 @@ load(
 )
 
 sgdeps = [
+    "//Swiftgram/ZXCText:ZXCText", # MARK: zxcgram
     "//Swiftgram/SGSettingsUI:SGSettingsUI",
     "//Swiftgram/SGConfig:SGConfig",
     "//Swiftgram/SGAPIWebSettings:SGAPIWebSettings",

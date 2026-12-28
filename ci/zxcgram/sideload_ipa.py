@@ -27,6 +27,7 @@ def entitlements(bundle_id, team_id):
 DISPLAY_NAME = 'zxcgram'
 URL_SCHEME = 'zxcgram'
 ALTERNATE_ICONS = {'ZXCDemon', 'ZXCZ', 'ZXCGhost', 'ZXCJet', 'ZXCStar'}
+FONT_FILES = ('CorrectionTape.ttf', 'CorrectionTape-License.txt')
 
 
 def check_brand(info):
@@ -37,6 +38,8 @@ def check_brand(info):
     icons = info.get('CFBundleIcons', {})
     if 'CFBundlePrimaryIcon' not in icons or set(icons.get('CFBundleAlternateIcons', {})) != ALTERNATE_ICONS:
         raise ValueError('unexpected icons')
+    if FONT_FILES[0] not in info.get('UIAppFonts', []):
+        raise ValueError('the font is not registered')
 
 
 def check_ipa(path, bundle_id):
@@ -56,6 +59,9 @@ def check_ipa(path, bundle_id):
             raise ValueError('the executable is missing')
         if any('.appex/' in name for name in names):
             raise ValueError('the IPA contains app extensions')
+        for name in FONT_FILES:
+            if app + name not in names:
+                raise ValueError('{} is missing'.format(name))
         return info
 
 

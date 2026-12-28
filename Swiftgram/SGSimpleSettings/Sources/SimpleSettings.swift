@@ -153,6 +153,8 @@ public class SGSimpleSettings {
 //        case allChatsFolderPositionOverride
         case allChatsHidden
         case defaultEmojisFirst
+        case zxcSendMonospace
+        case zxcCorrectionTapeFont
         case messageDoubleTapActionOutgoing
         case wideChannelPosts
         case forceEmojiTab
@@ -311,6 +313,8 @@ public class SGSimpleSettings {
 //        Keys.allChatsFolderPositionOverride.rawValue: AllChatsFolderPositionOverride.none.rawValue
         Keys.allChatsHidden.rawValue: false,
         Keys.defaultEmojisFirst.rawValue: false,
+        Keys.zxcSendMonospace.rawValue: false,
+        Keys.zxcCorrectionTapeFont.rawValue: false,
         Keys.messageDoubleTapActionOutgoing.rawValue: MessageDoubleTapAction.default.rawValue,
         Keys.wideChannelPosts.rawValue: false,
         Keys.forceEmojiTab.rawValue: false,
@@ -543,6 +547,13 @@ public class SGSimpleSettings {
 //    public var allChatsFolderPositionOverride: String
     @UserDefault(key: Keys.allChatsHidden.rawValue)
     public var allChatsHidden: Bool
+
+    // MARK: zxcgram
+    @UserDefault(key: Keys.zxcSendMonospace.rawValue)
+    public var zxcSendMonospace: Bool
+
+    @UserDefault(key: Keys.zxcCorrectionTapeFont.rawValue)
+    public var zxcCorrectionTapeFont: Bool
 
     @UserDefault(key: Keys.defaultEmojisFirst.rawValue)
     public var defaultEmojisFirst: Bool

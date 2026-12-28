@@ -1,4 +1,5 @@
 import SGSimpleSettings
+import ZXCText // MARK: zxcgram
 import Foundation
 import UIKit
 import Postbox
@@ -9145,7 +9146,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         }
         
         return messages.map { message in
-            var message = message
+            var message = message.zxcWithMonospaceText() // MARK: zxcgram
             
             if let defaultReplyMessageSubject = defaultReplyMessageSubject {
                 switch message {

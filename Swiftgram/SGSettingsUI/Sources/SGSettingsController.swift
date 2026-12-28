@@ -31,6 +31,7 @@ import UndoUI
 private enum SGControllerSection: Int32, SGItemListSection {
     case search
     case trending
+    case zxcText
     case content
     case tabs
     case folders
@@ -100,6 +101,8 @@ private enum SGBoolSetting: String {
     case compactFolderNames
     case allChatsHidden
     case defaultEmojisFirst
+    case zxcSendMonospace
+    case zxcCorrectionTapeFont
     case messageDoubleTapActionOutgoingEdit
     case wideChannelPosts
     case forceEmojiTab
@@ -171,6 +174,12 @@ private func SGControllerEntries(presentationData: PresentationData, callListSet
     } else {
         id.increment(3)
     }
+    
+    // MARK: zxcgram
+    entries.append(.header(id: id.count, section: .zxcText, text: i18n("ZXC.Text.Header", lang), badge: nil))
+    entries.append(.toggle(id: id.count, section: .zxcText, settingName: .zxcSendMonospace, value: SGSimpleSettings.shared.zxcSendMonospace, text: i18n("ZXC.Text.SendMonospace", lang), enabled: true))
+    entries.append(.toggle(id: id.count, section: .zxcText, settingName: .zxcCorrectionTapeFont, value: SGSimpleSettings.shared.zxcCorrectionTapeFont, text: i18n("ZXC.Text.CorrectionTape", lang), enabled: true))
+    entries.append(.notice(id: id.count, section: .zxcText, text: i18n("ZXC.Text.Notice", lang)))
     
     if appConfiguration.sgWebSettings.global.canEditSettings {
         entries.append(.disclosure(id: id.count, section: .content, link: .contentSettings, text: i18n("Settings.ContentSettings", lang)))
@@ -514,6 +523,11 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
             askForRestart?()
         case .allChatsHidden:
             SGSimpleSettings.shared.allChatsHidden = value
+            askForRestart?()
+        case .zxcSendMonospace:
+            SGSimpleSettings.shared.zxcSendMonospace = value
+        case .zxcCorrectionTapeFont:
+            SGSimpleSettings.shared.zxcCorrectionTapeFont = value
             askForRestart?()
         case .defaultEmojisFirst:
             SGSimpleSettings.shared.defaultEmojisFirst = value

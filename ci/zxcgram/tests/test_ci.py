@@ -89,30 +89,32 @@ class BrandTests(unittest.TestCase):
             name = re.search(r'"CFBundleDisplayName" = "(.*)";', text)
             self.assertIn(name and name.group(1), (None, 'zxcgram'), path)
 
-    def test_about_is_translated(self):
+    def test_own_settings_are_translated(self):
         for language in ('en', 'ru'):
             text = (ROOT / f'Swiftgram/SGStrings/Strings/{language}.lproj/SGLocalizable.strings').read_text(encoding='utf-8')
+            for key in ('Header', 'SendMonospace', 'CorrectionTape', 'Notice'):
+                self.assertEqual(len(re.findall(rf'^"ZXC\.Text\.{key}" = "[^"]+";$', text, re.M)), 1)
             for key in ('Header', 'SourceCode', 'Notice'):
                 self.assertEqual(len(re.findall(rf'^"ZXC\.About\.{key}" = "[^"]+";$', text, re.M)), 1)
             self.assertEqual(re.search(r'"ZXC\.About\.Notice" = "(.*)";', text).group(1).count('%@'), 1)
 
     def test_checks_the_built_app(self):
-        info = {'CFBundleDisplayName': 'zxcgram', 'CFBundleURLTypes': [{'CFBundleURLSchemes': ['zxcgram']}],
+        info = {'UIAppFonts': ['CorrectionTape.ttf'], 'CFBundleDisplayName': 'zxcgram', 'CFBundleURLTypes': [{'CFBundleURLSchemes': ['zxcgram']}],
                 'CFBundleIcons': {'CFBundlePrimaryIcon': {}, 'CFBundleAlternateIcons': dict.fromkeys(sideload_ipa.ALTERNATE_ICONS, {})}}
         sideload_ipa.check_brand(info)
-        for key, value in [('CFBundleDisplayName', 'Swiftgram'), ('CFBundleURLTypes', []), ('CFBundleIcons', {'CFBundlePrimaryIcon': {}})]:
+        for key, value in [('CFBundleDisplayName', 'Swiftgram'), ('CFBundleURLTypes', []), ('UIAppFonts', []), ('CFBundleIcons', {'CFBundlePrimaryIcon': {}})]:
             with self.assertRaises(ValueError):
                 sideload_ipa.check_brand({**info, key: value})
 
 
 class IpaTests(unittest.TestCase):
-    def ipa(self, extra=(), **info):
+    def ipa(self, extra=(), fonts=sideload_ipa.FONT_FILES, **info):
         info = {'CFBundleIdentifier': 'app.zxcgram.ios', 'CFBundleSupportedPlatforms': ['iPhoneOS'], 'CFBundleExecutable': 'Swiftgram', **info}
         data = io.BytesIO()
         with zipfile.ZipFile(data, 'w') as archive:
             archive.writestr('Payload/Swiftgram.app/Info.plist', plistlib.dumps(info))
             archive.writestr('Payload/Swiftgram.app/Swiftgram', b'x')
-            for name in extra:
+            for name in [*extra, *('Payload/Swiftgram.app/' + font for font in fonts)]:
                 archive.writestr(name, b'x')
         return data
 
@@ -123,6 +125,7 @@ class IpaTests(unittest.TestCase):
         for ipa in [self.ipa(CFBundleIdentifier='ph.telegra.Telegraph'),
                     self.ipa(CFBundleSupportedPlatforms=['iPhoneSimulator']),
                     self.ipa(CFBundleExecutable='Other'),
+                    self.ipa(fonts=()),
                     self.ipa(extra=['Payload/Swiftgram.app/PlugIns/Share.appex/Info.plist'])]:
             with self.assertRaises(ValueError):
                 sideload_ipa.check_ipa(ipa, 'app.zxcgram.ios')

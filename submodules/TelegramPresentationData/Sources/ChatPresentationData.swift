@@ -70,6 +70,10 @@ public final class ChatPresentationData {
     }
 
     public static func messageTextFonts(serif: Bool, baseFontSize: CGFloat) -> ChatMessageTextFonts? {
+        // MARK: zxcgram
+        if let fonts = ChatMessageTextFonts.zxcCorrectionTape(baseFontSize: baseFontSize) {
+            return fonts
+        }
         if !serif {
             return nil
         }

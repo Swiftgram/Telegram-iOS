@@ -2067,6 +2067,7 @@ plist_fragment(
     <array>
         <string>AremacFS-Regular.otf</string>
         <string>AremacFS-Semibold.otf</string>
+        <string>CorrectionTape.ttf</string>
     </array>
     <key>UIApplicationSceneManifest</key>
     <dict>
@@ -2230,6 +2231,7 @@ ios_application(
     resources = [
         ":LaunchScreen",
         #":DefaultAppIcon",
+        "//Swiftgram/ZXCText:Fonts", # MARK: zxcgram
     ] + ([":WidgetRuntimeExtension_ExtensionPoint"] if telegram_has_widget_runtime_extension else []),
     frameworks = [
         ":MtProtoKitFramework",
