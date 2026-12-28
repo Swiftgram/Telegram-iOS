@@ -1,0 +1,34 @@
+name: zxcgram checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'stage-*']
+    paths:
+      - 'ci/zxcgram/**'
+      - 'Swiftgram/SGAppGroupIdentifier/**'
+      - 'build-system/Make/**'
+      - 'build-system/fake-codesigning/**'
+      - '.github/workflows/zxcgram-*.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: CI scripts
+        run: python3 -m unittest discover -s ci/zxcgram/tests -v
+
+      - name: Data container choice
+        run: |
+          xcrun swiftc -swift-version 5 -warnings-as-errors -parse-as-library \
+            Swiftgram/SGAppGroupIdentifier/Sources/*.swift ci/zxcgram/tests/DataContainerTests.swift \
+            -o "$RUNNER_TEMP/data-container-tests"
+          "$RUNNER_TEMP/data-container-tests"

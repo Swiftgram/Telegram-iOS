@@ -1,0 +1,162 @@
+name: zxcgram IPA
+
+# Manual only: the build uses the api_hash, so nothing from a pull request may start it.
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: 'Build configuration'
+        type: choice
+        options: [release_arm64, debug_arm64]
+        default: release_arm64
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zxcgram-ipa
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 350
+    steps:
+      - name: Check secrets
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          IPA_PASSWORD: ${{ secrets.IPA_PASSWORD }}
+        run: |
+          for name in TELEGRAM_API_ID TELEGRAM_API_HASH IPA_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::The $name repository secret is not set"
+              exit 1
+            fi
+          done
+          if (( ${#IPA_PASSWORD} < 16 )); then
+            echo "::error::IPA_PASSWORD must have at least 16 characters: anyone can download the encrypted IPA"
+            exit 1
+          fi
+
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Check the CI scripts
+        run: python3 -m unittest discover -s ci/zxcgram/tests
+
+      - name: Select Xcode
+        run: |
+          version="$(python3 -c 'import json; print(json.load(open("versions.json"))["xcode"])')"
+          developer_dir="/Applications/Xcode_${version}.app/Contents/Developer"
+          if [[ ! -d "$developer_dir" ]]; then
+            echo "::error::Xcode $version is not in the runner image"
+            ls -d /Applications/Xcode*.app
+            exit 1
+          fi
+          sudo xcode-select --switch "$developer_dir"
+          xcodebuild -version
+
+      # The runner is disposable. The build needs neither the other Xcodes nor the simulators.
+      - name: Free disk space
+        run: |
+          df -h /
+          keep="$(cd "$(xcode-select -p)/../.." && pwd -P)"
+          test -x "$keep/Contents/Developer/usr/bin/xcodebuild"
+          for app in /Applications/Xcode*.app; do
+            if [[ ! -L "$app" && "$(cd "$app" && pwd -P)" != "$keep" ]]; then
+              sudo rm -rf "$app"
+            fi
+          done
+          xcrun simctl shutdown all || true
+          xcrun simctl delete all || true
+          xcrun simctl runtime delete all || true
+          sudo rm -rf ~/Library/Android ~/.dotnet
+          df -h /
+
+      - name: Install the Metal toolchain
+        run: |
+          xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
+          # The downloaded toolchain is mounted in the background.
+          for _ in $(seq 1 60); do
+            xcrun metal --version && exit 0
+            sleep 5
+          done
+          echo "::error::The Metal toolchain did not become available"
+          exit 1
+
+      # TDLib's CMake files use ccache.
+      - name: Install ccache
+        run: command -v ccache || brew install ccache
+
+      - name: Restore the Bazel cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/telegram-bazel-cache
+          key: bazel-${{ inputs.configuration }}-${{ github.run_id }}
+          restore-keys: bazel-${{ inputs.configuration }}-
+
+      - name: Prepare the build configuration
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          python3 ci/zxcgram/configuration.py build-input/zxcgram-configuration.json
+          python3 ci/zxcgram/fake_profile.py --output build-input/zxcgram-codesigning --bundle-id app.zxcgram.ios
+          python3 build-system/Make/ImportCertificates.py --path build-input/zxcgram-codesigning/certs
+          # Make.py has no options for these. PATH: genrules must see the ccache that CMake found.
+          # Jobs: the standard runner has 7 GB of memory. Warnings: ours must not cost an hour-long build.
+          cat >> .bazelrc <<'EOF'
+
+          build --//Telegram:disableExtensions
+          build --action_env=PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+          build --jobs=2
+          build --worker_max_instances=SwiftCompile=1
+          build --@build_bazel_rules_swift//swift:copt=-no-warnings-as-errors
+          EOF
+
+      - name: Build
+        env:
+          CONFIGURATION: ${{ inputs.configuration }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          python3 -u build-system/Make/Make.py --cacheDir="$HOME/telegram-bazel-cache" \
+            build \
+            --configurationPath=build-input/zxcgram-configuration.json \
+            --codesigningInformationPath=build-input/zxcgram-codesigning \
+            --configuration="$CONFIGURATION" \
+            --buildNumber="$((100000 + BUILD_NUMBER))" \
+            --continueOnError \
+            --outputBuildArtifactsPath=build/artifacts
+
+      - name: Sign for sideloading
+        run: python3 ci/zxcgram/sideload_ipa.py build/artifacts/Swiftgram.ipa build/zxcgram.ipa | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Artifacts of a public repository are public, and the binary contains the api_hash.
+      - name: Encrypt the IPA
+        env:
+          IPA_PASSWORD: ${{ secrets.IPA_PASSWORD }}
+        run: openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -salt -pass env:IPA_PASSWORD -in build/zxcgram.ipa -out build/zxcgram.ipa.enc
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: zxcgram-${{ github.run_number }}
+          path: build/zxcgram.ipa.enc
+          if-no-files-found: error
+          retention-days: 7
+
+      # Also after a failure: the next run continues from what was compiled.
+      - name: Save the Bazel cache
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/telegram-bazel-cache
+          key: bazel-${{ inputs.configuration }}-${{ github.run_id }}
+
+      - name: Remove generated credentials
+        if: always()
+        run: rm -rf build-input/zxcgram-configuration.json build-input/configuration-repository
