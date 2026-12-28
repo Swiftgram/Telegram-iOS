@@ -2,7 +2,7 @@
 @main
 struct MonospaceRangesTests {
     static func main() {
-        func check(_ text: String, _ occupied: [String] = [], _ expected: [String], line: UInt = #line) {
+        func check(_ text: String, occupied: [String] = [], _ expected: [String], line: UInt = #line) {
             let units = Array(text.utf16)
             func range(of part: String) -> Range<Int> {
                 let part = Array(part.utf16)
@@ -18,13 +18,13 @@ struct MonospaceRangesTests {
 
         check("привет, как дела?", ["привет, как дела?"])
         check("  привет\nмир \n", ["привет\nмир"])
-        check("смотри https://t.me/a и ответь", ["https://t.me/a"], ["смотри", "и ответь"])
-        check("@user привет", ["@user"], ["привет"])
+        check("смотри https://t.me/a и ответь", occupied: ["https://t.me/a"], ["смотри", "и ответь"])
+        check("@user привет", occupied: ["@user"], ["привет"])
         // Emoji take two UTF-16 units.
-        check("😀 да 😀 @user нет", ["@user"], ["😀 да 😀", "нет"])
+        check("😀 да 😀 @user нет", occupied: ["@user"], ["😀 да 😀", "нет"])
         check("😀😀", [])
-        check("https://t.me/a !", ["https://t.me/a"], [])
-        check("жирный и нет", ["жирный"], ["и нет"])
+        check("https://t.me/a !", occupied: ["https://t.me/a"], [])
+        check("жирный и нет", occupied: ["жирный"], ["и нет"])
         check("123", ["123"])
         check("/start abc", [])
         precondition(zxcMonospaceRanges(text: "", occupied: []).isEmpty)
