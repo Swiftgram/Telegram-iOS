@@ -297,3 +297,9 @@
 "Settings.NY.Style.lightning" = "Lightning";
 "Settings.NY.Notice" = "Available for a limited time only!";
 "Settings.HideAccountInNotifications" = "Hide Account in Notifications";
+
+/* MARK: zxcgram */
+"ZXC.About.Header" = "ABOUT";
+"ZXC.About.SourceCode" = "Source Code";
+/* %@ is the name of the app zxcgram is based on */
+"ZXC.About.Notice" = "zxcgram is an unofficial client. It uses the Telegram API and is not affiliated with Telegram. Based on the open source code of %@ and Telegram for iOS.";

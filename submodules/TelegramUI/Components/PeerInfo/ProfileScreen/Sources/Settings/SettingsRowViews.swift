@@ -163,7 +163,7 @@ enum SettingsRowBuilder {
                     cardRows.append(actionRow("addAccount", title: strings.Settings_AddAccount, image: PresentationResourcesItemList.plusIconImage(theme), action: .open(.addAccount)))
                 // MARK: Swiftgram
                 case .sgSwiftgram:
-                    cardRows.append(disclosure("sg.swiftgram", icon: PresentationResourcesSettings.swiftgram, title: "Swiftgram", destination: .sgSwiftgram))
+                    cardRows.append(disclosure("sg.swiftgram", icon: PresentationResourcesSettings.swiftgram, title: "zxcgram", destination: .sgSwiftgram))
                 case .sgSwiftgramPro:
                     cardRows.append(disclosure("sg.swiftgramPro", icon: PresentationResourcesSettings.swiftgramPro, title: "Swiftgram Pro", destination: .sgSwiftgramPro))
                 //

@@ -289,3 +289,9 @@
 "Settings.NY.Notice" = "Доступны только на ограниченное время!";
 "Settings.videoControlsInFooter" = "Кнопки видео снизу";
 "Settings.HideAccountInNotifications" = "Скрыть аккаунт в уведомлениях";
+
+/* MARK: zxcgram */
+"ZXC.About.Header" = "О ПРИЛОЖЕНИИ";
+"ZXC.About.SourceCode" = "Исходный код";
+/* %@ is the name of the app zxcgram is based on */
+"ZXC.About.Notice" = "zxcgram — неофициальный клиент. Он использует Telegram API и не связан с Telegram. Создан на основе открытого кода %@ и Telegram для iOS.";

@@ -38,7 +38,8 @@ public class SGLocalizationManager {
     public func localizedString(_ key: String, _ locale: String = SGFallbackLocale, args: CVarArg...) -> String {
         let sanitizedLocale = self.sanitizeLocale(locale)
         
-        if let localizedString = findLocalizedString(forKey: key, inLocale: sanitizedLocale) {
+        // MARK: zxcgram: the texts, some of them downloaded, name the upstream app
+        if let localizedString = findLocalizedString(forKey: key, inLocale: sanitizedLocale)?.replacingOccurrences(of: "Swiftgram", with: "zxcgram") {
             if args.isEmpty {
                 return String(format: localizedString)
             } else {

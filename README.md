@@ -1,13 +1,17 @@
-# Swiftgram
+# zxcgram
 
-Supercharged Telegram fork for iOS
+An unofficial Telegram client for iOS, based on [Swiftgram](https://github.com/Swiftgram/Telegram-iOS). It uses the
+Telegram API and is not affiliated with Telegram or Swiftgram.
 
-[<img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" height="50">](https://apps.apple.com/app/apple-store/id6471879502?pt=126511626&ct=gh&mt=8)
+- **Risk.** A ghost mode is planned, and the [Telegram API Terms](https://core.telegram.org/api/terms) (1.4) forbid it.
+  Telegram may switch off the app's `api_id` or limit the accounts that use it.
+- **No push notifications** when the app is signed with a free Apple ID: Apple does not grant them. The official app
+  can stay installed for notifications.
+- **Build.** Only in GitHub Actions: run the "zxcgram IPA" workflow with your own `TELEGRAM_API_ID`,
+  `TELEGRAM_API_HASH` and `IPA_PASSWORD` secrets. The IPA is encrypted, since artifacts of a public repository are public.
+- Decisions, limits and changed files: [docs/DECISIONS.md](docs/DECISIONS.md).
 
-- Download: [App Store](https://apps.apple.com/app/apple-store/id6471879502?pt=126511626&ct=gh&mt=8)
-- Telegram channel: https://t.me/swiftgram
-- Telegram chat: https://t.me/swiftgramchat
-- TestFlight beta, local chats, translations and other [@SwiftgramLinks](https://t.me/s/SwiftgramLinks)
+The upstream guide follows.
 
 Swiftgram's compilation steps are the same as for the official app. Below you'll find a complete compilation guide based on the official app.
 

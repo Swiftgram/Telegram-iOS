@@ -1,4 +1,5 @@
 // MARK: Swiftgram
+import SGConfig
 import SGLogging
 import SGSimpleSettings
 import SGStrings
@@ -45,6 +46,7 @@ private enum SGControllerSection: Int32, SGItemListSection {
     case contextMenu
     case accountColors
     case other
+    case about
 }
 
 private enum SGBoolSetting: String {
@@ -134,6 +136,7 @@ private enum SGDisclosureLink: String {
     case contentSettings
     case languageSettings
     case transcriptionSettings
+    case sourceCode
 }
 
 private struct PeerNameColorScreenState: Equatable {
@@ -340,6 +343,13 @@ private func SGControllerEntries(presentationData: PresentationData, callListSet
     entries.append(.toggle(id: id.count, section: .other, settingName: .hidePhoneInSettings, value: SGSimpleSettings.shared.hidePhoneInSettings, text: i18n("Settings.HidePhoneInSettingsUI", lang), enabled: true))
     entries.append(.notice(id: id.count, section: .other, text: i18n("Settings.HidePhoneInSettingsUI.Notice", lang)))
     entries.append(.toggle(id: id.count, section: .other, settingName: .hideAccountInNotifications, value: SGSimpleSettings.shared.hideAccountInNotifications, text: i18n("Settings.HideAccountInNotifications", lang), enabled: true))
+    
+    // MARK: zxcgram
+    let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+    let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
+    entries.append(.header(id: id.count, section: .about, text: i18n("ZXC.About.Header", lang), badge: nil))
+    entries.append(.disclosure(id: id.count, section: .about, link: .sourceCode, text: i18n("ZXC.About.SourceCode", lang)))
+    entries.append(.notice(id: id.count, section: .about, text: i18n("ZXC.About.Notice", lang, "Swiftgram") + "\n\nzxcgram \(version) (\(build))"))
     
     return filterSGItemListUIEntrires(entries: entries, by: state.searchQuery)
 }
@@ -696,6 +706,8 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
                         action: { _ in return false }
                     ), nil)
                 }
+            case .sourceCode:
+                context.sharedContext.applicationBindings.openUrl(ZXC_SOURCE_CODE_URL)
             case .contentSettings:
                 let _ = (getSGSettingsURL(context: context) |> deliverOnMainQueue).start(next: { [weak context] url in
                     guard let strongContext = context else {
@@ -736,7 +748,7 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
         
         let entries = SGControllerEntries(presentationData: presentationData, callListSettings: callListSettings, experimentalUISettings: experimentalUISettings, appConfiguration: appConfiguration, isPremium: isPremium, hideNewsTab: hideNewsTab, nameColors: PeerNameColors.with(availableReplyColors: availableReplyColors, availableProfileColors: availableProfileColors), state: state)
         
-        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Swiftgram"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
+        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("zxcgram"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         
         // TODO(swiftgram): focusOnItemTag support
         /* var index = 0

@@ -387,6 +387,22 @@ class ThemeSettingsAppIconItemNode: ListViewItemNode, ItemListItemNode {
                             var name = "Icon"
                             var bordered = true
                             switch icon.name {
+                                // MARK: zxcgram
+                                case "ZXCDemon":
+                                    name = "Demon"
+                                    bordered = false
+                                case "ZXCZ":
+                                    name = "Z"
+                                    bordered = false
+                                case "ZXCGhost":
+                                    name = "Ghost"
+                                    bordered = false
+                                case "ZXCJet":
+                                    name = "Jet"
+                                    bordered = false
+                                case "ZXCStar":
+                                    name = "Star"
+                                    bordered = false
                                 case "SGDefault":
                                     name = item.strings.Appearance_AppIconDefault
                                     bordered = false

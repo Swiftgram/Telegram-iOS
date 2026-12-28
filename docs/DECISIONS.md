@@ -21,6 +21,20 @@ Changes to upstream files are marked `MARK: zxcgram`.
 | Swiftgram's API and bot are switched off (`ZXC_SWIFTGRAM_SERVICES_ENABLED`) | Upstream sends them a token tied to the account at every launch. |
 | `is_appstore_build` is `true` | It selects the public build's behaviour, not a distribution channel. |
 
+Confirmed on 2026-12-29 on an iPhone with iOS 27.2.1, installed with Sideloadly: launch, login, chats, sending, photos,
+and the login after a restart of the app and of the phone.
+
+## Stage 1: the brand
+
+| Decision | Why |
+|---|---|
+| The main icon is an app icon set (`ZXCAppIcon.xcassets`), not an Icon Composer file | It is a finished picture with its own light; Liquid Glass layers would only blur it. |
+| Swiftgram's alternate icons are not shipped | They show its logo. The files stay, so that upstream merges do not conflict. |
+| "Swiftgram" is replaced when a string is read | The app also downloads these strings from Swiftgram's repository. |
+| The URL scheme `zxcgram` replaces `sg` | `sg` belongs to Swiftgram. Stage 0 set the scheme in the configuration but did not register it. |
+| The icons are original drawings (`design/icons`) | The demon is inspired by fan art of a game character; the picture itself is not used. |
+| The checks job runs on Linux | GitHub had no macOS machine for nine attempts in a row. The build repeats the script tests on macOS. |
+
 ## Known limits
 
 - The passcode lock keeps its secret in the app group's keychain. Without the group it probably cannot be set. The
@@ -45,8 +59,12 @@ The repository has 26 symlinks. Without Developer Mode they are left out of the 
 | `submodules/TelegramCore/Sources/Network/Network.swift` | A failed reCAPTCHA check answers with a timeout |
 | `Swiftgram/SGLogging`, `Swiftgram/SGDBReset` | Data container |
 | `Swiftgram/SGConfig`, `Swiftgram/SGAPIToken`, `Swiftgram/SGIQTP` | Swiftgram services switched off |
+| `Telegram/BUILD`, `Telegram/Telegram-iOS/*.lproj/InfoPlist.strings` | Name, URL scheme, icons, permission texts |
+| `ThemeSettingsAppIconItem.swift`, `AppDelegate.swift` | List of icons |
+| `Swiftgram/SGSettingsUI`, `Swiftgram/SGStrings` | "About" section, name, menu icons |
+| `SGPeerInfoRows`, `SGTelegramUIExtensions`, `SettingsRowViews.swift`, `WebBrowserSettingsController.swift`, `PlatformRestrictionMatching.swift`, `PeerUtils.swift`, `SGChatMediaEditorTelescope.swift`, `TGMediaPickerGalleryVideoItemView.m` | Name; `zxcgram://` links |
 
-New: `Swiftgram/SGAppGroupIdentifier/Sources/ZXCDataContainer.swift`, `ci/zxcgram/`, `.github/workflows/zxcgram-*.yml`.
+New: `Swiftgram/SGAppGroupIdentifier/Sources/ZXCDataContainer*.swift`, `design/icons/`, `ci/zxcgram/`, `.github/workflows/zxcgram-*.yml`.
 
 ## Credits
 

@@ -323,25 +323,20 @@ filegroup(
     ], exclude = ["Telegram-iOS/DefaultAppIcon.xcassets/**/.*"]),
 )
 
+# MARK: zxcgram
+filegroup(
+    name = "ZXCAppIcon",
+    srcs = glob(["Telegram-iOS/ZXCAppIcon.xcassets/**/*"]),
+)
+
 # MARK: Swiftgram alternative icons
+# MARK: zxcgram: our icons instead of Swiftgram's
 alternate_icon_folders = [
-    "SGDefault",
-    "SGBlack",
-    "SGLegacy",
-    "SGInverted",
-    "SGWhite",
-    "SGNight",
-    "SGSky",
-    "SGTitanium",
-    "SGNeon",
-    "SGNeonBlue",
-    "SGGlass",
-    "SGSparkling",
-    "SGBeta",
-    "SGPro",
-    "SGGold",
-    "SGDucky",
-    "SGDay"
+    "ZXCDemon",
+    "ZXCZ",
+    "ZXCGhost",
+    "ZXCJet",
+    "ZXCStar",
 ]
 #
 
@@ -460,7 +455,7 @@ plist_fragment(
             <string>{telegram_bundle_id}.custom</string>
             <key>CFBundleURLSchemes</key>
             <array>
-                <string>sg</string>
+                <string>zxcgram</string>
             </array>
         </dict>
     </array>
@@ -664,7 +659,7 @@ plist_fragment(
     template =
     """
     <key>CFBundleDisplayName</key>
-    <string>Swiftgram</string>
+    <string>zxcgram</string>
     """
 )
 #
@@ -1979,11 +1974,11 @@ plist_fragment(
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>Swiftgram</string>
+    <string>zxcgram</string>
     <key>CFBundleIdentifier</key>
     <string>{telegram_bundle_id}</string>
     <key>CFBundleName</key>
-    <string>Swiftgram</string>
+    <string>zxcgram</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleSignature</key>
@@ -2228,7 +2223,7 @@ ios_application(
         ":RequiredDeviceCapabilitiesPlist",
         ":UrlTypesInfoPlist",
     ],
-    app_icons = [ ":{}_icon".format(name) for name in composer_icon_folders ],
+    app_icons = [":ZXCAppIcon"], # MARK: zxcgram
     alternate_icons = [
         ":{}".format(name) for name in alternate_icon_folders
     ],
