@@ -1,6 +1,9 @@
 import Foundation
 import BuildConfig
 
+// MARK: zxcgram: no requests on behalf of the account to Swiftgram's API and bot
+public let ZXC_SWIFTGRAM_SERVICES_ENABLED: Bool = false
+
 public struct SGConfig: Codable {
     public var apiUrl: String = "https://api.swiftgram.app"
     public var webappUrl: String = "https://my.swiftgram.app"

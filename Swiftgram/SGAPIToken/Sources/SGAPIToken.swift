@@ -15,6 +15,10 @@ public enum SGAPITokenError {
 }
 
 public func getSGApiToken(context: AccountContext, botUsername: String = SG_CONFIG.botUsername) -> Signal<String, SGAPITokenError> {
+    // MARK: zxcgram
+    guard ZXC_SWIFTGRAM_SERVICES_ENABLED else {
+        return .fail(.generic("Swiftgram services are disabled"))
+    }
     let userId = context.account.peerId.id._internalGetInt64Value()
     
     if let (token, expiration) = tokenCache[userId], Date() < expiration {
