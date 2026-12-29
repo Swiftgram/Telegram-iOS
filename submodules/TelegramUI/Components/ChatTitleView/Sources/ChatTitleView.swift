@@ -1,3 +1,4 @@
+import ZXCBadge // MARK: zxcgram
 import Foundation
 import UIKit
 import AsyncDisplayKit
@@ -176,6 +177,7 @@ enum ChatTitleCredibilityIcon: Equatable {
     case scam
     /// The server marked the chat as spam (`PeerStatusSettings.Flags.spam`).
     case spam
+    case zxc(EnginePeer.Id) // MARK: zxcgram
     case verified
     case premium
     case emojiStatus(PeerEmojiStatus)
@@ -325,6 +327,9 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
                                     
                                     if peer.isVerified {
                                         titleCredibilityIcon = .verified
+                                    }
+                                    if zxcBadge(peer.id, size: .large) != nil { // MARK: zxcgram
+                                        titleCredibilityIcon = .zxc(peer.id)
                                     }
                                     if let verificationIconFileId = peer.verificationIconFileId {
                                         titleVerifiedIcon = .emojiStatus(PeerEmojiStatus(content: .emoji(fileId: verificationIconFileId), expirationDate: nil))
@@ -938,6 +943,8 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
             titleCredibilityContent = .none
         case .premium:
             titleCredibilityContent = .premium(color: self.theme.list.itemAccentColor)
+        case let .zxc(peerId): // MARK: zxcgram
+            titleCredibilityContent = zxcBadge(peerId, size: .large) ?? EmojiStatusComponent.Content.none
         case .verified:
             titleCredibilityContent = .verified(fillColor: self.theme.list.itemCheckColors.fillColor, foregroundColor: self.theme.list.itemCheckColors.foregroundColor, sizeType: .large)
         case .fake:
@@ -956,6 +963,8 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
             titleVerifiedContent = .none
         case .premium:
             titleVerifiedContent = .premium(color: self.theme.list.itemAccentColor)
+        case let .zxc(peerId): // MARK: zxcgram
+            titleVerifiedContent = zxcBadge(peerId, size: .large) ?? EmojiStatusComponent.Content.none
         case .verified:
             titleVerifiedContent = .verified(fillColor: self.theme.list.itemCheckColors.fillColor, foregroundColor: self.theme.list.itemCheckColors.foregroundColor, sizeType: .large)
         case .fake:

@@ -1,4 +1,5 @@
 import SGSimpleSettings // MARK: Swiftgram
+import ZXCBadge // MARK: zxcgram
 import Foundation
 import UIKit
 import AsyncDisplayKit
@@ -1586,6 +1587,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
     public private(set) var item: ChatListItem?
     
     private let backgroundNode: ASDisplayNode
+    private var zxcCardLayer: ZXCChatCardLayer? // MARK: zxcgram
     private let highlightedBackgroundNode: ASDisplayNode
     
     let contextContainer: ContextControllerSourceNode
@@ -2297,6 +2299,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             }
             // MARK: Swiftgram
             var avatarDiameter = min(60.0, floor(item.presentationData.fontSize.baseDisplaySize * 60.0 / 17.0)) / sgAvatarScaleDivisor
+            if item.zxcUsesCard { // MARK: zxcgram
+                avatarDiameter = floor(avatarDiameter * ZXCChatCard.avatarScale)
+            }
             
             if case let .peer(peerData) = item.content, let customMessageListData = peerData.customMessageListData, customMessageListData.commandPrefix != nil {
                 avatarDiameter = 40.0
@@ -2505,7 +2510,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             
             if let item = self.item, case .chatList = item.index {
                 self.onlineNode.setImage(PresentationResourcesChatList.recentStatusOnlineIcon(item.presentationData.theme, state: .highlighted, voiceChat: self.onlineIsVoiceChat), color: nil, transition: transition)
-                let baseColor = item.appearsPinned ? item.presentationData.theme.chatList.pinnedItemBackgroundColor : item.presentationData.theme.chatList.itemBackgroundColor
+                let baseColor = item.appearsPinned || item.zxcUsesCard ? item.presentationData.theme.chatList.pinnedItemBackgroundColor : item.presentationData.theme.chatList.itemBackgroundColor
                 let highlightColor = self.highlightedBackgroundNode.backgroundColor ?? item.presentationData.theme.chatList.itemHighlightedBackgroundColor
                 self.starView?.setOutlineColor(highlightColor.mixedWith(baseColor, alpha: 1.0 - self.highlightedBackgroundNode.alpha), transition: transition)
             }
@@ -2517,7 +2522,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             if let item = self.item {
                 let onlineIcon: UIImage?
                 let effectiveBackgroundColor: UIColor
-                if item.appearsPinned {
+                if item.appearsPinned || item.zxcUsesCard { // MARK: zxcgram
                     onlineIcon = PresentationResourcesChatList.recentStatusOnlineIcon(item.presentationData.theme, state: .pinned, voiceChat: self.onlineIsVoiceChat)
                     effectiveBackgroundColor = item.presentationData.theme.chatList.pinnedItemBackgroundColor
                 } else {
@@ -2532,7 +2537,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         if let item = self.item {
             if let avatarLiveBadge = self.avatarLiveBadge {
                 let effectiveBackgroundColor: UIColor
-                if item.appearsPinned {
+                if item.appearsPinned || item.zxcUsesCard { // MARK: zxcgram
                     effectiveBackgroundColor = item.presentationData.theme.chatList.pinnedItemBackgroundColor
                 } else {
                     effectiveBackgroundColor = item.presentationData.theme.chatList.itemBackgroundColor
@@ -2602,7 +2607,10 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         let currentChatListQuoteSearchResult = self.cachedChatListQuoteSearchResult
         let currentCustomTextEntities = self.cachedCustomTextEntities
         
-        return { [weak self] item, params, first, last, firstWithHeader, nextIsPinned, nextHasActiveRevealControls in
+        return { [weak self] item, sourceParams, first, last, firstWithHeader, nextIsPinned, nextHasActiveRevealControls in
+            // MARK: zxcgram
+            let zxcUsesCard = item.zxcUsesCard
+            let params = item.zxcCardParams(sourceParams)
             // MARK: Swiftgram — Side-list rows already fit their content and use inline avatars.
             let sgCompactChatList = SGSimpleSettings.shared.compactChatList && !item.interaction.isSideListMode
             let sgCompactMessagePreview = SGCompactMessagePreviewLayout.isEnabled() && !item.interaction.isSideListMode
@@ -2882,6 +2890,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             // MARK: Swiftgram
             // if changed, adjust setupItem accordingly
             var avatarDiameter = min(60.0, floor(item.presentationData.fontSize.baseDisplaySize * 60.0 / 17.0)) / sgAvatarScaleDivisor
+            if item.zxcUsesCard { // MARK: zxcgram
+                avatarDiameter = floor(avatarDiameter * ZXCChatCard.avatarScale)
+            }
             let avatarLeftEdgeInset: CGFloat = item.useCommunityViewLayout ? 10.0 : 16.0
             let avatarLeftInset: CGFloat
             
@@ -3977,6 +3988,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             if peer.isVerified {
                                 currentCredibilityIconContent = .verified(fillColor: item.presentationData.theme.list.itemCheckColors.fillColor, foregroundColor: item.presentationData.theme.list.itemCheckColors.foregroundColor, sizeType: .compact)
                             }
+                            if let badge = zxcBadge(peer.id, size: .compact) { // MARK: zxcgram
+                                currentCredibilityIconContent = badge
+                            }
                             if let verificationIconFileId = peer.verificationIconFileId {
                                 currentVerifiedIconContent = .animation(content: .customEmoji(fileId: verificationIconFileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor, themeColor: item.presentationData.theme.list.itemAccentColor, loopMode: .count(0))
                             }
@@ -4009,6 +4023,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     
                     if peer.isVerified {
                         currentCredibilityIconContent = .verified(fillColor: item.presentationData.theme.list.itemCheckColors.fillColor, foregroundColor: item.presentationData.theme.list.itemCheckColors.foregroundColor, sizeType: .compact)
+                    }
+                    if let badge = zxcBadge(peer.id, size: .compact) { // MARK: zxcgram
+                        currentCredibilityIconContent = badge
                     }
                     if let verificationIconFileId = peer.verificationIconFileId {
                         currentVerifiedIconContent = .animation(content: .customEmoji(fileId: verificationIconFileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor, themeColor: item.presentationData.theme.list.itemAccentColor, loopMode: .count(0))
@@ -4515,10 +4532,13 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 itemHeight += authorSpacing
             }
             itemHeight = itemHeight / (sgCompactChatList ? 1.5 : 1.0) // MARK: Swiftgram
+            // MARK: zxcgram
+            let zxcCardInset: CGFloat = zxcUsesCard ? ZXCChatCard.verticalInset : 0.0
+            itemHeight += zxcCardInset * 2.0
                         
             // A side-list row centers its title and preview between the paddings.
             let sideListContentOffset: CGFloat = (item.isSideListCompactPeerRow || (item.interaction.isSideListMode && item.interaction.isInlineMode)) ? 4.0 : 0.0
-            let rawContentRect = CGRect(origin: CGPoint(x: 2.0, y: layoutOffset + floor(item.presentationData.fontSize.itemListBaseFontSize * 8.0 / 17.0) + sideListContentOffset), size: CGSize(width: rawContentWidth, height: itemHeight - 12.0 - 9.0))
+            let rawContentRect = CGRect(origin: CGPoint(x: 2.0, y: layoutOffset + floor(item.presentationData.fontSize.itemListBaseFontSize * 8.0 / 17.0) + sideListContentOffset + zxcCardInset), size: CGSize(width: rawContentWidth, height: itemHeight - zxcCardInset * 2.0 - 12.0 - 9.0))
             
             let insets = ChatListItemNode.insets(first: first, last: last, firstWithHeader: firstWithHeader)
             var heightOffset: CGFloat = 0.0
@@ -4541,7 +4561,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 if let strongSelf = self {
                     let tintTransition = strongSelf.pendingTintTransition ?? .immediate
                     strongSelf.pendingTintTransition = nil
-                    strongSelf.layoutParams = (item, first, last, firstWithHeader, nextIsPinned, nextHasActiveRevealControls, params, countersSize)
+                    strongSelf.layoutParams = (item, first, last, firstWithHeader, nextIsPinned, nextHasActiveRevealControls, sourceParams, countersSize)
                     strongSelf.nextHasActiveRevealControls = nextHasActiveRevealControls
                     strongSelf.currentItemHeight = itemHeight
                     strongSelf.cachedChatListText = chatListText
@@ -4924,7 +4944,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         transition.updateFrame(view: avatarLiveBadge.outline, frame: liveBadgeFrame.insetBy(dx: -outlineInset, dy: -outlineInset))
                         
                         let effectiveBackgroundColor: UIColor
-                        if item.appearsPinned {
+                        if item.appearsPinned || zxcUsesCard { // MARK: zxcgram
                             effectiveBackgroundColor = item.presentationData.theme.chatList.pinnedItemBackgroundColor
                         } else {
                             effectiveBackgroundColor = item.presentationData.theme.chatList.itemBackgroundColor
@@ -4944,7 +4964,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     if strongSelf.reallyHighlighted {
                         onlineIcon = PresentationResourcesChatList.recentStatusOnlineIcon(item.presentationData.theme, state: .highlighted, voiceChat: onlineIsVoiceChat)
                         effectiveBackgroundColor = item.presentationData.theme.chatList.itemHighlightedBackgroundColor
-                    } else if case .chatList = item.index, item.appearsPinned {
+                    } else if case .chatList = item.index, item.appearsPinned || zxcUsesCard { // MARK: zxcgram
                         onlineIcon = PresentationResourcesChatList.recentStatusOnlineIcon(item.presentationData.theme, state: .pinned, voiceChat: onlineIsVoiceChat)
                         effectiveBackgroundColor = item.presentationData.theme.chatList.pinnedItemBackgroundColor
                     } else {
@@ -6011,11 +6031,14 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         // The side list ends without a closing separator.
                         strongSelf.separatorNode.isHidden = true
                     }
+                    if zxcUsesCard { // MARK: zxcgram
+                        strongSelf.separatorNode.isHidden = true
+                    }
                     strongSelf.separatorBaseIsHidden = strongSelf.separatorNode.isHidden
                     strongSelf.updateSideListSeparatorVisibility()
                     
                     transition.updateFrame(node: strongSelf.backgroundNode, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: layout.contentSize.width, height: itemHeight)))
-                    let backgroundColor: UIColor
+                    var backgroundColor: UIColor
                     let highlightedBackgroundColor: UIColor
                     if item.selected {
                         backgroundColor = theme.itemSelectedBackgroundColor
@@ -6036,6 +6059,27 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             //backgroundColor = theme.itemBackgroundColor
                         }
                         highlightedBackgroundColor = theme.itemHighlightedBackgroundColor
+                    }
+                    
+                    // MARK: zxcgram
+                    let zxcCardFrame = CGRect(x: params.leftInset, y: zxcCardInset, width: params.width - params.leftInset - params.rightInset, height: itemHeight - zxcCardInset * 2.0)
+                    if zxcUsesCard {
+                        backgroundColor = .clear
+                        let cardLayer: ZXCChatCardLayer
+                        if let current = strongSelf.zxcCardLayer {
+                            cardLayer = current
+                            transition.updateFrame(layer: cardLayer, frame: zxcCardFrame)
+                        } else {
+                            cardLayer = ZXCChatCardLayer()
+                            strongSelf.zxcCardLayer = cardLayer
+                            strongSelf.layer.insertSublayer(cardLayer, above: strongSelf.backgroundNode.layer)
+                            cardLayer.frame = zxcCardFrame
+                        }
+                        cardLayer.update(theme: item.presentationData.theme, isSelected: item.selected, isUnread: unreadCount.unread && !unreadCount.muted)
+                        transition.updateAlpha(layer: cardLayer, alpha: 1.0 - (item.interaction.inlineNavigationLocation?.progress ?? 0.0))
+                    } else if let cardLayer = strongSelf.zxcCardLayer {
+                        strongSelf.zxcCardLayer = nil
+                        cardLayer.removeFromSuperlayer()
                     }
                     
                     if animated {
@@ -6060,6 +6104,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             highlightedBackgroundFrame = highlightedBackgroundFrame.insetBy(dx: 8.0, dy: 0.0)
                         }
                         strongSelf.revealOptionsHighlightedBackgroundRestingCornerRadius = 24.0
+                    } else if zxcUsesCard { // MARK: zxcgram
+                        highlightedBackgroundFrame = zxcCardFrame
+                        strongSelf.revealOptionsHighlightedBackgroundRestingCornerRadius = ZXCChatCard.cornerRadius
                     } else {
                         strongSelf.revealOptionsHighlightedBackgroundRestingCornerRadius = 0.0
                     }

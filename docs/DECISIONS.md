@@ -116,6 +116,17 @@ core. Both are covered. Typing, online and stories have one path each.
 - Registration dates and Swiftgram Pro purchases need Swiftgram's API and do not work. The Swiftgram Pro row is
   removed from the settings.
 
+## Chat cards and the author's badge
+
+Not built and not checked on a device yet.
+
+- Cards are on by default; the setting is "Chats as Cards" and needs a restart. A row's side insets grow by the card's
+  margin (`zxcCardParams`), so the content, the swipe highlight and the card share one frame. The stored layout
+  parameters stay the list's own, or a relayout would add the margin twice.
+- The author's badge is drawn for one user id built into the app (`Swiftgram/ZXCBadge`). Nothing is requested or sent,
+  other clients do not show it, and Telegram's own verified flag is not touched. Profile v2 (off by default) does not
+  draw it.
+
 ## Working on Windows
 
 The repository has 26 symlinks. Without Developer Mode they are left out of the working copy by
@@ -144,9 +155,11 @@ The repository has 26 symlinks. Without Developer Mode they are left out of the 
 | `PendingMessageManager.swift`, `ManagedSecretChatOutgoingOperations.swift` | Ghost mode: after sending |
 | `ChatContextMenus.swift`, `ChatListController.swift`, `ChatListV2HeaderModel.swift` | Ghost mode: menu item, button |
 | `TelegramCore`, `ChatListUI`, `ChatListV2Screen` (`BUILD`) | Ghost mode: dependencies |
+| `ChatListItem.swift`, `ChatListNode.swift`, `ChatListV2PageData.swift` | Chats as cards |
+| `ChatListItem.swift`, `ContactsPeerItem.swift`, `ChatTitleView`, `PeerInfoHeaderNode.swift`, `ChatMessageBubbleItemNode.swift` | The author's badge |
 | `ChatPresentationData.swift`, `Swiftgram/SGSimpleSettings` | Reading font, the text settings |
 
-New: `Swiftgram/SGAppGroupIdentifier/Sources/ZXCDataContainer*.swift`, `Swiftgram/ZXCText/`, `Swiftgram/ZXCGhost/`, `Swiftgram/ZXCGhostUI/`, `ZXCCorrectionTapeFont.swift`, `design/icons/`, `design/badge/`, `ci/zxcgram/`, `.github/workflows/zxcgram-*.yml`.
+New: `Swiftgram/SGAppGroupIdentifier/Sources/ZXCDataContainer*.swift`, `Swiftgram/ZXCText/`, `Swiftgram/ZXCGhost/`, `Swiftgram/ZXCGhostUI/`, `ZXCCorrectionTapeFont.swift`, `design/icons/`, `design/badge/`, `design/chat-list/`, `Swiftgram/ZXCChatCards/`, `Swiftgram/ZXCBadge/`, `ci/zxcgram/`, `.github/workflows/zxcgram-*.yml`.
 
 ## Credits
 

@@ -1,3 +1,4 @@
+import SGSimpleSettings // MARK: zxcgram
 import Foundation
 import UIKit
 import Display
@@ -426,7 +427,7 @@ final class ChatListV2PageData {
 
             // The pinned colour above the first row (CLN:3618-3657).
             var topFillColor: UIColor?
-            if case .chatList = mode, chatListV2ShowsPinnedTopFill(topRows: chatListV2TopRows(displayEntries), isSideList: isSideList) {
+            if !SGSimpleSettings.shared.zxcChatCards, case .chatList = mode, chatListV2ShowsPinnedTopFill(topRows: chatListV2TopRows(displayEntries), isSideList: isSideList) {
                 topFillColor = state.presentationData.theme.chatList.pinnedItemBackgroundColor
             }
 

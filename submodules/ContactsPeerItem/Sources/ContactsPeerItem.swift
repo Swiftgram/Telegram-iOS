@@ -1,3 +1,4 @@
+import ZXCBadge // MARK: zxcgram
 import Foundation
 import UIKit
 import AsyncDisplayKit
@@ -972,6 +973,9 @@ public class ContactsPeerItemNode: ItemListRevealOptionsItemNode {
                     
                     if peer.isVerified {
                         credibilityStatusIcon = .verified(fillColor: item.presentationData.theme.list.itemCheckColors.fillColor, foregroundColor: item.presentationData.theme.list.itemCheckColors.foregroundColor, sizeType: .compact)
+                    }
+                    if let badge = zxcBadge(peer.id, size: .compact) { // MARK: zxcgram
+                        credibilityStatusIcon = badge
                     }
                     if let verificationIconFileId = peer.verificationIconFileId {
                         verifiedIcon = .animation(content: .customEmoji(fileId: verificationIconFileId), size: CGSize(width: 32.0, height: 32.0), placeholderColor: item.presentationData.theme.list.mediaPlaceholderColor, themeColor: item.presentationData.theme.list.itemAccentColor, loopMode: .count(0))

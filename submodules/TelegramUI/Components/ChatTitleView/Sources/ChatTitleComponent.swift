@@ -1,4 +1,5 @@
 import SGSimpleSettings // MARK: Swiftgram
+import ZXCBadge // MARK: zxcgram
 import Foundation
 import UIKit
 import SwiftSignalKit
@@ -776,6 +777,9 @@ public final class ChatTitleComponent: Component {
                             if peer.isVerified {
                                 titleCredibilityIcon = .verified
                             }
+                            if zxcBadge(peer.id, size: .large) != nil { // MARK: zxcgram
+                                titleCredibilityIcon = .zxc(peer.id)
+                            }
                             if let verificationIconFileId = peer.verificationIconFileId {
                                 titleVerifiedIcon = .emojiStatus(PeerEmojiStatus(content: .emoji(fileId: verificationIconFileId), expirationDate: nil))
                             }
@@ -1311,6 +1315,8 @@ public final class ChatTitleComponent: Component {
                     return nil
                 case .premium:
                     return .premium(color: component.theme.list.itemAccentColor)
+                case let .zxc(peerId): // MARK: zxcgram
+                    return zxcBadge(peerId, size: .large)
                 case .verified:
                     return .verified(fillColor: component.theme.list.itemCheckColors.fillColor, foregroundColor: component.theme.list.itemCheckColors.foregroundColor, sizeType: .large)
                 case .fake:

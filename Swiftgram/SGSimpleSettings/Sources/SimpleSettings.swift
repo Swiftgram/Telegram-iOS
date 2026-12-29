@@ -153,6 +153,7 @@ public class SGSimpleSettings {
 //        case allChatsFolderPositionOverride
         case allChatsHidden
         case defaultEmojisFirst
+        case zxcChatCards
         case zxcSendMonospace
         case zxcSendBold
         case zxcSendItalic
@@ -315,6 +316,7 @@ public class SGSimpleSettings {
 //        Keys.allChatsFolderPositionOverride.rawValue: AllChatsFolderPositionOverride.none.rawValue
         Keys.allChatsHidden.rawValue: false,
         Keys.defaultEmojisFirst.rawValue: false,
+        Keys.zxcChatCards.rawValue: true,
         Keys.zxcSendMonospace.rawValue: false,
         Keys.zxcSendBold.rawValue: false,
         Keys.zxcSendItalic.rawValue: false,
@@ -553,6 +555,9 @@ public class SGSimpleSettings {
     public var allChatsHidden: Bool
 
     // MARK: zxcgram
+    @UserDefault(key: Keys.zxcChatCards.rawValue)
+    public var zxcChatCards: Bool
+    
     @UserDefault(key: Keys.zxcSendMonospace.rawValue)
     public var zxcSendMonospace: Bool
 

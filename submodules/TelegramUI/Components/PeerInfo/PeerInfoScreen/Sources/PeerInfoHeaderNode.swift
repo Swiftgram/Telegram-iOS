@@ -1,4 +1,5 @@
 import SGSimpleSettings // MARK: Swiftgram
+import ZXCBadge // MARK: zxcgram
 import Foundation
 import UIKit
 import AsyncDisplayKit
@@ -580,6 +581,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     private enum CredibilityIcon: Equatable {
         case none
         case premium
+        case zxc(EnginePeer.Id) // MARK: zxcgram
         case verified
         case fake
         case scam
@@ -729,6 +731,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             }
             if peer.isVerified {
                 credibilityIcon = .verified
+            }
+            if zxcBadge(peer.id, size: .large) != nil, peer.id != self.context.account.peerId || self.isSettings || self.isMyProfile { // MARK: zxcgram
+                credibilityIcon = .zxc(peer.id)
             }
             if let verificationIconFileId = peer.verificationIconFileId {
                 verifiedIcon = .emojiStatus(PeerEmojiStatus(content: .emoji(fileId: verificationIconFileId), expirationDate: nil))
@@ -1017,6 +1022,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 emojiRegularStatusContent = .premium(color: navigationContentsAccentColor)
                 emojiExpandedStatusContent = .premium(color: navigationContentsAccentColor)
                 emojiStatusSize = CGSize(width: 30.0, height: 30.0)
+            case let .zxc(peerId): // MARK: zxcgram
+                emojiRegularStatusContent = zxcBadge(peerId, size: .large) ?? EmojiStatusComponent.Content.none
+                emojiExpandedStatusContent = emojiRegularStatusContent
             case .verified:
                 emojiRegularStatusContent = .verified(fillColor: presentationData.theme.list.itemCheckColors.fillColor, foregroundColor: presentationData.theme.list.itemCheckColors.foregroundColor, sizeType: .large)
                 emojiExpandedStatusContent = .verified(fillColor: navigationContentsAccentColor, foregroundColor: .clear, sizeType: .large)
@@ -1470,7 +1478,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             titleAccessibilityText += ", \(presentationData.strings.Message_FakeAccount)"
         case .scam:
             titleAccessibilityText += ", \(presentationData.strings.Message_ScamAccount)"
-        case .none, .emojiStatus:
+        case .none, .emojiStatus, .zxc:
             break
         }
         

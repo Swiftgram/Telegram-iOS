@@ -33,6 +33,7 @@ private enum SGControllerSection: Int32, SGItemListSection {
     case search
     case trending
     case zxcGhost
+    case zxcLook
     case zxcText
     case content
     case tabs
@@ -110,6 +111,7 @@ private enum SGBoolSetting: String {
     case zxcGhostHideStoryViews
     case zxcGhostOfflineAfterSending
     case zxcGhostReadOnReply
+    case zxcChatCards
     case zxcSendMonospace
     case zxcSendBold
     case zxcSendItalic
@@ -197,6 +199,9 @@ private func SGControllerEntries(presentationData: PresentationData, callListSet
     entries.append(.toggle(id: id.count, section: .zxcGhost, settingName: .zxcGhostOfflineAfterSending, value: ghost.isOn(.offlineAfterSending), text: i18n("ZXC.Ghost.OfflineAfterSending", lang), enabled: ghost.isEnabled))
     entries.append(.toggle(id: id.count, section: .zxcGhost, settingName: .zxcGhostReadOnReply, value: ghost.isOn(.readOnReply), text: i18n("ZXC.Ghost.ReadOnReply", lang), enabled: ghost.hidesReads))
     entries.append(.notice(id: id.count, section: .zxcGhost, text: i18n("ZXC.Ghost.Notice", lang)))
+    
+    entries.append(.header(id: id.count, section: .zxcLook, text: i18n("ZXC.Look.Header", lang), badge: nil))
+    entries.append(.toggle(id: id.count, section: .zxcLook, settingName: .zxcChatCards, value: SGSimpleSettings.shared.zxcChatCards, text: i18n("ZXC.Look.ChatCards", lang), enabled: true))
     
     entries.append(.header(id: id.count, section: .zxcText, text: i18n("ZXC.Text.Header", lang), badge: nil))
     entries.append(.toggle(id: id.count, section: .zxcText, settingName: .zxcSendMonospace, value: SGSimpleSettings.shared.zxcSendMonospace, text: i18n("ZXC.Text.SendMonospace", lang), enabled: true))
@@ -589,6 +594,9 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
                 SGSimpleSettings.shared.zxcSendMonospace = false
             }
             simplePromise.set(true)
+        case .zxcChatCards:
+            SGSimpleSettings.shared.zxcChatCards = value
+            askForRestart?()
         case .zxcCorrectionTapeFont:
             SGSimpleSettings.shared.zxcCorrectionTapeFont = value
             askForRestart?()

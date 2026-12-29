@@ -303,6 +303,8 @@
 "ZXC.About.SourceCode" = "Source Code";
 /* %@ is the name of the app zxcgram is based on */
 "ZXC.About.Notice" = "zxcgram is an unofficial client. It uses the Telegram API and is not affiliated with Telegram. Based on the open source code of %@ and Telegram for iOS.";
+"ZXC.Look.Header" = "APPEARANCE";
+"ZXC.Look.ChatCards" = "Chats as Cards";
 "ZXC.Text.Header" = "TEXT";
 "ZXC.Text.SendMonospace" = "Send in Monospace";
 "ZXC.Text.SendBold" = "Send in Bold";

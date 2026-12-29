@@ -1,3 +1,4 @@
+import SGSimpleSettings // MARK: zxcgram
 import Foundation
 import UIKit
 import Display
@@ -3816,6 +3817,9 @@ public final class ChatListNode: ListViewImpl {
                         strongSelf.pinnedHeaderDisplayFractionUpdated?(.immediate)
                     }
 
+                    if SGSimpleSettings.shared.zxcChatCards { // MARK: zxcgram
+                        pinnedOverscroll = false
+                    }
                     if pinnedOverscroll != (strongSelf.keepTopItemOverscrollBackground != nil) {
                         if pinnedOverscroll {
                             strongSelf.keepTopItemOverscrollBackground = ListViewKeepTopItemOverscrollBackground(color: strongSelf.theme.chatList.pinnedItemBackgroundColor, direction: true)
