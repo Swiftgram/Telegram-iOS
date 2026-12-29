@@ -9146,7 +9146,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         }
         
         return messages.map { message in
-            var message = message.zxcWithMonospaceText() // MARK: zxcgram
+            var message = message.zxcWithTextFormatting() // MARK: zxcgram
             
             if let defaultReplyMessageSubject = defaultReplyMessageSubject {
                 switch message {

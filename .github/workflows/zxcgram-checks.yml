@@ -38,9 +38,9 @@ jobs:
             -o "$RUNNER_TEMP/data-container-tests"
           "$RUNNER_TEMP/data-container-tests"
 
-      - name: Monospace ranges
+      - name: Formatting ranges
         run: |
           swiftc -swift-version 5 -warnings-as-errors -parse-as-library \
-            Swiftgram/ZXCText/Sources/MonospaceRanges.swift ci/zxcgram/tests/MonospaceRangesTests.swift \
-            -o "$RUNNER_TEMP/monospace-ranges-tests"
-          "$RUNNER_TEMP/monospace-ranges-tests"
+            Swiftgram/ZXCText/Sources/FormattingRanges.swift ci/zxcgram/tests/FormattingRangesTests.swift \
+            -o "$RUNNER_TEMP/formatting-ranges-tests"
+          "$RUNNER_TEMP/formatting-ranges-tests"

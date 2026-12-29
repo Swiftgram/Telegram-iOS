@@ -102,6 +102,8 @@ private enum SGBoolSetting: String {
     case allChatsHidden
     case defaultEmojisFirst
     case zxcSendMonospace
+    case zxcSendBold
+    case zxcSendItalic
     case zxcCorrectionTapeFont
     case messageDoubleTapActionOutgoingEdit
     case wideChannelPosts
@@ -178,6 +180,8 @@ private func SGControllerEntries(presentationData: PresentationData, callListSet
     // MARK: zxcgram
     entries.append(.header(id: id.count, section: .zxcText, text: i18n("ZXC.Text.Header", lang), badge: nil))
     entries.append(.toggle(id: id.count, section: .zxcText, settingName: .zxcSendMonospace, value: SGSimpleSettings.shared.zxcSendMonospace, text: i18n("ZXC.Text.SendMonospace", lang), enabled: true))
+    entries.append(.toggle(id: id.count, section: .zxcText, settingName: .zxcSendBold, value: SGSimpleSettings.shared.zxcSendBold, text: i18n("ZXC.Text.SendBold", lang), enabled: true))
+    entries.append(.toggle(id: id.count, section: .zxcText, settingName: .zxcSendItalic, value: SGSimpleSettings.shared.zxcSendItalic, text: i18n("ZXC.Text.SendItalic", lang), enabled: true))
     entries.append(.toggle(id: id.count, section: .zxcText, settingName: .zxcCorrectionTapeFont, value: SGSimpleSettings.shared.zxcCorrectionTapeFont, text: i18n("ZXC.Text.CorrectionTape", lang), enabled: true))
     entries.append(.notice(id: id.count, section: .zxcText, text: i18n("ZXC.Text.Notice", lang)))
     
@@ -526,6 +530,24 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
             askForRestart?()
         case .zxcSendMonospace:
             SGSimpleSettings.shared.zxcSendMonospace = value
+            if value {
+                // Telegram does not combine monospace with bold or italic.
+                SGSimpleSettings.shared.zxcSendBold = false
+                SGSimpleSettings.shared.zxcSendItalic = false
+            }
+            simplePromise.set(true)
+        case .zxcSendBold:
+            SGSimpleSettings.shared.zxcSendBold = value
+            if value {
+                SGSimpleSettings.shared.zxcSendMonospace = false
+            }
+            simplePromise.set(true)
+        case .zxcSendItalic:
+            SGSimpleSettings.shared.zxcSendItalic = value
+            if value {
+                SGSimpleSettings.shared.zxcSendMonospace = false
+            }
+            simplePromise.set(true)
         case .zxcCorrectionTapeFont:
             SGSimpleSettings.shared.zxcCorrectionTapeFont = value
             askForRestart?()

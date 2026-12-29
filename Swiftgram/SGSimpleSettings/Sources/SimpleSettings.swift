@@ -154,6 +154,8 @@ public class SGSimpleSettings {
         case allChatsHidden
         case defaultEmojisFirst
         case zxcSendMonospace
+        case zxcSendBold
+        case zxcSendItalic
         case zxcCorrectionTapeFont
         case messageDoubleTapActionOutgoing
         case wideChannelPosts
@@ -314,6 +316,8 @@ public class SGSimpleSettings {
         Keys.allChatsHidden.rawValue: false,
         Keys.defaultEmojisFirst.rawValue: false,
         Keys.zxcSendMonospace.rawValue: false,
+        Keys.zxcSendBold.rawValue: false,
+        Keys.zxcSendItalic.rawValue: false,
         Keys.zxcCorrectionTapeFont.rawValue: false,
         Keys.messageDoubleTapActionOutgoing.rawValue: MessageDoubleTapAction.default.rawValue,
         Keys.wideChannelPosts.rawValue: false,
@@ -551,6 +555,12 @@ public class SGSimpleSettings {
     // MARK: zxcgram
     @UserDefault(key: Keys.zxcSendMonospace.rawValue)
     public var zxcSendMonospace: Bool
+
+    @UserDefault(key: Keys.zxcSendBold.rawValue)
+    public var zxcSendBold: Bool
+
+    @UserDefault(key: Keys.zxcSendItalic.rawValue)
+    public var zxcSendItalic: Bool
 
     @UserDefault(key: Keys.zxcCorrectionTapeFont.rawValue)
     public var zxcCorrectionTapeFont: Bool

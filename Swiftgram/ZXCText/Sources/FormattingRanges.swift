@@ -1,12 +1,12 @@
 // Imports nothing: the checks job compiles this file on Linux.
 
-/// The parts of an outgoing text to send as monospace, in UTF-16 offsets.
+/// The parts of an outgoing text to send in a style, in UTF-16 offsets.
 ///
-/// Telegram does not combine monospace with other formatting, so `occupied` (links, mentions, custom emoji, bold and
-/// so on) stays as it is and only the text between those ranges is returned, without the whitespace around it.
+/// `occupied` is the formatting that the style must not touch: only the text between those ranges is returned, without
+/// the whitespace around it.
 /// Parts without a letter or a digit are left out: a message of emoji alone keeps its large emoji.
 /// Bot commands are not touched.
-public func zxcMonospaceRanges(text: String, occupied: [Range<Int>]) -> [Range<Int>] {
+public func zxcFormattingRanges(text: String, occupied: [Range<Int>]) -> [Range<Int>] {
     guard !text.hasPrefix("/") else {
         return []
     }

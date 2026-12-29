@@ -35,17 +35,20 @@ and the login after a restart of the app and of the phone.
 | The icons are original drawings (`design/icons`) | The demon is inspired by fan art of a game character; the picture itself is not used. |
 | The checks job runs on Linux | GitHub had no macOS machine for nine attempts in a row. The build repeats the script tests on macOS. |
 
+Confirmed on 2026-12-29 on the same iPhone, with monospace and the reading font; bold and italic were added later.
+
 ### Text settings (asked for during stage 1)
 
-Both are off by default, in the zxcgram settings under "Text". The code is in `Swiftgram/ZXCText`.
+All are off by default, in the zxcgram settings under "Text". The code is in `Swiftgram/ZXCText`.
 
 | Decision | Why |
 |---|---|
-| "Send in Monospace" is built in, not a plugin | There are no plugins before stage 3. It can become one then. |
+| "Send in Monospace", "Bold" and "Italic" are built in, not plugins | There are no plugins before stage 3. They can become one then. |
 | It is applied in `ChatController.transformEnqueueMessages` | Text, captions and scheduled messages of a chat pass there. Edits, story replies and the share sheet do not, and keep their formatting. |
-| Links, mentions, bold text and so on are left alone | Telegram does not combine monospace with other formatting; a link would stop working. |
+| Monospace leaves links, mentions, bold text and so on alone | Telegram does not combine monospace with other formatting; a link would stop working. |
+| Bold and italic combine with each other and with everything but monospace | So switching monospace on switches them off, and the other way round. |
 | The reading font is Correction Tape 1.01 by GGBotNet, unmodified | SIL OFL 1.1: it may be bundled with its license; a modified font would need another name. |
-| Bold stays in the system font, italic is slanted | The font has a single style. |
+| Bold stays in the system font, italic is slanted | The font has a single style. Messages sent in bold are therefore not shown in Correction Tape. |
 | The font needs a restart and covers message text only | Chats keep prepared fonts. Rich messages, polls, quotes and the News feed's rich posts have fonts of their own. |
 
 ## Known limits
@@ -76,8 +79,8 @@ The repository has 26 symlinks. Without Developer Mode they are left out of the 
 | `ThemeSettingsAppIconItem.swift`, `AppDelegate.swift` | List of icons |
 | `Swiftgram/SGSettingsUI`, `Swiftgram/SGStrings` | "About" section, name, menu icons |
 | `SGPeerInfoRows`, `SGTelegramUIExtensions`, `SettingsRowViews.swift`, `WebBrowserSettingsController.swift`, `PlatformRestrictionMatching.swift`, `PeerUtils.swift`, `SGChatMediaEditorTelescope.swift`, `TGMediaPickerGalleryVideoItemView.m` | Name; `zxcgram://` links |
-| `ChatController.swift` | Monospace for outgoing messages |
-| `ChatPresentationData.swift`, `Swiftgram/SGSimpleSettings` | Reading font, the two settings |
+| `ChatController.swift` | Text style for outgoing messages |
+| `ChatPresentationData.swift`, `Swiftgram/SGSimpleSettings` | Reading font, the text settings |
 
 New: `Swiftgram/SGAppGroupIdentifier/Sources/ZXCDataContainer*.swift`, `Swiftgram/ZXCText/`, `ZXCCorrectionTapeFont.swift`, `design/icons/`, `ci/zxcgram/`, `.github/workflows/zxcgram-*.yml`.
 
