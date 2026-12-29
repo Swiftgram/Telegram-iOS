@@ -303,6 +303,11 @@
 "ZXC.About.SourceCode" = "Source Code";
 /* %@ is the name of the app zxcgram is based on */
 "ZXC.About.Notice" = "zxcgram is an unofficial client. It uses the Telegram API and is not affiliated with Telegram. Based on the open source code of %@ and Telegram for iOS.";
+"ZXC.Deleted.Header" = "DELETED MESSAGES";
+"ZXC.Deleted.Save" = "Keep Deleted Messages";
+"ZXC.Deleted.SaveInBotChats" = "Also in Chats with Bots";
+"ZXC.Deleted.Mark" = "deleted";
+"ZXC.Deleted.Notice" = "A message that is deleted by others, or by you on another device, stays in the chat with a \"deleted\" mark. It is stored only on this device. To remove it, delete it here.\n\nOnly messages that this device received before they were deleted can be kept. A photo or a file stays only if it was downloaded. One-time and self-destructing messages, chats with auto-delete and secret chats are not kept.";
 "ZXC.Look.Header" = "APPEARANCE";
 "ZXC.Look.ChatCards" = "Chats as Cards";
 "ZXC.Text.Header" = "TEXT";

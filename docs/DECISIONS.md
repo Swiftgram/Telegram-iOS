@@ -54,7 +54,7 @@ All are off by default, in the zxcgram settings under "Text". The code is in `Sw
 
 ## Stage 2: the ghost mode
 
-Written on 2026-12-29. Not built and not checked on a device yet. Code: `Swiftgram/ZXCGhost` (its `CLAUDE.md` has the
+Written on 2026-12-29, confirmed by the user on the same iPhone on 2026-12-30 (run 5). Code: `Swiftgram/ZXCGhost` (its `CLAUDE.md` has the
 rules for changing it) and `Swiftgram/ZXCGhostUI`. Everything is off by default. The Telegram API Terms (1.4) forbid it.
 
 ### Which path is active
@@ -116,6 +116,33 @@ core. Both are covered. Typing, online and stories have one path each.
 - Registration dates and Swiftgram Pro purchases need Swiftgram's API and do not work. The Swiftgram Pro row is
   removed from the settings.
 
+## Deleted messages
+
+Not built and not checked on a device yet. The rule is `Swiftgram/ZXCDeletedMessages/TelegramCore/ZXCDeletedMessageRule.swift`,
+tested by the checks job. Written from scratch; no AyuGram code is used.
+
+| Decision | Why |
+|---|---|
+| The message stays in its place in the database with `ZXCDeletedMessageAttribute` | It keeps its media, reply and position, and needs no second storage or screen. |
+| Every place where TelegramCore learns that the server lost a message asks `zxcKeepDeletedMessages` | Updates, the history validation, the confirmation of history fills and the account reset would each remove a kept message otherwise. |
+| A kept message in a channel gets the channel's current pts | The history validation would ask about it without end. |
+| Kept messages are not reported as deleted | Players and notifications would act as if they were gone. |
+| Off by default; a separate switch for bots | Bots delete their menus all the time. |
+| Turning the setting off keeps what was kept | Only the user removes it, by hand, without a request to the server. |
+| One-time and self-destructing messages, chats with auto-delete and secret chats are never kept | The sender chose the timer in advance. **Never loosen this.** |
+| Forwarding, replying and pinning are not in a kept message's menu | The server no longer has it. |
+
+Limits:
+
+- The server does not say who deleted a message, so one deleted from your other device is kept too.
+- Only what this device stored before the deletion can be kept, and media only if it was downloaded.
+- An answer that was on its way during the deletion can overwrite the mark until the chat is checked again.
+- A chat's media counters may count a kept message.
+- "Clear history" and deleting the chat on this device remove the kept messages with the rest.
+
+After merging upstream, search TelegramCore for new callers of `_internal_deleteMessages` and `transaction.deleteMessages`
+that act on the server's word.
+
 ## Chat cards and the author's badge
 
 Not built and not checked on a device yet.
@@ -155,11 +182,13 @@ The repository has 26 symlinks. Without Developer Mode they are left out of the 
 | `PendingMessageManager.swift`, `ManagedSecretChatOutgoingOperations.swift` | Ghost mode: after sending |
 | `ChatContextMenus.swift`, `ChatListController.swift`, `ChatListV2HeaderModel.swift` | Ghost mode: menu item, button |
 | `TelegramCore`, `ChatListUI`, `ChatListV2Screen` (`BUILD`) | Ghost mode: dependencies |
+| `StateReplay+Messages.swift`, `StoredMessageConfirmation.swift`, `HistoryViewStateValidation.swift`, `DeleteMessagesInteractively.swift`, `AccountManager.swift`, `NotificationService.swift` | Deleted messages: keeping |
+| `StringForMessageTimestampStatus.swift`, `ChatInterfaceStateContextMenus.swift` | Deleted messages: mark, menu |
 | `ChatListItem.swift`, `ChatListNode.swift`, `ChatListV2PageData.swift` | Chats as cards |
 | `ChatListItem.swift`, `ContactsPeerItem.swift`, `ChatTitleView`, `PeerInfoHeaderNode.swift`, `ChatMessageBubbleItemNode.swift` | The author's badge |
 | `ChatPresentationData.swift`, `Swiftgram/SGSimpleSettings` | Reading font, the text settings |
 
-New: `Swiftgram/SGAppGroupIdentifier/Sources/ZXCDataContainer*.swift`, `Swiftgram/ZXCText/`, `Swiftgram/ZXCGhost/`, `Swiftgram/ZXCGhostUI/`, `ZXCCorrectionTapeFont.swift`, `design/icons/`, `design/badge/`, `design/chat-list/`, `Swiftgram/ZXCChatCards/`, `Swiftgram/ZXCBadge/`, `ci/zxcgram/`, `.github/workflows/zxcgram-*.yml`.
+New: `Swiftgram/SGAppGroupIdentifier/Sources/ZXCDataContainer*.swift`, `Swiftgram/ZXCText/`, `Swiftgram/ZXCGhost/`, `Swiftgram/ZXCGhostUI/`, `ZXCCorrectionTapeFont.swift`, `design/icons/`, `design/badge/`, `design/chat-list/`, `Swiftgram/ZXCDeletedMessages/`, `Swiftgram/ZXCChatCards/`, `Swiftgram/ZXCBadge/`, `ci/zxcgram/`, `.github/workflows/zxcgram-*.yml`.
 
 ## Credits
 

@@ -33,6 +33,7 @@ private enum SGControllerSection: Int32, SGItemListSection {
     case search
     case trending
     case zxcGhost
+    case zxcDeleted
     case zxcLook
     case zxcText
     case content
@@ -111,6 +112,8 @@ private enum SGBoolSetting: String {
     case zxcGhostHideStoryViews
     case zxcGhostOfflineAfterSending
     case zxcGhostReadOnReply
+    case zxcSaveDeleted
+    case zxcSaveDeletedInBotChats
     case zxcChatCards
     case zxcSendMonospace
     case zxcSendBold
@@ -199,6 +202,12 @@ private func SGControllerEntries(presentationData: PresentationData, callListSet
     entries.append(.toggle(id: id.count, section: .zxcGhost, settingName: .zxcGhostOfflineAfterSending, value: ghost.isOn(.offlineAfterSending), text: i18n("ZXC.Ghost.OfflineAfterSending", lang), enabled: ghost.isEnabled))
     entries.append(.toggle(id: id.count, section: .zxcGhost, settingName: .zxcGhostReadOnReply, value: ghost.isOn(.readOnReply), text: i18n("ZXC.Ghost.ReadOnReply", lang), enabled: ghost.hidesReads))
     entries.append(.notice(id: id.count, section: .zxcGhost, text: i18n("ZXC.Ghost.Notice", lang)))
+    
+    let savesDeleted = SGSimpleSettings.shared.zxcSaveDeleted
+    entries.append(.header(id: id.count, section: .zxcDeleted, text: i18n("ZXC.Deleted.Header", lang), badge: nil))
+    entries.append(.toggle(id: id.count, section: .zxcDeleted, settingName: .zxcSaveDeleted, value: savesDeleted, text: i18n("ZXC.Deleted.Save", lang), enabled: true))
+    entries.append(.toggle(id: id.count, section: .zxcDeleted, settingName: .zxcSaveDeletedInBotChats, value: SGSimpleSettings.shared.zxcSaveDeletedInBotChats, text: i18n("ZXC.Deleted.SaveInBotChats", lang), enabled: savesDeleted))
+    entries.append(.notice(id: id.count, section: .zxcDeleted, text: i18n("ZXC.Deleted.Notice", lang)))
     
     entries.append(.header(id: id.count, section: .zxcLook, text: i18n("ZXC.Look.Header", lang), badge: nil))
     entries.append(.toggle(id: id.count, section: .zxcLook, settingName: .zxcChatCards, value: SGSimpleSettings.shared.zxcChatCards, text: i18n("ZXC.Look.ChatCards", lang), enabled: true))
@@ -594,6 +603,11 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
                 SGSimpleSettings.shared.zxcSendMonospace = false
             }
             simplePromise.set(true)
+        case .zxcSaveDeleted:
+            SGSimpleSettings.shared.zxcSaveDeleted = value
+            simplePromise.set(true)
+        case .zxcSaveDeletedInBotChats:
+            SGSimpleSettings.shared.zxcSaveDeletedInBotChats = value
         case .zxcChatCards:
             SGSimpleSettings.shared.zxcChatCards = value
             askForRestart?()

@@ -8,6 +8,7 @@ on:
       - 'ci/zxcgram/**'
       - 'Swiftgram/SGAppGroupIdentifier/**'
       - 'Swiftgram/SGStrings/**'
+      - 'Swiftgram/ZXCDeletedMessages/**'
       - 'Swiftgram/ZXCGhost/**'
       - 'Swiftgram/ZXCText/**'
       - 'Telegram/BUILD'
@@ -45,6 +46,13 @@ jobs:
             Swiftgram/ZXCText/Sources/FormattingRanges.swift ci/zxcgram/tests/FormattingRangesTests.swift \
             -o "$RUNNER_TEMP/formatting-ranges-tests"
           "$RUNNER_TEMP/formatting-ranges-tests"
+
+      - name: Deleted messages
+        run: |
+          swiftc -swift-version 5 -warnings-as-errors -parse-as-library \
+            Swiftgram/ZXCDeletedMessages/TelegramCore/ZXCDeletedMessageRule.swift ci/zxcgram/tests/DeletedMessagesTests.swift \
+            -o "$RUNNER_TEMP/deleted-messages-tests"
+          "$RUNNER_TEMP/deleted-messages-tests"
 
       - name: Ghost mode
         run: |

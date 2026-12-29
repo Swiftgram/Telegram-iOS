@@ -809,6 +809,11 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         canReply = false
     }
     
+    if message.attributes.contains(where: { $0 is ZXCDeletedMessageAttribute }) { // MARK: zxcgram
+        canReply = false
+        canPin = false
+    }
+    
     if let peer = messages[0].peers[messages[0].id.peerId] {
         if peer.isDeleted {
             canPin = false
@@ -2835,7 +2840,9 @@ func chatAvailableMessageActionsImpl(engine: TelegramEngine, accountPeerId: Engi
                         }
                     }
                 }
-                if id.namespace == Namespaces.Message.EphemeralLocal {
+                if message.attributes.contains(where: { $0 is ZXCDeletedMessageAttribute }) { // MARK: zxcgram: the server no longer has it
+                    optionsMap[id]!.insert(.deleteLocally)
+                } else if id.namespace == Namespaces.Message.EphemeralLocal {
                     let isForwardingDisabled = (message.attributes.first(where: { $0 is EphemeralMessageAttribute }) as? EphemeralMessageAttribute)?.isForwardingDisabled ?? false
                     let isAction = message.media.contains(where: { $0 is TelegramMediaAction || $0 is TelegramMediaExpiredContent })
                     if !isForwardingDisabled && !message.containsSecretMedia && !isAction && !isCopyProtected && !isShareProtected && !(message.flags.isSending || message.flags.contains(.Failed)) {

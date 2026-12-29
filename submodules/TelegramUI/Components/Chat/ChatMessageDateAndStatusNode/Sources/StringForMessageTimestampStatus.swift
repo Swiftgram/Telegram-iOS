@@ -1,3 +1,4 @@
+import SGStrings // MARK: zxcgram
 import Foundation
 import TelegramCore
 import TelegramPresentationData
@@ -258,6 +259,10 @@ public func stringForMessageTimestampStatus(
         if let authorTitle = authorTitle, !authorTitle.isEmpty {
             dateText = "\(authorTitle), \(dateText)"
         }
+    }
+    
+    if message.attributes.contains(where: { $0 is ZXCDeletedMessageAttribute }) { // MARK: zxcgram
+        dateText = "\(i18n("ZXC.Deleted.Mark", strings.baseLanguageCode)) \(dateText)"
     }
     
     return dateText
