@@ -490,7 +490,7 @@ public final class StorySubscriptionsContext {
                                 
                                 transaction.setStoryItems(peerId: peerId, items: updatedPeerEntries)
                                 transaction.setPeerStoryState(peerId: peerId, state: Stories.PeerState(
-                                    maxReadId: maxReadId ?? 0
+                                    maxReadId: zxcGhostStoryReadMark(transaction: transaction, peerId: peerId, maxReadId: maxReadId ?? 0) // MARK: zxcgram
                                 ).postboxRepresentation)
                             }
                         }
@@ -3021,7 +3021,7 @@ public final class PeerExpiringStoryListContext {
                                 }
 
                                 transaction.setPeerStoryState(peerId: peerId, state: Stories.PeerState(
-                                    maxReadId: maxReadId ?? 0
+                                    maxReadId: zxcGhostStoryReadMark(transaction: transaction, peerId: peerId, maxReadId: maxReadId ?? 0) // MARK: zxcgram
                                 ).postboxRepresentation)
                             }
 

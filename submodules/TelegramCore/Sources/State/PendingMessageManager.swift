@@ -2207,6 +2207,7 @@ public final class PendingMessageManager {
     }
     
     private func applySentMessage(postbox: Postbox, stateManager: AccountStateManager, message: Message, content: PendingMessageUploadedContentAndReuploadInfo, result: Api.Updates) -> Signal<Void, NoError> {
+        zxcGhostDidSend(postbox: postbox, network: self.network, messages: [message]) // MARK: zxcgram
         stateManager.subtractPaidMessageStars(attributes: message.attributes)
         
         var apiMessage: Api.Message?
@@ -2264,6 +2265,7 @@ public final class PendingMessageManager {
     }
     
     private func applySentGroupMessages(postbox: Postbox, stateManager: AccountStateManager, messages: [Message], result: Api.Updates) -> Signal<Void, NoError> {
+        zxcGhostDidSend(postbox: postbox, network: self.network, messages: messages) // MARK: zxcgram
         var namespace = Namespaces.Message.Cloud
         // The price is per message: the request allowed `stars * messages.count`.
         for message in messages {

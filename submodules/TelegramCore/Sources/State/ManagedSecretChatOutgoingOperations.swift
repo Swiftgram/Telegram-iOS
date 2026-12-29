@@ -1775,6 +1775,9 @@ private func sendMessage(auxiliaryMethods: AccountAuxiliaryMethods, postbox: Pos
                     let decryptedMessage = boxedDecryptedMessage(transaction: transaction, message: message, globallyUniqueId: globallyUniqueId, uploadedFile: file, thumbnailData: thumbnailData, layer: layer)
                     return sendBoxedDecryptedMessage(postbox: postbox, network: network, peer: peer, state: state, operationIndex: tagLocalIndex, decryptedMessage: decryptedMessage, globallyUniqueId: globallyUniqueId, file: file, silent: message.muted, asService: wasDelivered, wasDelivered: wasDelivered)
                     |> mapToSignal { result in
+                        if case .message = result { // MARK: zxcgram
+                            zxcGhostDidSend(postbox: postbox, network: network, messages: [message])
+                        }
                         return postbox.transaction { transaction -> Void in
                             let forceRemove: Bool
                             switch result {

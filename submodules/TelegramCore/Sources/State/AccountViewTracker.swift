@@ -1,3 +1,4 @@
+import ZXCGhost // MARK: zxcgram
 import Foundation
 import Postbox
 import SwiftSignalKit
@@ -1006,6 +1007,7 @@ public final class AccountViewTracker {
     }
     
     public func updateSeenLiveLocationForMessageIds(messageIds: Set<MessageId>) {
+        if ZXCGhost.shared.current.hidesReads { return } // MARK: zxcgram
         self.queue.async { [self] in
             var addedMessageIds: [MessageId] = []
             let timestamp = Int32(CFAbsoluteTimeGetCurrent())

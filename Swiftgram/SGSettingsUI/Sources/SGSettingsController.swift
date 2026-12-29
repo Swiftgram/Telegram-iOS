@@ -3,6 +3,7 @@ import SGConfig
 import SGLogging
 import SGSimpleSettings
 import SGStrings
+import ZXCGhost // MARK: zxcgram
 import SGAPIToken
 
 import SGItemListUI
@@ -31,6 +32,7 @@ import UndoUI
 private enum SGControllerSection: Int32, SGItemListSection {
     case search
     case trending
+    case zxcGhost
     case zxcText
     case content
     case tabs
@@ -101,6 +103,13 @@ private enum SGBoolSetting: String {
     case compactFolderNames
     case allChatsHidden
     case defaultEmojisFirst
+    case zxcGhostEnabled
+    case zxcGhostHideReads
+    case zxcGhostHideOnline
+    case zxcGhostHideTyping
+    case zxcGhostHideStoryViews
+    case zxcGhostOfflineAfterSending
+    case zxcGhostReadOnReply
     case zxcSendMonospace
     case zxcSendBold
     case zxcSendItalic
@@ -178,6 +187,17 @@ private func SGControllerEntries(presentationData: PresentationData, callListSet
     }
     
     // MARK: zxcgram
+    let ghost = ZXCGhost.shared.current
+    entries.append(.header(id: id.count, section: .zxcGhost, text: i18n("ZXC.Ghost.Header", lang).uppercased(), badge: nil))
+    entries.append(.toggle(id: id.count, section: .zxcGhost, settingName: .zxcGhostEnabled, value: ghost.isOn(.enabled), text: i18n("ZXC.Ghost.Enabled", lang), enabled: true))
+    entries.append(.toggle(id: id.count, section: .zxcGhost, settingName: .zxcGhostHideReads, value: ghost.isOn(.hideReads), text: i18n("ZXC.Ghost.HideReads", lang), enabled: ghost.isEnabled))
+    entries.append(.toggle(id: id.count, section: .zxcGhost, settingName: .zxcGhostHideOnline, value: ghost.isOn(.hideOnline), text: i18n("ZXC.Ghost.HideOnline", lang), enabled: ghost.isEnabled))
+    entries.append(.toggle(id: id.count, section: .zxcGhost, settingName: .zxcGhostHideTyping, value: ghost.isOn(.hideTyping), text: i18n("ZXC.Ghost.HideTyping", lang), enabled: ghost.isEnabled))
+    entries.append(.toggle(id: id.count, section: .zxcGhost, settingName: .zxcGhostHideStoryViews, value: ghost.isOn(.hideStoryViews), text: i18n("ZXC.Ghost.HideStoryViews", lang), enabled: ghost.isEnabled))
+    entries.append(.toggle(id: id.count, section: .zxcGhost, settingName: .zxcGhostOfflineAfterSending, value: ghost.isOn(.offlineAfterSending), text: i18n("ZXC.Ghost.OfflineAfterSending", lang), enabled: ghost.isEnabled))
+    entries.append(.toggle(id: id.count, section: .zxcGhost, settingName: .zxcGhostReadOnReply, value: ghost.isOn(.readOnReply), text: i18n("ZXC.Ghost.ReadOnReply", lang), enabled: ghost.hidesReads))
+    entries.append(.notice(id: id.count, section: .zxcGhost, text: i18n("ZXC.Ghost.Notice", lang)))
+    
     entries.append(.header(id: id.count, section: .zxcText, text: i18n("ZXC.Text.Header", lang), badge: nil))
     entries.append(.toggle(id: id.count, section: .zxcText, settingName: .zxcSendMonospace, value: SGSimpleSettings.shared.zxcSendMonospace, text: i18n("ZXC.Text.SendMonospace", lang), enabled: true))
     entries.append(.toggle(id: id.count, section: .zxcText, settingName: .zxcSendBold, value: SGSimpleSettings.shared.zxcSendBold, text: i18n("ZXC.Text.SendBold", lang), enabled: true))
@@ -528,6 +548,27 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
         case .allChatsHidden:
             SGSimpleSettings.shared.allChatsHidden = value
             askForRestart?()
+        case .zxcGhostEnabled:
+            ZXCGhost.shared.set(.enabled, value)
+            simplePromise.set(true)
+        case .zxcGhostHideReads:
+            ZXCGhost.shared.set(.hideReads, value)
+            simplePromise.set(true)
+        case .zxcGhostHideOnline:
+            ZXCGhost.shared.set(.hideOnline, value)
+            simplePromise.set(true)
+        case .zxcGhostHideTyping:
+            ZXCGhost.shared.set(.hideTyping, value)
+            simplePromise.set(true)
+        case .zxcGhostHideStoryViews:
+            ZXCGhost.shared.set(.hideStoryViews, value)
+            simplePromise.set(true)
+        case .zxcGhostOfflineAfterSending:
+            ZXCGhost.shared.set(.offlineAfterSending, value)
+            simplePromise.set(true)
+        case .zxcGhostReadOnReply:
+            ZXCGhost.shared.set(.readOnReply, value)
+            simplePromise.set(true)
         case .zxcSendMonospace:
             SGSimpleSettings.shared.zxcSendMonospace = value
             if value {

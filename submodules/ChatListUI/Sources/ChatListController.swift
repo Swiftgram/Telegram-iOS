@@ -1,4 +1,6 @@
 import SGSimpleSettings // MARK: Swiftgram
+import ZXCGhost // MARK: zxcgram
+import ZXCGhostUI // MARK: zxcgram
 
 import Foundation
 import UIKit
@@ -7321,8 +7323,23 @@ private final class ChatListLocationContext {
         if let proxyButton = self.proxyButton {
             result.append(proxyButton)
         }
+        if let ghostButton = self.zxcGhostButton { // MARK: zxcgram
+            result.append(ghostButton)
+        }
         return result
     }
+    
+    // MARK: zxcgram
+    private var zxcGhostButton: NavigationBarComponent.Button? {
+        // No main button: the list is being edited.
+        guard case .chatList(.root) = self.location, self.rightButton != nil, let parentController = self.parentController, !parentController.previewing else {
+            return nil
+        }
+        return zxcGhostNavigationButton(context: self.context, present: { [weak parentController] controller in
+            parentController?.present(controller, in: .current)
+        })
+    }
+    private var zxcGhostDisposable: Disposable?
     
     private(set) var toolbar: Toolbar?
     
@@ -7353,6 +7370,14 @@ private final class ChatListLocationContext {
         self.context = context
         self.location = location
         self.parentController = parentController
+        
+        // MARK: zxcgram
+        if case .chatList(.root) = location {
+            self.zxcGhostDisposable = (ZXCGhost.shared.changes
+            |> deliverOnMainQueue).startStrict(next: { [weak self] _ in
+                self?.parentController?.requestLayout(transition: .immediate)
+            })
+        }
         
         let hasProxy = context.sharedContext.accountManager.sharedData(keys: [SharedDataKeys.proxySettings])
         |> map { sharedData -> (Bool, Bool) in
@@ -7721,6 +7746,7 @@ private final class ChatListLocationContext {
                                 
     deinit {
         self.titleDisposable?.dispose()
+        self.zxcGhostDisposable?.dispose() // MARK: zxcgram
         self.stateDisposable?.dispose()
         self.networkStatusAnnouncementTimer?.invalidate()
     }

@@ -8,6 +8,7 @@ on:
       - 'ci/zxcgram/**'
       - 'Swiftgram/SGAppGroupIdentifier/**'
       - 'Swiftgram/SGStrings/**'
+      - 'Swiftgram/ZXCGhost/**'
       - 'Swiftgram/ZXCText/**'
       - 'Telegram/BUILD'
       - 'Telegram/Telegram-iOS/**'
@@ -44,3 +45,10 @@ jobs:
             Swiftgram/ZXCText/Sources/FormattingRanges.swift ci/zxcgram/tests/FormattingRangesTests.swift \
             -o "$RUNNER_TEMP/formatting-ranges-tests"
           "$RUNNER_TEMP/formatting-ranges-tests"
+
+      - name: Ghost mode
+        run: |
+          swiftc -swift-version 5 -warnings-as-errors -parse-as-library \
+            Swiftgram/ZXCGhost/Sources/GhostSettings.swift Swiftgram/ZXCGhost/Sources/GhostReads.swift \
+            ci/zxcgram/tests/GhostTests.swift -o "$RUNNER_TEMP/ghost-tests"
+          "$RUNNER_TEMP/ghost-tests"

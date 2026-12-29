@@ -1,4 +1,6 @@
 import SGSimpleSettings // MARK: Swiftgram
+import ZXCGhost // MARK: zxcgram
+import ZXCGhostUI // MARK: zxcgram
 import Foundation
 import UIKit
 import AsyncDisplayKit
@@ -62,8 +64,23 @@ final class ChatListV2HeaderModel {
         if let settingsButton = self.sgSettingsButton { // MARK: Swiftgram
             result.append(settingsButton) // MARK: Swiftgram
         } // MARK: Swiftgram
+        if let ghostButton = self.zxcGhostButton { // MARK: zxcgram
+            result.append(ghostButton)
+        }
         return result
     }
+
+    // MARK: zxcgram
+    private var zxcGhostButton: NavigationBarComponent.Button? {
+        // No main button: the list is being edited.
+        guard case .chatList(.root) = self.location, self.rightButton != nil, let screen = self.screen, !screen.previewing else {
+            return nil
+        }
+        return zxcGhostNavigationButton(context: self.context, present: { [weak screen] controller in
+            screen?.present(controller, in: .current)
+        })
+    }
+    private var zxcGhostDisposable: Disposable?
 
     // MARK: Swiftgram
     private var sgSettingsButton: NavigationBarComponent.Button? {
@@ -97,6 +114,14 @@ final class ChatListV2HeaderModel {
         self.context = context
         self.location = location
         self.screen = screen
+
+        // MARK: zxcgram
+        if case .chatList(.root) = location {
+            self.zxcGhostDisposable = (ZXCGhost.shared.changes
+            |> deliverOnMainQueue).startStrict(next: { [weak self] _ in
+                self?.screen?.headerContentUpdated(transition: .immediate)
+            })
+        }
 
         let hasProxy = context.sharedContext.accountManager.sharedData(keys: [SharedDataKeys.proxySettings])
         |> map { sharedData -> (Bool, Bool) in
@@ -564,6 +589,7 @@ final class ChatListV2HeaderModel {
 
     deinit {
         self.titleDisposable?.dispose()
+        self.zxcGhostDisposable?.dispose() // MARK: zxcgram
         self.stateDisposable?.dispose()
         self.networkStatusAnnouncementTimer?.invalidate()
     }

@@ -92,9 +92,10 @@ public func chatContextMenuItems(context: AccountContext, peerId: EnginePeer.Id,
             TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId),
             TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: false),
             TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: true)
-        )
+        ),
+        context.engine.messages.zxcHasWithheldReads(peerId: peerId, threadId: nil) // MARK: zxcgram
     )
-    |> mapToSignal { peerGroup, recentlySearchedPeers, limitsData -> Signal<[ContextMenuItem], NoError> in
+    |> mapToSignal { peerGroup, recentlySearchedPeers, limitsData, zxcHasWithheldReads -> Signal<[ContextMenuItem], NoError> in
         let location: TogglePeerChatPinnedLocation
         if case let .chatList(filter) = source, let chatFilter = filter {
             location = .filter(chatFilter.id)
@@ -368,6 +369,13 @@ public func chatContextMenuItems(context: AccountContext, peerId: EnginePeer.Id,
                         }
                         
                         if !isCommunity {
+                            // MARK: zxcgram: read here, but the ghost mode did not tell the server
+                            if zxcHasWithheldReads && !isUnread {
+                                items.append(.action(ContextMenuActionItem(text: strings.ChatList_Context_MarkAsRead, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/MarkAsRead"), color: theme.contextMenu.primaryColor) }, action: { _, f in
+                                    let _ = context.engine.messages.zxcSendWithheldReads(peerId: peerId, threadId: nil).startStandalone()
+                                    f(.default)
+                                })))
+                            }
                             if isUnread {
                                 items.append(.action(ContextMenuActionItem(text: strings.ChatList_Context_MarkAsRead, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/MarkAsRead"), color: theme.contextMenu.primaryColor) }, action: { _, f in
                                     let _ = context.engine.messages.togglePeersUnreadMarkInteractively(peerIds: [peerId], setToValue: nil).startStandalone()
@@ -615,13 +623,14 @@ public func chatForumTopicMenuItems(context: AccountContext, peerId: EnginePeer.
     let presentationData = context.sharedContext.currentPresentationData.with({ $0 })
     let strings = presentationData.strings
 
-    return context.engine.data.get(
+    return combineLatest(context.engine.data.get(
         TelegramEngine.EngineData.Item.Peer.Peer(id: peerId),
         TelegramEngine.EngineData.Item.Peer.NotificationSettings(id: peerId),
         TelegramEngine.EngineData.Item.Peer.ThreadData(id: peerId, threadId: threadId),
         TelegramEngine.EngineData.Item.NotificationSettings.Global()
-    )
-    |> mapToSignal { [chatListController] peer, peerNotificationSettings, threadData, globalNotificationSettings -> Signal<[ContextMenuItem], NoError> in
+    ), context.engine.messages.zxcHasWithheldReads(peerId: peerId, threadId: threadId)) // MARK: zxcgram
+    |> mapToSignal { [chatListController] data, zxcHasWithheldReads -> Signal<[ContextMenuItem], NoError> in
+        let (peer, peerNotificationSettings, threadData, globalNotificationSettings) = data
         guard let peer else {
             return .single([])
         }
@@ -689,6 +698,13 @@ public func chatForumTopicMenuItems(context: AccountContext, peerId: EnginePeer.
             isUnread = true
         }
         
+        // MARK: zxcgram: read here, but the ghost mode did not tell the server
+        if zxcHasWithheldReads && !isUnread {
+            items.append(.action(ContextMenuActionItem(text: strings.ChatList_Context_MarkAsRead, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/MarkAsRead"), color: theme.contextMenu.primaryColor) }, action: { _, f in
+                let _ = context.engine.messages.zxcSendWithheldReads(peerId: peerId, threadId: threadId).startStandalone()
+                f(.default)
+            })))
+        }
         if isUnread {
             items.append(.action(ContextMenuActionItem(text: strings.ChatList_Context_MarkAsRead, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/MarkAsRead"), color: theme.contextMenu.primaryColor) }, action: { _, f in
                 let _ = context.engine.messages.markForumThreadAsRead(peerId: peerId, threadId: threadId).startStandalone()

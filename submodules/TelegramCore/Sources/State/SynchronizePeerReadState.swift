@@ -1,3 +1,4 @@
+import ZXCGhost // MARK: zxcgram
 import Foundation
 import Postbox
 internal import TelegramApi
@@ -281,7 +282,7 @@ private func validatePeerReadState(network: Network, postbox: Postbox, stateMana
     return maybeAppliedReadState
 }
 
-private func pushPeerReadState(network: Network, postbox: Postbox, stateManager: AccountStateManager, peerId: PeerId, readState: PeerReadState) -> Signal<PeerReadState, PeerReadStateValidationError> {
+private func pushPeerReadState(network: Network, postbox: Postbox, stateManager: AccountStateManager, peerId: PeerId, readState: PeerReadState, ghost: GhostReadPush /* MARK: zxcgram */) -> Signal<PeerReadState, PeerReadStateValidationError> {
     if peerId.namespace == Namespaces.Peer.SecretChat {
         // Decide whether a request is needed before looking the peer up: inputSecretChat fails
         // with .retry when the peer is not a TelegramSecretChat, which would respin an operation
@@ -293,7 +294,7 @@ private func pushPeerReadState(network: Network, postbox: Postbox, stateManager:
         // several paths schedule a push without moving it - marking the chat unread, or a
         // bare .Push that no read state change accompanied. Its zero date is not one the
         // server accepts: it answers MAX_DATE_INVALID, and there is nothing to report.
-        if maxIncomingReadIndex.timestamp <= 0 {
+        if maxIncomingReadIndex.timestamp <= 0 || ghost == .withhold /* MARK: zxcgram */ {
             return .single(readState)
         }
         return inputSecretChat(postbox: postbox, peerId: peerId)
@@ -330,6 +331,7 @@ private func pushPeerReadState(network: Network, postbox: Postbox, stateManager:
                     |> mapToSignal { _ -> Signal<Void, NoError> in
                         return .complete()
                     }
+                    if ghost == .withhold { pushSignal = .complete() } // MARK: zxcgram
                     if markedUnread {
                         pushSignal = pushSignal
                         |> then(readStateRequestRetryingTransientErrors(network.request(Api.functions.messages.markDialogUnread(flags: 1 << 0, parentPeer: nil, peer: .inputDialogPeer(.init(peer: inputPeer)))), describe: { "\(peerId): markDialogUnread" })
@@ -362,6 +364,7 @@ private func pushPeerReadState(network: Network, postbox: Postbox, stateManager:
                         }
                         return .complete()
                     }
+                    if ghost == .withhold { pushSignal = .complete() } // MARK: zxcgram
 
                     if markedUnread {
                         pushSignal = pushSignal
@@ -399,11 +402,11 @@ func pushedReadStateCoversLocalMark(local: PeerReadState, pushed: PeerReadState)
 }
 
 private func pushPeerReadState(network: Network, postbox: Postbox, stateManager: AccountStateManager, peerId: PeerId, willValidate: Bool) -> Signal<Never, PeerReadStateValidationError> {
-    let currentReadState = postbox.transaction { transaction -> (MessageId.Namespace, PeerReadState)? in
+    let currentReadState = postbox.transaction { transaction -> (MessageId.Namespace, PeerReadState, GhostReadPush)? in // MARK: zxcgram
         if let readStates = transaction.getPeerReadStates(peerId) {
             for (namespace, readState) in readStates {
                 if namespace == Namespaces.Message.Cloud || namespace == Namespaces.Message.SecretIncoming {
-                    return (namespace, readState)
+                    return (namespace, readState, zxcGhostReadPush(transaction: transaction, peerId: peerId, readState: readState)) // MARK: zxcgram
                 }
             }
         }
@@ -412,10 +415,12 @@ private func pushPeerReadState(network: Network, postbox: Postbox, stateManager:
     
     let pushedState = currentReadState
     |> mapToSignalPromotingError { namespaceAndReadState -> Signal<(MessageId.Namespace, PeerReadState), PeerReadStateValidationError> in
-        if let (namespace, readState) = namespaceAndReadState {
-            return pushPeerReadState(network: network, postbox: postbox, stateManager: stateManager, peerId: peerId, readState: readState)
-            |> map { updatedReadState -> (MessageId.Namespace, PeerReadState) in
-                return (namespace, updatedReadState)
+        if let (namespace, readState, ghost) = namespaceAndReadState { // MARK: zxcgram
+            return pushPeerReadState(network: network, postbox: postbox, stateManager: stateManager, peerId: peerId, readState: zxcGhostLimited(readState, ghost), ghost: ghost)
+            |> zxcGhostReadSent(postbox: postbox, peerId: peerId, push: ghost)
+            |> map { _ -> (MessageId.Namespace, PeerReadState) in
+                // MARK: zxcgram: a withheld read settles the operation too, or it would be pushed again without end.
+                return (namespace, readState)
             }
         } else if willValidate {
             // Validation runs next and owns the confirm; leave the operation in place so it

@@ -1,3 +1,4 @@
+import ZXCGhost // MARK: zxcgram
 import Foundation
 import Postbox
 import SwiftSignalKit
@@ -128,22 +129,30 @@ private let syncCoreReadStatePeerNotStored = SyncCoreRequestError.definite(code:
 
 /// A chat's push: its local read state, read now, sent once.
 private func syncCorePeerReadPush(postbox: Postbox, network: Network, peerId: PeerId, addUpdateGroups: @escaping ([UpdateGroup]) -> Void) -> Signal<SyncCoreReadStateAnswer, NoError> {
-    return postbox.transaction { transaction -> (Peer?, (MessageId.Namespace, PeerReadState)?) in
-        return (transaction.getPeer(peerId), syncCoreLocalReadState(transaction: transaction, peerId: peerId))
+    return postbox.transaction { transaction -> (Peer?, (MessageId.Namespace, PeerReadState)?, GhostReadPush) in // MARK: zxcgram
+        let peer = transaction.getPeer(peerId)
+        let local = syncCoreLocalReadState(transaction: transaction, peerId: peerId)
+        var ghost: GhostReadPush = .untouched
+        if let peer, peerKeepsReadState(peer), let (_, readState) = local {
+            ghost = zxcGhostReadPush(transaction: transaction, peerId: peerId, readState: readState)
+        }
+        return (peer, local, ghost)
     }
-    |> mapToSignal { peer, local -> Signal<SyncCoreReadStateAnswer, NoError> in
+    |> mapToSignal { peer, local, ghost -> Signal<SyncCoreReadStateAnswer, NoError> in
         guard let peer else {
             return .single(.failed(error: syncCoreReadStatePeerNotStored))
         }
-        guard peerKeepsReadState(peer), let (namespace, readState) = local else {
+        guard peerKeepsReadState(peer), let (namespace, localReadState) = local else {
             return .single(.pushed(content: SyncCoreReadStateAnswerBox(.nothing)))
         }
-        let pushed = SyncCoreReadStateAnswerBox(.pushed(namespace: namespace, state: readState))
+        // MARK: zxcgram: a withheld read settles the operation too, or it would be pushed again without end.
+        let pushed = SyncCoreReadStateAnswerBox(.pushed(namespace: namespace, state: localReadState))
+        let readState = zxcGhostLimited(localReadState, ghost)
         let sent: Signal<Void, SyncCoreRequestError>
         if peerId.namespace == Namespaces.Peer.SecretChat {
             // A read date of zero (nothing read yet, or a push no read accompanied) is not one the server takes
             // (MAX_DATE_INVALID): nothing to send, as on the old path.
-            guard case let .indexBased(maxIncomingReadIndex, _, _, _) = readState, maxIncomingReadIndex.timestamp > 0 else {
+            guard case let .indexBased(maxIncomingReadIndex, _, _, _) = readState, maxIncomingReadIndex.timestamp > 0, ghost != .withhold /* MARK: zxcgram */ else {
                 return .single(.pushed(content: pushed))
             }
             guard let inputPeer = apiInputSecretChat(peer) else {
@@ -162,6 +171,8 @@ private func syncCorePeerReadPush(postbox: Postbox, network: Network, peerId: Pe
             }
             let read: Signal<Void, SyncCoreRequestError>
             switch inputPeer {
+            case _ where ghost == .withhold: // MARK: zxcgram
+                read = .single(Void())
             case let .inputPeerChannel(inputPeerChannelData):
                 read = syncCoreReadStateRequest(network.request(Api.functions.channels.readHistory(channel: Api.InputChannel.inputChannel(.init(channelId: inputPeerChannelData.channelId, accessHash: inputPeerChannelData.accessHash)), maxId: maxIncomingReadId)))
                 |> map { _ -> Void in
@@ -190,6 +201,7 @@ private func syncCorePeerReadPush(postbox: Postbox, network: Network, peerId: Pe
             }
         }
         return syncCoreReadStateAnswer(sent
+        |> zxcGhostReadSent(postbox: postbox, peerId: peerId, push: ghost) // MARK: zxcgram
         |> map { _ -> SyncCoreReadStateAnswer in
             return .pushed(content: pushed)
         })
@@ -279,35 +291,39 @@ private enum SyncCoreThreadReadRequest {
 /// `messages.readDiscussion` otherwise (`PendingThreadReads.swift`). A chat or sub-peer that is not stored or cannot be
 /// named is a definite answer (the old path drops it, logged).
 private func syncCoreThreadReadPush(postbox: Postbox, network: Network, peerId: PeerId, threadId: Int64, maxId: Int32) -> Signal<SyncCoreReadStateAnswer, NoError> {
-    return postbox.transaction { transaction -> SyncCoreThreadReadRequest? in
+    return postbox.transaction { transaction -> (SyncCoreThreadReadRequest?, GhostReadPush) in // MARK: zxcgram
         guard let peer = transaction.getPeer(peerId), let inputPeer = apiInputPeer(peer) else {
-            return nil
+            return (nil, .untouched)
         }
+        let ghost = zxcGhostReadPush(transaction: transaction, peerId: peerId, threadId: threadId, mark: maxId) // MARK: zxcgram
         if peer.isMonoForum {
             guard let subPeer = transaction.getPeer(PeerId(threadId)).flatMap(apiInputPeer) else {
-                return nil
+                return (nil, .untouched)
             }
-            return .savedHistory(inputPeer, subPeer)
+            return (.savedHistory(inputPeer, subPeer), ghost)
         }
-        return .discussion(inputPeer)
+        return (.discussion(inputPeer), ghost)
     }
-    |> mapToSignal { request -> Signal<SyncCoreReadStateAnswer, NoError> in
+    |> mapToSignal { request, ghost -> Signal<SyncCoreReadStateAnswer, NoError> in
         let sent: Signal<Void, SyncCoreRequestError>
         switch request {
+        case _ where ghost == .withhold: // MARK: zxcgram
+            sent = .single(Void())
         case nil:
             return .single(.failed(error: .definite(code: 0, description: "the chat or its sub-peer is not stored or cannot be named")))
         case let .discussion(inputPeer)?:
-            sent = syncCoreReadStateRequest(network.request(Api.functions.messages.readDiscussion(peer: inputPeer, msgId: Int32(clamping: threadId), readMaxId: maxId)))
+            sent = syncCoreReadStateRequest(network.request(Api.functions.messages.readDiscussion(peer: inputPeer, msgId: Int32(clamping: threadId), readMaxId: ghost.limiting(maxId))))
             |> map { _ -> Void in
                 return Void()
             }
         case let .savedHistory(inputPeer, subPeer)?:
-            sent = syncCoreReadStateRequest(network.request(Api.functions.messages.readSavedHistory(parentPeer: inputPeer, peer: subPeer, maxId: maxId)))
+            sent = syncCoreReadStateRequest(network.request(Api.functions.messages.readSavedHistory(parentPeer: inputPeer, peer: subPeer, maxId: ghost.limiting(maxId))))
             |> map { _ -> Void in
                 return Void()
             }
         }
         return syncCoreReadStateAnswer(sent
+        |> zxcGhostReadSent(postbox: postbox, peerId: peerId, threadId: threadId, push: ghost) // MARK: zxcgram
         |> map { _ -> SyncCoreReadStateAnswer in
             return .pushed(content: SyncCoreReadStateAnswerBox(.threadPushed(maxId: maxId)))
         })

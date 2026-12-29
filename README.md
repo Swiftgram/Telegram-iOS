@@ -3,7 +3,7 @@
 An unofficial Telegram client for iOS, based on [Swiftgram](https://github.com/Swiftgram/Telegram-iOS). It uses the
 Telegram API and is not affiliated with Telegram or Swiftgram.
 
-- **Risk.** A ghost mode is planned, and the [Telegram API Terms](https://core.telegram.org/api/terms) (1.4) forbid it.
+- **Risk.** The ghost mode, off by default, breaks the [Telegram API Terms](https://core.telegram.org/api/terms) (1.4).
   Telegram may switch off the app's `api_id` or limit the accounts that use it.
 - **No push notifications** when the app is signed with a free Apple ID: Apple does not grant them. The official app
   can stay installed for notifications.

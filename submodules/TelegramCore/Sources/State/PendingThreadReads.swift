@@ -1,3 +1,4 @@
+import ZXCGhost // MARK: zxcgram
 import Foundation
 import Postbox
 import SwiftSignalKit
@@ -84,36 +85,40 @@ private enum ThreadReadRequest {
 /// definite answer, or a chat or sub-peer that is not stored or cannot be named, drops it, logged.
 private func pushThreadRead(postbox: Postbox, network: Network, item: PendingThreadReads.Item) -> Signal<Never, NoError> {
     let peerId = PeerId(item.peerId)
-    return postbox.transaction { transaction -> ThreadReadRequest? in
+    return postbox.transaction { transaction -> (ThreadReadRequest?, GhostReadPush) in // MARK: zxcgram
         guard let peer = transaction.getPeer(peerId), let inputPeer = apiInputPeer(peer) else {
-            return nil
+            return (nil, .untouched)
         }
+        let ghost = zxcGhostReadPush(transaction: transaction, peerId: peerId, threadId: item.threadId, mark: item.maxId) // MARK: zxcgram
         if peer.isMonoForum {
             guard let subPeer = transaction.getPeer(PeerId(item.threadId)).flatMap(apiInputPeer) else {
-                return nil
+                return (nil, .untouched)
             }
-            return .savedHistory(inputPeer, subPeer)
+            return (.savedHistory(inputPeer, subPeer), ghost)
         }
-        return .discussion(inputPeer)
+        return (.discussion(inputPeer), ghost)
     }
-    |> mapToSignal { request -> Signal<Never, NoError> in
+    |> mapToSignal { request, ghost -> Signal<Never, NoError> in
         let sent: Signal<Void, NoError>
         switch request {
+        case _ where ghost == .withhold: // MARK: zxcgram
+            sent = .single(Void())
         case nil:
             Logger.shared.log("SynchronizePeerReadStates", "\(peerId) thread \(item.threadId): read to \(item.maxId) cannot be sent (the chat is not stored or cannot be named); dropped")
             sent = .single(Void())
         case let .discussion(inputPeer)?:
-            sent = readStateRequestRetryingTransientErrors(network.request(Api.functions.messages.readDiscussion(peer: inputPeer, msgId: Int32(clamping: item.threadId), readMaxId: item.maxId)), describe: { "\(peerId) thread \(item.threadId): messages.readDiscussion(\(item.maxId))" })
+            sent = readStateRequestRetryingTransientErrors(network.request(Api.functions.messages.readDiscussion(peer: inputPeer, msgId: Int32(clamping: item.threadId), readMaxId: ghost.limiting(item.maxId))), describe: { "\(peerId) thread \(item.threadId): messages.readDiscussion(\(item.maxId))" })
             |> map { _ -> Void in
                 return Void()
             }
         case let .savedHistory(inputPeer, subPeer)?:
-            sent = readStateRequestRetryingTransientErrors(network.request(Api.functions.messages.readSavedHistory(parentPeer: inputPeer, peer: subPeer, maxId: item.maxId)), describe: { "\(peerId) thread \(item.threadId): messages.readSavedHistory(\(item.maxId))" })
+            sent = readStateRequestRetryingTransientErrors(network.request(Api.functions.messages.readSavedHistory(parentPeer: inputPeer, peer: subPeer, maxId: ghost.limiting(item.maxId))), describe: { "\(peerId) thread \(item.threadId): messages.readSavedHistory(\(item.maxId))" })
             |> map { _ -> Void in
                 return Void()
             }
         }
         return sent
+        |> zxcGhostReadSent(postbox: postbox, peerId: peerId, threadId: item.threadId, push: ghost) // MARK: zxcgram
         |> mapToSignal { _ -> Signal<Never, NoError> in
             return postbox.transaction { transaction -> Void in
                 removePendingThreadRead(transaction: transaction, item: item)

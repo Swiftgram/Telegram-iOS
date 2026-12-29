@@ -9,6 +9,7 @@ sgdeps = [
     "//Swiftgram/SGGHSettingsScheme:SGGHSettingsScheme",
     "//Swiftgram/SGConfig:SGConfig",
     "//Swiftgram/SGLogging:SGLogging",
+    "//Swiftgram/ZXCGhost:ZXCGhost", # MARK: zxcgram
 ]
 
 sgsrc = [
@@ -17,6 +18,7 @@ sgsrc = [
     "//Swiftgram/SGServerSuggestions:SGServerSuggestions",
     "//Swiftgram/SGTranslate:SGTranslate",
     "//Swiftgram/SGLocalizationInfoExtension:SGLocalizationInfoExtension",
+    "//Swiftgram/ZXCGhost:ZXCGhostTelegramCore", # MARK: zxcgram
     #
 ]
 

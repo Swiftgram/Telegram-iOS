@@ -51,6 +51,59 @@ All are off by default, in the zxcgram settings under "Text". The code is in `Sw
 | Bold stays in the system font, italic is slanted | The font has a single style. Messages sent in bold are therefore not shown in Correction Tape. |
 | The font needs a restart and covers message text only | Chats keep prepared fonts. Rich messages, polls, quotes and the News feed's rich posts have fonts of their own. |
 
+## Stage 2: the ghost mode
+
+Written on 2026-12-29. Not built and not checked on a device yet. Code: `Swiftgram/ZXCGhost` (its `CLAUDE.md` has the
+rules for changing it) and `Swiftgram/ZXCGhostUI`. Everything is off by default. The Telegram API Terms (1.4) forbid it.
+
+### Which path is active
+
+Reads have two paths. The old one is the default; the server key `ios_lean_sync_core` switches an account to the Lean
+core. Both are covered. Typing, online and stories have one path each.
+
+### Calls
+
+| Call | What the other side sees | Hidden |
+|---|---|---|
+| `messages.readHistory`, `channels.readHistory` | Two check marks | Yes, both paths |
+| `messages.readDiscussion`, `messages.readSavedHistory` | Read topics, comments, channel direct messages | Yes, both paths |
+| `messages.readEncryptedHistory` | Two check marks in a secret chat | Yes, both paths |
+| `messages.readMessageContents`, `channels.readMessageContents` for a voice or video message | It was played | Yes, with reads |
+| The same for one-time and self-destructing media | It was opened | **No, on purpose** |
+| The same for a mention or a reaction | Nothing: it clears your own counter | No |
+| `readMessagesContent` in a secret chat | It was played; the timer starts | Only for messages without a timer |
+| `messages.readMessageContents` for a live location | It was seen | Yes, with reads |
+| `account.updateStatus(offline: false)` | "Online" | Yes |
+| `messages.setTyping`, `messages.setEncryptedTyping` | Typing, recording, uploading, choosing a sticker | Yes |
+| The same while speaking in a group call | The speaking indicator | No: the call shows you anyway |
+| `messages.setTyping` that stops a bot's answer | The bot stops writing | No: you press the button |
+| `stories.readStories`, `stories.incrementStoryViews` | You in the list of viewers | Yes |
+| `messages.markDialogUnread` | Nothing | No |
+| `messages.getMessagesViews` | A channel post's view count, without a name | No |
+| Messages, reactions, calls, poll votes, joining a group | You are active | No, and the settings say so |
+
+### Decisions
+
+| Decision | Why |
+|---|---|
+| A withheld read finishes its operation as if it had been sent | The chat is read here, and neither path repeats the push or the validation. |
+| Withheld reads are stored per chat and topic, and stay withheld when the mode is turned off | Otherwise the next synchronization would send them without the user's action. |
+| With the mode off, reading newer messages sends the read | It is the user's own action. Telegram has a single mark, so the earlier messages become read too. |
+| "Mark as Read" in the chat's and the topic's menu, and the swipe, send the read even in the ghost mode | An explicit action. The permission is stored until the server has the read, so a restart does not lose it. |
+| Story views are dropped, not stored | Nothing to send later. A story's ring may come back after the mode is turned off. |
+| "Mark Read When Replying" reads the chat, but in a forum only the topic | The reply is visible only there. |
+| The main switch turns on the four hiding switches when none was chosen | One tap in the chat list has to do something. |
+| The switches are the same for all accounts | One indicator in the chat list. |
+
+### Limits
+
+- A chat that the server still counts as unread stays unread on your other devices.
+- A mention in a voice message: the mention's counter may come back from the server, since clearing it would also tell
+  that the message was played.
+- "Go Offline After Sending" without "Hide Online" lasts until the app reports "online" again, within 30 seconds.
+- Telegram itself may show a user online for a moment after a message, a reaction or a call.
+- A channel's unread mark ("Mark as Unread") is sent as usual: only your own devices see it.
+
 ## Known limits
 
 - The passcode lock keeps its secret in the app group's keychain. Without the group it probably cannot be set. The
@@ -80,9 +133,18 @@ The repository has 26 symlinks. Without Developer Mode they are left out of the 
 | `Swiftgram/SGSettingsUI`, `Swiftgram/SGStrings` | "About" section, name, menu icons |
 | `SGPeerInfoRows`, `SGTelegramUIExtensions`, `SettingsRowViews.swift`, `WebBrowserSettingsController.swift`, `PlatformRestrictionMatching.swift`, `PeerUtils.swift`, `SGChatMediaEditorTelescope.swift`, `TGMediaPickerGalleryVideoItemView.m` | Name; `zxcgram://` links |
 | `ChatController.swift` | Text style for outgoing messages |
+| `SynchronizePeerReadState.swift`, `PendingThreadReads.swift`, `SyncCoreReadStateExecutors.swift` | Ghost mode: reads |
+| `ApplyMaxReadIndexInteractively.swift` | Ghost mode: "Mark as Read" sends |
+| `ReplyThreadHistory.swift` | Ghost mode: no unread count from the server for a hidden read |
+| `MarkMessageContentAsConsumedInteractively.swift`, `AccountViewTracker.swift` | Ghost mode: played messages, live locations |
+| `Account.swift`, `ManagedLocalInputActivities.swift` | Ghost mode: online, typing |
+| `ManagedSynchronizeViewStoriesOperations.swift`, `Stories.swift`, `StoryListContext.swift` | Ghost mode: stories |
+| `PendingMessageManager.swift`, `ManagedSecretChatOutgoingOperations.swift` | Ghost mode: after sending |
+| `ChatContextMenus.swift`, `ChatListController.swift`, `ChatListV2HeaderModel.swift` | Ghost mode: menu item, button |
+| `TelegramCore`, `ChatListUI`, `ChatListV2Screen` (`BUILD`) | Ghost mode: dependencies |
 | `ChatPresentationData.swift`, `Swiftgram/SGSimpleSettings` | Reading font, the text settings |
 
-New: `Swiftgram/SGAppGroupIdentifier/Sources/ZXCDataContainer*.swift`, `Swiftgram/ZXCText/`, `ZXCCorrectionTapeFont.swift`, `design/icons/`, `ci/zxcgram/`, `.github/workflows/zxcgram-*.yml`.
+New: `Swiftgram/SGAppGroupIdentifier/Sources/ZXCDataContainer*.swift`, `Swiftgram/ZXCText/`, `Swiftgram/ZXCGhost/`, `Swiftgram/ZXCGhostUI/`, `ZXCCorrectionTapeFont.swift`, `design/icons/`, `ci/zxcgram/`, `.github/workflows/zxcgram-*.yml`.
 
 ## Credits
 
