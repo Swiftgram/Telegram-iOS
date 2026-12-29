@@ -35,7 +35,7 @@ and the login after a restart of the app and of the phone.
 | The icons are original drawings (`design/icons`) | The demon is inspired by fan art of a game character; the picture itself is not used. |
 | The checks job runs on Linux | GitHub had no macOS machine for nine attempts in a row. The build repeats the script tests on macOS. |
 
-Confirmed on 2026-12-29 on the same iPhone, with monospace and the reading font; bold and italic were added later.
+Confirmed on 2026-12-29 on the same iPhone, with monospace and the reading font. Bold and italic, added later, were confirmed the same day (build 100003).
 
 ### Text settings (asked for during stage 1)
 
