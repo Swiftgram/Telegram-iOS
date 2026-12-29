@@ -167,22 +167,8 @@ func sgPeerInfoSettingsItems(context: AccountContext, paymentsEnabled: Bool, pre
         swiftgramLabel = .none
     }
 
-    let hasNewProFeatures = {
-        return false
-    }
-    let swiftgramProLabel: PeerInfoScreenDisclosureItem.Label
-    if hasNewProFeatures() {
-        swiftgramProLabel = .titleBadge(presentationData.strings.Settings_New, presentationData.theme.list.itemAccentColor)
-    } else {
-        swiftgramProLabel = .none
-    }
-
     var items: [PeerInfoScreenItem] = []
-    if paymentsEnabled || context.sharedContext.immediateSGStatus.status > 1 {
-        items.append(PeerInfoScreenDisclosureItem(id: 0, label: swiftgramProLabel, text: "Swiftgram Pro", icon: PresentationResourcesSettings.swiftgramPro, action: {
-            interaction.openSettings(.swiftgramPro)
-        }))
-    }
+    // MARK: zxcgram: no Swiftgram Pro row, its purchases need Swiftgram's API
     items.append(PeerInfoScreenDisclosureItem(id: 1, label: swiftgramLabel, text: "zxcgram", icon: PresentationResourcesSettings.swiftgram, action: {
         interaction.openSettings(.swiftgram)
     }))

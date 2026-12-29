@@ -316,7 +316,7 @@ func settingsFacts(data: PeerInfoScreenData, context: AccountContext) -> Setting
     // MARK: Swiftgram
     let webSettings = (data.appConfiguration ?? appConfiguration).sgWebSettings.global
     f.sgShowsAddAccount = data.globalSettings != nil
-    f.sgShowsSwiftgramPro = webSettings.paymentsEnabled || context.sharedContext.immediateSGStatus.status > 1
+    f.sgShowsSwiftgramPro = false // MARK: zxcgram: its purchases need Swiftgram's API
     f.sgCanGrantGifts = webSettings.canGrant
     if SGSimpleSettings.shared.showProfileId, let peer = data.peer {
         f.sgProfileId = String(peer.id.id._internalGetInt64Value())

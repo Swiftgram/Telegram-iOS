@@ -112,7 +112,8 @@ core. Both are covered. Typing, online and stories have one path each.
   not approve workflow runs of other people's pull requests.
 - The app still downloads strings and settings from Swiftgram's GitHub repository. No account data is sent.
 - Upstream's own workflow `build.yml` publishes a release built with the official app's `api_id`. Do not run it.
-- Registration dates and Swiftgram Pro purchases need Swiftgram's API and do not work.
+- Registration dates and Swiftgram Pro purchases need Swiftgram's API and do not work. The Swiftgram Pro row is
+  removed from the settings.
 
 ## Working on Windows
 
