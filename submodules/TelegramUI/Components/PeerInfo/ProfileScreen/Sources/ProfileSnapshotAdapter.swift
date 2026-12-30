@@ -1,4 +1,5 @@
 import SGSimpleSettings // MARK: Swiftgram
+import ZXCBadge // MARK: zxcgram
 import Foundation
 import UIKit
 import TelegramCore
@@ -117,7 +118,10 @@ extension ProfileSnapshot {
             isSuspiciousPeer: isSuspiciousPeer,
             verificationIconFileId: peer.verificationIconFileId
         )
-        let badge = badges.credibility
+        var badge = badges.credibility
+        if zxcBadge(peer.id, size: .large) != nil, peer.id != context.account.peerId || isMyProfile { // MARK: zxcgram
+            badge = .zxc
+        }
 
         let isMuted = peerInfoIsChatMuted(peer: peer, peerNotificationSettings: data.peerNotificationSettings, threadNotificationSettings: data.threadNotificationSettings, globalNotificationSettings: data.globalNotificationSettings)
         let buttonKeys = peerInfoHeaderButtons(peer: peer, cachedData: data.cachedData, isOpenedFromChat: peerInfoHeaderIsInUserChat(isOpenedFromChat: isOpenedFromChat, sharedMediaFromForumTopic: sharedMediaFromForumTopic), isExpanded: true, videoCallsEnabled: videoCallsEnabled, isSecretChat: isSecretChat, isContact: data.isContact, threadInfo: nil)

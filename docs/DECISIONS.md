@@ -118,7 +118,7 @@ core. Both are covered. Typing, online and stories have one path each.
 
 ## Deleted messages
 
-Not built and not checked on a device yet. The rule is `Swiftgram/ZXCDeletedMessages/TelegramCore/ZXCDeletedMessageRule.swift`,
+Built on 2026-12-30 (run 6) and confirmed on the device. The rule is `Swiftgram/ZXCDeletedMessages/TelegramCore/ZXCDeletedMessageRule.swift`,
 tested by the checks job. Written from scratch; no AyuGram code is used.
 
 | Decision | Why |
@@ -145,14 +145,14 @@ that act on the server's word.
 
 ## Chat cards and the author's badge
 
-Not built and not checked on a device yet.
+Built on 2026-12-30 (run 6) and confirmed on the device, except the badge in profile v2, which was added after it.
 
 - Cards are on by default; the setting is "Chats as Cards" and needs a restart. A row's side insets grow by the card's
   margin (`zxcCardParams`), so the content, the swipe highlight and the card share one frame. The stored layout
   parameters stay the list's own, or a relayout would add the margin twice.
 - The author's badge is drawn for one user id built into the app (`Swiftgram/ZXCBadge`). Nothing is requested or sent,
-  other clients do not show it, and Telegram's own verified flag is not touched. Profile v2 (off by default) does not
-  draw it.
+  other clients do not show it, and Telegram's own verified flag is not touched. Profile v2 has a header of its own and
+  takes the badge as `ProfileBadge.zxc`.
 
 ## Working on Windows
 
@@ -185,7 +185,7 @@ The repository has 26 symlinks. Without Developer Mode they are left out of the 
 | `StateReplay+Messages.swift`, `StoredMessageConfirmation.swift`, `HistoryViewStateValidation.swift`, `DeleteMessagesInteractively.swift`, `AccountManager.swift`, `NotificationService.swift` | Deleted messages: keeping |
 | `StringForMessageTimestampStatus.swift`, `ChatInterfaceStateContextMenus.swift` | Deleted messages: mark, menu |
 | `ChatListItem.swift`, `ChatListNode.swift`, `ChatListV2PageData.swift` | Chats as cards |
-| `ChatListItem.swift`, `ContactsPeerItem.swift`, `ChatTitleView`, `PeerInfoHeaderNode.swift`, `ChatMessageBubbleItemNode.swift` | The author's badge |
+| `ChatListItem.swift`, `ContactsPeerItem.swift`, `ChatTitleView`, `PeerInfoHeaderNode.swift`, `ChatMessageBubbleItemNode.swift`, `ProfileContent.swift`, `ProfileSnapshotAdapter.swift`, `ProfileHeaderView.swift` | The author's badge |
 | `ChatPresentationData.swift`, `Swiftgram/SGSimpleSettings` | Reading font, the text settings |
 
 New: `Swiftgram/SGAppGroupIdentifier/Sources/ZXCDataContainer*.swift`, `Swiftgram/ZXCText/`, `Swiftgram/ZXCGhost/`, `Swiftgram/ZXCGhostUI/`, `ZXCCorrectionTapeFont.swift`, `design/icons/`, `design/badge/`, `design/chat-list/`, `Swiftgram/ZXCDeletedMessages/`, `Swiftgram/ZXCChatCards/`, `Swiftgram/ZXCBadge/`, `ci/zxcgram/`, `.github/workflows/zxcgram-*.yml`.

@@ -44,6 +44,7 @@ apple_resource_bundle(
 
 # MARK: Swiftgram
 sgProfileDeps = [
+    "//Swiftgram/ZXCBadge:ZXCBadge", # MARK: zxcgram
     "//submodules/CountrySelectionUI",
     "//Swiftgram/SGSimpleSettings:SGSimpleSettings",
     "//Swiftgram/SGStrings:SGStrings",

@@ -1,3 +1,4 @@
+import ZXCBadge // MARK: zxcgram
 import Foundation
 import UIKit
 import Display
@@ -414,7 +415,7 @@ final class ProfileHeaderView: UIView {
         switch badge {
         case .none:
             return 0.0
-        case .premium, .verified:
+        case .premium, .verified, .zxc: // MARK: zxcgram
             return largeBadgeSize
         case .emojiStatus:
             return emojiStatusBadgeSize
@@ -626,7 +627,7 @@ final class ProfileHeaderView: UIView {
             nameAccessibilityLabel += ", \(strings.Message_FakeAccount)"
         case .scam:
             nameAccessibilityLabel += ", \(strings.Message_ScamAccount)"
-        case .none, .emojiStatus:
+        case .none, .emojiStatus, .zxc: // MARK: zxcgram
             break
         }
         self.nameContainer.isAccessibilityElement = true
@@ -705,6 +706,8 @@ final class ProfileHeaderView: UIView {
             switch badge {
             case .premium:
                 content = .premium(color: colors.premiumBadge)
+            case .zxc: // MARK: zxcgram
+                content = zxcBadgeContent(size: .large)
             case .verified:
                 content = .verified(fillColor: theme.list.itemCheckColors.fillColor, foregroundColor: theme.list.itemCheckColors.foregroundColor, sizeType: .large)
             case .fake:

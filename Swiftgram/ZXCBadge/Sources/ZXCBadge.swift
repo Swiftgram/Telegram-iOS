@@ -11,5 +11,10 @@ public func zxcBadge(_ peerId: EnginePeer.Id, size: EmojiStatusComponent.SizeTyp
     guard peerId == authorId else {
         return nil
     }
+    return zxcBadgeContent(size: size)
+}
+
+/// The badge itself, for a place that already knows the peer is the author.
+public func zxcBadgeContent(size: EmojiStatusComponent.SizeType) -> EmojiStatusComponent.Content {
     return .verified(fillColor: UIColor(red: 0.88, green: 0.07, blue: 0.15, alpha: 1.0), foregroundColor: .white, sizeType: size)
 }

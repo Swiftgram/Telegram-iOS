@@ -33,6 +33,7 @@ public func profileButtonIconPlays(from previous: ProfileButtonKind?, to kind: P
 /// The mark after the name.
 public enum ProfileBadge: Equatable {
     case premium
+    case zxc // MARK: zxcgram
     case verified
     case fake
     case scam
