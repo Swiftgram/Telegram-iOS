@@ -207,6 +207,7 @@ final class ChatListV2ScreenComponent: Component {
         private var pagerFractionOffset: CGFloat = 0.0
         private var isPagerDragging = false
         private var pagerRecognizer: InteractiveTransitionGestureRecognizer?
+        private let pagerRefreshLease = ProMotionRefreshRateLease() // MARK: Swiftgram
         /// A tab's switch waiting for its page's first rows (`ChatListContainerNode.pendingItemNode`).
         private var pendingSwitchId: ChatListV2FolderId?
         /// The pending switch's completion; a switch that replaces it runs it after its own.
@@ -851,6 +852,7 @@ final class ChatListV2ScreenComponent: Component {
             self.makeCurrent(id, previous: previousPage)
             self.pagerFraction = 0.0
             let transition = ComponentTransition(animation: .curve(duration: 0.35, curve: .spring))
+            self.pagerRefreshLease.hold(in: self, for: 0.38) // MARK: Swiftgram
             if let previousPage = outgoingPage {
                 let direction: CGFloat = index < previousIndex ? 1.0 : -1.0
                 transition.setFrame(view: previousPage, frame: CGRect(origin: CGPoint(x: direction * size.width, y: 0.0), size: size), completion: { [weak previousPage] _ in
@@ -967,14 +969,19 @@ final class ChatListV2ScreenComponent: Component {
 
         @objc private func inlinePanGesture(_ recognizer: InteractiveTransitionGestureRecognizer) {
             guard let inlinePage = self.inlinePage else {
+                self.pagerRefreshLease.end() // MARK: Swiftgram
                 return
             }
             switch recognizer.state {
+            case .began: // MARK: Swiftgram
+                self.pagerRefreshLease.begin(in: self, gesture: recognizer)
             case .changed:
+                self.pagerRefreshLease.begin(in: self, gesture: recognizer) // MARK: Swiftgram
                 let translation = recognizer.translation(in: self).x
                 self.inlineFraction = 1.0 - max(0.0, min(1.0, translation / inlinePage.bounds.width))
                 self.requestUpdate(transition: .immediate)
             case .ended, .cancelled:
+                self.pagerRefreshLease.hold(in: self, for: 0.45) // MARK: Swiftgram
                 let translation = recognizer.translation(in: self).x
                 let velocity = recognizer.velocity(in: self).x
                 var closes = false
@@ -1126,6 +1133,7 @@ final class ChatListV2ScreenComponent: Component {
             let sgCameraOnly = canOpenStoryCamera && recognizer.currentAllowedDirections.subtracting(.right).isEmpty // MARK: Swiftgram
             switch recognizer.state {
             case .began:
+                self.pagerRefreshLease.begin(in: self, gesture: recognizer) // MARK: Swiftgram
                 screen.dismissAllUndoControllers()
                 self.pagerFractionOffset = 0.0
                 let presentedFraction = self.page?.layer.presentation().flatMap { $0.frame.minX / size.width } ?? 0.0
@@ -1202,6 +1210,14 @@ final class ChatListV2ScreenComponent: Component {
                 self.sgFolderTabsView?.updateTabSwitchFraction(fraction: self.pagerFraction, isDragging: true, transition: transition) // MARK: Swiftgram
                 self.pinnedFractionMaybeChanged(transition: transition)
             case .ended, .cancelled:
+                var holdCompletionAnimation = false // MARK: Swiftgram
+                defer {
+                    if holdCompletionAnimation {
+                        self.pagerRefreshLease.hold(in: self, for: 0.48)
+                    } else {
+                        self.pagerRefreshLease.end()
+                    }
+                }
                 let translation = recognizer.translation(in: self).x
                 let velocity = recognizer.velocity(in: self).x
                 if screen.hasStoryCameraTransition {
@@ -1234,6 +1250,7 @@ final class ChatListV2ScreenComponent: Component {
                 self.pagerFraction = 0.0
                 self.pagerFractionOffset = 0.0
                 let transition = ComponentTransition(animation: .curve(duration: 0.45, curve: .spring))
+                holdCompletionAnimation = true // MARK: Swiftgram
                 self.requestUpdate(transition: transition)
                 self.sgFolderTabsView?.updateTabSwitchFraction(fraction: 0.0, isDragging: false, transition: transition) // MARK: Swiftgram
                 self.pinnedFractionMaybeChanged(transition: transition)

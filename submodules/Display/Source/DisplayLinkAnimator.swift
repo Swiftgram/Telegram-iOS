@@ -298,7 +298,8 @@ public final class DisplayLinkAnimator {
         
         self.startTime = CACurrentMediaTime()
         
-        self.displayLink = SharedDisplayLinkDriver.shared.add { [weak self] _ in
+        let fps: SharedDisplayLinkDriver.FramesPerSecond = ProMotionRefreshRateLease.isEnabled ? .max : .fps(60) // MARK: Swiftgram
+        self.displayLink = SharedDisplayLinkDriver.shared.add(framesPerSecond: fps) { [weak self] _ in
             self?.tick()
         }
         self.displayLink?.isPaused = false
@@ -326,6 +327,8 @@ public final class DisplayLinkAnimator {
         if abs(t - 1.0) < Double.ulpOfOne {
             self.completed = true
             self.displayLink?.isPaused = true
+            self.displayLink?.invalidate()
+            self.displayLink = nil
             self.completion()
         }
     }

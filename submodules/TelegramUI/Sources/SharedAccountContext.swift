@@ -3,6 +3,8 @@ import SGIAP
 import SGPayWall
 import SGProUI
 import SGSimpleSettings
+import CoreList
+import ChatSwipeToReplyRecognizer
 //
 import Foundation
 import UIKit
@@ -394,6 +396,13 @@ public final class SharedAccountContextImpl: SharedAccountContext {
 
         precondition(!testHasInstance)
         testHasInstance = true
+        
+        // MARK: Swiftgram
+        ProMotionRefreshRateLease.isEnabled = SGSimpleSettings.shared.proMotionFix
+        ProMotionRefreshRateLease.addEnabledObserver { enabled in
+            PhysicsScrollEngine.pinsDragRefreshRate = enabled
+            ChatSwipeToReplyRecognizer.isProMotionFixEnabled = enabled
+        }
         
         self.appDelegate = appDelegate
         self.mainWindow = mainWindow
