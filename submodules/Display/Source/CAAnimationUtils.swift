@@ -56,14 +56,14 @@ private func adjustFrameRate(animation: CAAnimation) {
     if #available(iOS 15.0, *) {
         let maxFps = Float(UIScreen.main.maximumFramesPerSecond)
         if maxFps > 61.0 {
-            var preferredFps: Float = maxFps
-            if let animation = animation as? CABasicAnimation {
-                if animation.keyPath == "opacity" {
-                    preferredFps = 60.0
-                    return
-                }
+            if let animation = animation as? CABasicAnimation, animation.keyPath == "opacity" {
+                return
             }
-            animation.preferredFrameRateRange = CAFrameRateRange(minimum: 30.0, maximum: preferredFps, preferred: maxFps)
+            if ProMotionRefreshRateLease.isEnabled && !ProcessInfo.processInfo.isLowPowerModeEnabled { // MARK: Swiftgram
+                animation.preferredFrameRateRange = CAFrameRateRange(minimum: maxFps, maximum: maxFps, preferred: maxFps)
+            } else {
+                animation.preferredFrameRateRange = CAFrameRateRange(minimum: 30.0, maximum: maxFps, preferred: maxFps)
+            }
         }
     }
 }

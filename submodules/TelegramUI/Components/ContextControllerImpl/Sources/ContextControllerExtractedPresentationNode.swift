@@ -415,6 +415,7 @@ final class ContextControllerExtractedPresentationNode: ASDisplayNode, ContextCo
     private let clippingNode: ASDisplayNode
     private let scroller: UIScrollView
     private let scrollNode: ASDisplayNode
+    private let scrollRefreshLease = ProMotionRefreshRateLease()
     
     private var reactionContextNode: ReactionContextNode?
     private var reactionPreviewView: ReactionPreviewView?
@@ -586,6 +587,7 @@ final class ContextControllerExtractedPresentationNode: ASDisplayNode, ContextCo
     }
     
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        self.scrollRefreshLease.begin(in: self.view, scrollView: scrollView)
         if let reactionContextNode = self.reactionContextNode, (reactionContextNode.isExpanded || !reactionContextNode.canBeExpanded) {
             self.overscrollMode = .disabled
             self.scroller.alwaysBounceVertical = false
@@ -603,6 +605,16 @@ final class ContextControllerExtractedPresentationNode: ASDisplayNode, ContextCo
                 }
             }
         }
+    }
+    
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        if !decelerate {
+            self.scrollRefreshLease.end()
+        }
+    }
+    
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+        self.scrollRefreshLease.end()
     }
     
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
