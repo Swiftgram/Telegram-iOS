@@ -12,6 +12,7 @@ on:
       - 'Swiftgram/ZXCEditHistory/**'
       - 'Swiftgram/ZXCGhost/**'
       - 'Swiftgram/ZXCHiddenChats/**'
+      - 'Swiftgram/ZXCSpotify/**'
       - 'Swiftgram/ZXCText/**'
       - 'Telegram/BUILD'
       - 'Telegram/Telegram-iOS/**'
@@ -77,3 +78,10 @@ jobs:
             Swiftgram/ZXCHiddenChats/Sources/HiddenChats.swift ci/zxcgram/tests/HiddenChatsTests.swift \
             -o "$RUNNER_TEMP/hidden-chats-tests"
           "$RUNNER_TEMP/hidden-chats-tests"
+
+      - name: Spotify track
+        run: |
+          swiftc -swift-version 5 -warnings-as-errors -parse-as-library \
+            Swiftgram/ZXCSpotify/Sources/NowPlaying.swift ci/zxcgram/tests/NowPlayingTests.swift \
+            -o "$RUNNER_TEMP/now-playing-tests"
+          "$RUNNER_TEMP/now-playing-tests"

@@ -4,6 +4,8 @@ import SGLogging
 import SGSimpleSettings
 import SGStrings
 import ZXCGhost // MARK: zxcgram
+import ZXCSpotify // MARK: zxcgram
+import PromptUI // MARK: zxcgram
 import SGAPIToken
 
 import SGItemListUI
@@ -35,6 +37,7 @@ private enum SGControllerSection: Int32, SGItemListSection {
     case zxcGhost
     case zxcDeleted
     case zxcEdits
+    case zxcSpotify
     case zxcLook
     case zxcText
     case content
@@ -116,6 +119,7 @@ private enum SGBoolSetting: String {
     case zxcSaveDeleted
     case zxcSaveDeletedInBotChats
     case zxcSaveEdits
+    case zxcSpotifyProfile
     case zxcChatCards
     case zxcSendMonospace
     case zxcSendBold
@@ -153,6 +157,12 @@ private enum SGSliderSetting: String {
     case stickerSize
 }
 
+// MARK: zxcgram
+private enum SGZXCAction: String {
+    case connectSpotify
+    case disconnectSpotify
+}
+
 private enum SGDisclosureLink: String {
     case contentSettings
     case languageSettings
@@ -172,7 +182,7 @@ private struct SGSettingsControllerState: Equatable {
 
 private typealias SGControllerEntry = SGItemListUIEntry<SGControllerSection, SGBoolSetting, SGSliderSetting, SGOneFromManySetting, SGDisclosureLink, AnyHashable>
 
-private func SGControllerEntries(presentationData: PresentationData, callListSettings: CallListSettings, experimentalUISettings: ExperimentalUISettings, appConfiguration: AppConfiguration, isPremium: Bool, hideNewsTab: Bool, nameColors: PeerNameColors, state: SGSettingsControllerState) -> [SGControllerEntry] {
+private func SGControllerEntries(presentationData: PresentationData, callListSettings: CallListSettings, experimentalUISettings: ExperimentalUISettings, appConfiguration: AppConfiguration, isPremium: Bool, hideNewsTab: Bool, nameColors: PeerNameColors, spotify: SpotifyState, spotifyInProfile: Bool, state: SGSettingsControllerState) -> [SGControllerEntry] {
     
     let lang = presentationData.strings.baseLanguageCode
     let strings = presentationData.strings
@@ -213,6 +223,18 @@ private func SGControllerEntries(presentationData: PresentationData, callListSet
     entries.append(.notice(id: id.count, section: .zxcDeleted, text: i18n("ZXC.Deleted.Notice", lang)))
     entries.append(.toggle(id: id.count, section: .zxcEdits, settingName: .zxcSaveEdits, value: SGSimpleSettings.shared.zxcSaveEdits, text: i18n("ZXC.Edits.Save", lang), enabled: true))
     entries.append(.notice(id: id.count, section: .zxcEdits, text: i18n("ZXC.Edits.Notice", lang)))
+    
+    entries.append(.header(id: id.count, section: .zxcSpotify, text: "SPOTIFY", badge: nil))
+    if spotify.isConnected {
+        entries.append(.toggle(id: id.count, section: .zxcSpotify, settingName: .zxcSpotifyProfile, value: spotifyInProfile, text: i18n("ZXC.Spotify.InProfile", lang), enabled: true))
+        entries.append(.action(id: id.count, section: .zxcSpotify, actionType: SGZXCAction.disconnectSpotify, text: i18n("ZXC.Spotify.Disconnect", lang), kind: .destructive))
+        let track = spotify.track.map { "\($0.title) — \($0.artist)" } ?? i18n("ZXC.Spotify.Nothing", lang)
+        entries.append(.notice(id: id.count, section: .zxcSpotify, text: i18n("ZXC.Spotify.Now", lang, track) + "\n\n" + i18n("ZXC.Spotify.Notice", lang)))
+    } else {
+        entries.append(.action(id: id.count, section: .zxcSpotify, actionType: SGZXCAction.connectSpotify, text: i18n("ZXC.Spotify.Connect", lang), kind: .generic))
+        entries.append(.notice(id: id.count, section: .zxcSpotify, text: i18n("ZXC.Spotify.Setup", lang)))
+        id.increment(1)
+    }
     
     entries.append(.header(id: id.count, section: .zxcLook, text: i18n("ZXC.Look.Header", lang), badge: nil))
     entries.append(.toggle(id: id.count, section: .zxcLook, settingName: .zxcChatCards, value: SGSimpleSettings.shared.zxcChatCards, text: i18n("ZXC.Look.ChatCards", lang), enabled: true))
@@ -414,6 +436,7 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
 //    var getRootControllerImpl: (() -> UIViewController?)?
 //    var getNavigationControllerImpl: (() -> NavigationController?)?
     var askForRestart: (() -> Void)?
+    var askForSpotifyClientId: (() -> Void)? // MARK: zxcgram
     
     let initialState = SGSettingsControllerState()
     let statePromise = ValuePromise(initialState, ignoreRepeated: true)
@@ -612,6 +635,8 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
         case .zxcSaveDeleted:
             SGSimpleSettings.shared.zxcSaveDeleted = value
             simplePromise.set(true)
+        case .zxcSpotifyProfile:
+            ZXCSpotify.shared.setShowsInProfile(context.account.peerId, value)
         case .zxcSaveEdits:
             SGSimpleSettings.shared.zxcSaveEdits = value
         case .zxcSaveDeletedInBotChats:
@@ -825,6 +850,16 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
                     strongContext.sharedContext.applicationBindings.openUrl(url)
                 })
         }
+    }, action: { action in // MARK: zxcgram
+        guard let action = action.base as? SGZXCAction else {
+            return
+        }
+        switch action {
+        case .connectSpotify:
+            askForSpotifyClientId?()
+        case .disconnectSpotify:
+            ZXCSpotify.shared.disconnect()
+        }
     }, searchInput: { searchQuery in
         updateState { state in
             var updatedState = state
@@ -845,17 +880,17 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
     |> map { $0?.isPremium ?? false }
     |> distinctUntilChanged
     let hideNewsTab = sgSimpleSettingsBoolSignal(.hideNewsTab, defaultValue: false)
-    let signal = combineLatest(simplePromise.get(), /*sliderPromise.get(),*/ statePromise.get(), context.sharedContext.presentationData, sharedData, preferences, contentSettingsConfiguration.get(),
+    let signal = combineLatest(combineLatest(simplePromise.get(), ZXCSpotify.shared.signal) /* MARK: zxcgram */, /*sliderPromise.get(),*/ statePromise.get(), context.sharedContext.presentationData, sharedData, preferences, contentSettingsConfiguration.get(),
         context.engine.accountData.observeAvailableColorOptions(scope: .replies),
         context.engine.accountData.observeAvailableColorOptions(scope: .profile),
         isPremium, hideNewsTab
     )
-    |> map { _, /*sliderValue,*/ state, presentationData, sharedData, appConfiguration, contentSettingsConfiguration, availableReplyColors, availableProfileColors, isPremium, hideNewsTab ->  (ItemListControllerState, (ItemListNodeState, Any)) in
+    |> map { simpleAndSpotify, /*sliderValue,*/ state, presentationData, sharedData, appConfiguration, contentSettingsConfiguration, availableReplyColors, availableProfileColors, isPremium, hideNewsTab ->  (ItemListControllerState, (ItemListNodeState, Any)) in
         
         let callListSettings: CallListSettings = sharedData.entries[ApplicationSpecificSharedDataKeys.callListSettings]?.get(CallListSettings.self) ?? CallListSettings.defaultSettings
         let experimentalUISettings: ExperimentalUISettings = sharedData.entries[ApplicationSpecificSharedDataKeys.experimentalUISettings]?.get(ExperimentalUISettings.self) ?? ExperimentalUISettings.defaultSettings
         
-        let entries = SGControllerEntries(presentationData: presentationData, callListSettings: callListSettings, experimentalUISettings: experimentalUISettings, appConfiguration: appConfiguration, isPremium: isPremium, hideNewsTab: hideNewsTab, nameColors: PeerNameColors.with(availableReplyColors: availableReplyColors, availableProfileColors: availableProfileColors), state: state)
+        let entries = SGControllerEntries(presentationData: presentationData, callListSettings: callListSettings, experimentalUISettings: experimentalUISettings, appConfiguration: appConfiguration, isPremium: isPremium, hideNewsTab: hideNewsTab, nameColors: PeerNameColors.with(availableReplyColors: availableReplyColors, availableProfileColors: availableProfileColors), spotify: simpleAndSpotify.1, spotifyInProfile: ZXCSpotify.shared.showsInProfile(context.account.peerId), state: state)
         
         let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("zxcgram"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         
@@ -895,6 +930,41 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
 //    getNavigationControllerImpl = { [weak controller] in
 //        return controller?.navigationController as? NavigationController
 //    }
+    // MARK: zxcgram
+    askForSpotifyClientId = { [weak context] in
+        guard let context else {
+            return
+        }
+        let lang = context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode
+        let showText: (String) -> Void = { text in
+            presentControllerImpl?(UndoOverlayController(
+                presentationData: context.sharedContext.currentPresentationData.with { $0 },
+                content: .info(title: nil, text: text, timeout: nil, customUndoText: nil),
+                elevatedLayout: false,
+                action: { _ in return false }
+            ), nil)
+        }
+        presentControllerImpl?(promptController(context: context, text: "Client ID", titleFont: .bold, subtitle: i18n("ZXC.Spotify.ClientId", lang), value: ZXCSpotify.shared.clientId, placeholder: "Client ID", characterLimit: 64, apply: { value in
+            guard let value = value?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else {
+                return
+            }
+            guard ZXCSpotify.isClientId(value) else {
+                showText(i18n("ZXC.Spotify.WrongClientId", lang))
+                return
+            }
+            // Not on the main actor.
+            Task { @MainActor in
+                guard let window = context.sharedContext.applicationBindings.getTopWindow() else {
+                    return
+                }
+                ZXCSpotify.shared.connect(clientId: value, window: window, completion: { result in
+                    if result == false {
+                        showText(i18n("ZXC.Spotify.Failed", lang))
+                    }
+                })
+            }
+        }), nil)
+    }
     askForRestart = { [weak context] in
         guard let context = context else {
             return

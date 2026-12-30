@@ -12,6 +12,7 @@ import SGLogging
 import SGStrings
 import SGSimpleSettings
 import SGAppGroupIdentifier // MARK: zxcgram
+import ZXCSpotify // MARK: zxcgram
 //
 import UIKit
 import SwiftSignalKit
@@ -2262,6 +2263,9 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             }
             if !sharedApplicationContext.sharedContext.energyUsageSettings.extendBackgroundWork {
                 extendNow = false
+            }
+            if ZXCSpotify.shared.needsTimeToFinish { // MARK: zxcgram: the track leaves the profile
+                extendNow = true
             }
             sharedApplicationContext.wakeupManager.allowBackgroundTimeExtension(timeout: 2.0, extendNow: extendNow)
             

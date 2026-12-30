@@ -173,6 +173,24 @@ Written on 2026-12-30 on branch `stage-2-unique`. Not built and not checked on t
   Contacts tab, system notifications, widgets, the share sheet's list, other devices.
 - **Messages with a timer and one-time media are not kept**, although AyuGram does it. The sender chose that they disappear.
 
+## Spotify
+
+Written on 2026-12-30 on branch `stage-2-unique`. Not built and not checked on the device yet.
+
+- `Swiftgram/ZXCSpotify` asks Spotify's Web API what plays now, every 20 s while the app is open. iOS does not tell an app
+  what another app plays. Yandex Music has no official API, so it is left out.
+- **Everybody uses their own Client ID**, entered in the settings: Spotify allows five users per ID, and the owner needs
+  Premium. The sign-in is PKCE, so there is no secret. The only scope is `user-read-currently-playing`. The refresh token
+  is in the keychain of this device. It ends 180 days after the sign-in.
+- The Redirect URI is `zxcgram://spotify`. `ASWebAuthenticationSession` catches it, so the app's own link handling is not
+  involved.
+- **The track is shown in the "About" text**, since we have no server to tell it to others. It is off until turned on, for
+  one account. The user's text is stored before the first change and comes back on a pause, on leaving the app, on turning
+  it off and in the ghost mode (`AboutPlan`, tested). A text the user wrote meanwhile is never overwritten by the old one.
+- At most one new track a minute, or Telegram answers with a flood wait.
+- Limits: if the app is killed or loses the network, the track stays until the next launch. After a switch to another
+  account it may stay until the first one is opened again.
+
 ## Working on Windows
 
 The repository has 26 symlinks. Without Developer Mode they are left out of the working copy by
@@ -206,11 +224,12 @@ The repository has 26 symlinks. Without Developer Mode they are left out of the 
 | `ChatListItem.swift`, `ChatListNode.swift`, `ChatListV2PageData.swift` | Chats as cards |
 | `ChatListItem.swift`, `ContactsPeerItem.swift`, `ChatTitleView`, `PeerInfoHeaderNode.swift`, `ChatMessageBubbleItemNode.swift`, `ProfileContent.swift`, `ProfileSnapshotAdapter.swift`, `ProfileHeaderView.swift` | The author's badge |
 | `ServerMessageMerge.swift`, `HistoryViewStateValidation.swift`, `SyncCore_StandaloneAccountTransaction.swift`, `AccountManager.swift`, `ChatInterfaceStateContextMenus.swift` | Edit history |
+| `ApplicationContext.swift`, `AppDelegate.swift` | Spotify: start, time in the background to bring the text back |
 | `NavigationButtonComponent.swift` | A long press on an image button |
 | `ChatListNodeEntries.swift`, `ChatListNode.swift`, `ChatListV2PageData.swift`, `ChatListSearchListPaneNode.swift`, `ChatContextMenus.swift`, `NavigateToChatController.swift`, `ApplicationContext.swift` | Hidden chats |
 | `ChatPresentationData.swift`, `Swiftgram/SGSimpleSettings` | Reading font, the text settings |
 
-New: `Swiftgram/SGAppGroupIdentifier/Sources/ZXCDataContainer*.swift`, `Swiftgram/ZXCText/`, `Swiftgram/ZXCGhost/`, `Swiftgram/ZXCGhostUI/`, `ZXCCorrectionTapeFont.swift`, `design/icons/`, `design/badge/`, `design/chat-list/`, `Swiftgram/ZXCDeletedMessages/`, `Swiftgram/ZXCChatCards/`, `Swiftgram/ZXCBadge/`, `Swiftgram/ZXCEditHistory/`, `Swiftgram/ZXCHiddenChats/`, `Swiftgram/ZXCHiddenChatsUI/`, `ci/zxcgram/`, `.github/workflows/zxcgram-*.yml`.
+New: `Swiftgram/SGAppGroupIdentifier/Sources/ZXCDataContainer*.swift`, `Swiftgram/ZXCText/`, `Swiftgram/ZXCGhost/`, `Swiftgram/ZXCGhostUI/`, `ZXCCorrectionTapeFont.swift`, `design/icons/`, `design/badge/`, `design/chat-list/`, `Swiftgram/ZXCDeletedMessages/`, `Swiftgram/ZXCChatCards/`, `Swiftgram/ZXCBadge/`, `Swiftgram/ZXCEditHistory/`, `Swiftgram/ZXCHiddenChats/`, `Swiftgram/ZXCHiddenChatsUI/`, `Swiftgram/ZXCSpotify/`, `ci/zxcgram/`, `.github/workflows/zxcgram-*.yml`.
 
 ## Credits
 

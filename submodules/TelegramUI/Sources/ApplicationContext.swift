@@ -4,6 +4,7 @@ import SGStrings
 //
 
 import ZXCHiddenChats // MARK: zxcgram
+import ZXCSpotify // MARK: zxcgram
 import Foundation
 import UIKit
 import Intents
@@ -278,6 +279,8 @@ final class AuthorizedApplicationContext {
         } else {
             self.isReady.set(.single(true))
         }
+        
+        ZXCSpotify.shared.start(context: context) // MARK: zxcgram
         
         let accountId = context.account.id
         self.loggedOutDisposable.set((context.account.loggedOut
