@@ -194,6 +194,20 @@ Written on 2026-12-30 on branch `stage-2-unique`. Built as IPA 7, confirmed on t
 - Limits: if the app is killed or loses the network, the track stays until the next launch. After a switch to another
   account it may stay until the first one is opened again.
 
+## Content access rules
+
+Written on 2026-12-31 on branch `stage-4-content-rules`. The app does not use them yet.
+
+- `Swiftgram/ZXCContentAccess` holds one table: which limit forbids which action. Telegram repeats these checks in
+  51 places, and some of them leave a limit out. Later stages add the common answer to those places.
+- **Whose limit it is** is part of the answer: the user's own switch, the owner's (the other side, the group, the channel,
+  the sender's timer) or Telegram's (the server's mark on a message, secret chats, paid media, the login code chat).
+- **Nothing in it can allow.** It is only ever added to Telegram's checks, and the server decides on its own.
+- A secret chat does not forbid saving and sharing by hand, because Telegram allows both from the gallery.
+  Forwarding, autosave and screenshots are forbidden, as now.
+- Telegram's exception for copying from the login code chat stays in its own lines: here it would be a permission.
+- `ci/zxcgram/tests/test_hooks.py` lists our calls in Telegram's files, so a merge with upstream cannot drop one unseen.
+
 ## Working on Windows
 
 The repository has 26 symlinks. Without Developer Mode they are left out of the working copy by

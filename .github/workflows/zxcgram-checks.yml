@@ -8,6 +8,7 @@ on:
       - 'ci/zxcgram/**'
       - 'Swiftgram/SGAppGroupIdentifier/**'
       - 'Swiftgram/SGStrings/**'
+      - 'Swiftgram/ZXCContentAccess/**'
       - 'Swiftgram/ZXCDeletedMessages/**'
       - 'Swiftgram/ZXCEditHistory/**'
       - 'Swiftgram/ZXCGhost/**'
@@ -85,3 +86,10 @@ jobs:
             Swiftgram/ZXCSpotify/Sources/NowPlaying.swift ci/zxcgram/tests/NowPlayingTests.swift \
             -o "$RUNNER_TEMP/now-playing-tests"
           "$RUNNER_TEMP/now-playing-tests"
+
+      - name: Content access
+        run: |
+          swiftc -swift-version 5 -warnings-as-errors -parse-as-library \
+            Swiftgram/ZXCContentAccess/Sources/*.swift ci/zxcgram/tests/ContentAccessTests.swift \
+            -o "$RUNNER_TEMP/content-access-tests"
+          "$RUNNER_TEMP/content-access-tests"
