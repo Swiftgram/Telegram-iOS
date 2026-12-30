@@ -280,6 +280,12 @@ func chatMessageDisplaySendMessageOptions(selfController: ChatControllerImpl, no
                     )
                 }
             }
+            // MARK: Swiftgram
+            let sgPhotos = selfController.sgPhotosBeingSent
+            if let sgPhotos {
+                mediaPreview = sgPhotos.makeSendPreview()
+            }
+            //
 
             // The chat's "Always use in this chat" AI rewrite, for a text the send button would rewrite: turned off here,
             // or set up in the AI Editor, the same one the composer's AI button opens.
@@ -312,7 +318,9 @@ func chatMessageDisplaySendMessageOptions(selfController: ChatControllerImpl, no
                 params: .sendMessage(SendMessageActionSheetControllerParams.SendMessage(
                     isScheduledMessages: false,
                     mediaPreview: mediaPreview,
-                    mediaCaptionIsAbove: nil,
+                    mediaCaptionIsAbove: sgPhotos.flatMap { photos in /* MARK: Swiftgram */
+                        return photos.hasCaption ? (photos.draft.isCaptionAbove, { photos.draft.isCaptionAbove = $0 }) : nil
+                    },
                     messageEffect: (currentMessageEffect, { [weak selfController] updatedEffect in
                         guard let selfController else {
                             return
@@ -326,9 +334,9 @@ func chatMessageDisplaySendMessageOptions(selfController: ChatControllerImpl, no
                     attachment: false,
                     canSendWhenOnline: sendWhenOnlineAvailable,
                     forwardMessageIds: selfController.presentationInterfaceState.interfaceState.forwardMessageIds ?? [],
-                    canMakePaidContent: false,
-                    currentPrice: nil,
-                    hasTimers: false,
+                    canMakePaidContent: sgPhotos?.canBePaid ?? false, // MARK: Swiftgram
+                    currentPrice: sgPhotos?.draft.price, // MARK: Swiftgram
+                    hasTimers: sgPhotos?.hasTimers ?? false, // MARK: Swiftgram
                     sendPaidMessageStars: selfController.presentationInterfaceState.sendPaidMessageStars,
                     isMonoforum: selfController.presentationInterfaceState.renderedPeer?.peer?.isMonoForum ?? false,
                     aiRewrite: aiRewrite
@@ -371,7 +379,8 @@ func chatMessageDisplaySendMessageOptions(selfController: ChatControllerImpl, no
                         return
                     }
                     selfController.controllerInteraction?.scheduleCurrentMessage(params)
-                }, editPrice: { _ in
+                }, editPrice: { [weak selfController] amount in
+                    selfController?.sgPhotosBeingSent?.updatePrice(amount) // MARK: Swiftgram
                 }, openPremiumPaywall: { [weak selfController] c in
                     guard let selfController else {
                         return

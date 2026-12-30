@@ -21,6 +21,10 @@ func inputNodeForChatPresentationIntefaceState(_ chatPresentationInterfaceState:
         return nil
     }
     switch chatPresentationInterfaceState.inputMode {
+    // MARK: Swiftgram
+    case .media(mode: .sgPhotos, expanded: _, focused: _):
+        return makeMediaInputNode()
+    //
     case .media:
         if let currentNode = currentNode as? ChatEntityKeyboardInputNode {
             return currentNode

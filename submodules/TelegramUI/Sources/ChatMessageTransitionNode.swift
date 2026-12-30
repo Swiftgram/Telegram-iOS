@@ -21,6 +21,7 @@ import ChatEmptyNode
 import ChatMediaInputStickerGridItem
 import AccountContext
 import ChatInputAccessoryPanel
+import SGPhotoPicker // MARK: Swiftgram
 
 /// The eased progress `animation` will be at when the frame this runloop turn is composing hits the
 /// screen — 0.0 for one that has not started yet.
@@ -1151,6 +1152,10 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
                 }
             case let .mediaInput(mediaInput):
                 if let snapshotView = mediaInput.extractSnapshot() {
+                    // MARK: Swiftgram
+                    if self.sgBeginTilesFlight([snapshotView]) {
+                        return
+                    }
                     Queue.mainQueue().justDispatch { [snapshotView, weak self] in
                         guard let self else {
                             return
@@ -1206,6 +1211,10 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
                 let snapshotViews = groupedMediaInput.extractSnapshots()
                 if snapshotViews.isEmpty {
                     self.endAnimation()
+                    return
+                }
+                // MARK: Swiftgram
+                if self.sgBeginTilesFlight(snapshotViews) {
                     return
                 }
                 Queue.mainQueue().justDispatch { [weak self] in
@@ -1326,6 +1335,17 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
                 layer.animatePosition(from: CGPoint(x: 0.0, y: offset), to: CGPoint(), duration: duration, timingFunction: curve.timingFunction, mediaTimingFunction: curve.mediaTimingFunction, additive: true)
                 layer.animateBoundsOriginYAdditive(from: offset, to: 0.0, duration: duration, timingFunction: curve.timingFunction, mediaTimingFunction: curve.mediaTimingFunction)
             }
+        }
+
+        // MARK: Swiftgram
+        private func sgBeginTilesFlight(_ views: [UIView]) -> Bool {
+            guard let tiles = views as? [SGFlyingTileView], let itemNode = self.itemNode as? ChatMessageBubbleItemNode else {
+                return false
+            }
+            sgAnimateTilesFlight(tiles, to: itemNode, in: self.containerNode, coordinateView: self.view, duration: self.parameters.duration, curve: self.parameters.verticalCurve, completion: { [weak self] in
+                self?.endAnimation()
+            })
+            return true
         }
 
         private func endAnimation() {

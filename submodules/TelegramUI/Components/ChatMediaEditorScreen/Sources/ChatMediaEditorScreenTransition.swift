@@ -77,6 +77,7 @@ public struct ChatMediaEditorGalleryConfiguration {
     public var dismissAll: () -> Void
     public var camera: ChatMediaEditorGalleryCamera?
     public var tabPolicy: ChatMediaEditorTabPolicy
+    public var sgCaptionIsWrittenInChat: Bool = false // MARK: Swiftgram
 
     public init(
         doneButton: TGPhotoEditorDoneButton,

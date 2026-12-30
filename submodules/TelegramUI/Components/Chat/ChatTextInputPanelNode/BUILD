@@ -22,6 +22,7 @@ swift_library(
         "//submodules/TelegramUI/Components/AgentConnectScreen",
         "//Swiftgram/SGSimpleSettings:SGSimpleSettings",
         "//Swiftgram/SGInputToolbar:SGInputToolbar",
+        "//Swiftgram/SGPhotoPicker:SGPhotoPicker",
         "//submodules/Display",
         "//submodules/AsyncDisplayKit",
         "//submodules/SSignalKit/SwiftSignalKit",

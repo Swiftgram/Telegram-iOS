@@ -340,7 +340,10 @@ public final class ChatSideListPanelNode: ASDisplayNode, ASGestureRecognizerDele
         })
         // Beside the chat there is nothing of it to tap; over it, a tap on what shows closes the column.
         let hasStrip = !self.isDocked || self.coversChat
-        self.stripNode.isHidden = !hasStrip
+        // MARK: Swiftgram
+        // Closed, it lies over the whole chat, and its contents take the touches of a view another process renders there
+        // (the system photo picker): those are routed by layers, not by hitTest.
+        self.stripNode.isHidden = !hasStrip || !self.isOpen
         transition.updateFrame(node: self.stripNode, frame: CGRect(origin: CGPoint(), size: CGSize(width: hasStrip ? max(0.0, listFrame.minX) : 0.0, height: layout.size.height)))
 
         if self.validListLayout != listLayout {

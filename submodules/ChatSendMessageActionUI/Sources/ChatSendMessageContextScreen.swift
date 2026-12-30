@@ -708,8 +708,8 @@ final class ChatSendMessageContextScreenComponent: Component {
                 )))
             }
             
-            // MARK: Swiftgram
-            if !isSecret {
+            // MARK: Swiftgram, media can be sent with nothing to translate
+            if !isSecret && !textString.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 if let outgoingMessageTranslateToLang = component.sgTranslationContext.outgoingMessageTranslateToLang {
                     var languageCode = presentationData.strings.baseLanguageCode
                     let rawSuffix = "-raw"

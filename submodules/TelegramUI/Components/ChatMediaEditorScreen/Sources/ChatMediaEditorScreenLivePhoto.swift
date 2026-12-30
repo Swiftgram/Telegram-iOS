@@ -16,6 +16,11 @@ extension ChatMediaEditorScreen.Node {
     }
 
     var isCurrentItemLiveAsset: Bool {
+        // MARK: Swiftgram
+        if self.pageModel.currentItem.sgIsLivePhoto {
+            return true
+        }
+        //
         guard case let .asset(asset) = self.pageModel.currentItem.source else {
             return false
         }

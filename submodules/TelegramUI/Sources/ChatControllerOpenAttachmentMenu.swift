@@ -58,7 +58,7 @@ extension ChatControllerImpl {
         case gift
     }
 
-    func presentAttachmentMenu(subject: AttachMenuSubject) {
+    func presentAttachmentMenu(subject: AttachMenuSubject, sgInitialButton: AttachmentButtonType? = nil) {
         Task { @MainActor [weak self] in
             guard let self else {
                 return
@@ -182,7 +182,12 @@ extension ChatControllerImpl {
             let context = self.context
             let inputIsActive = self.presentationInterfaceState.inputMode == .text
             
-            self.chatDisplayNode.dismissInput()
+            // MARK: Swiftgram
+            let sgQuickAction = self.sgQuickAttachmentAction(subject: subject, initialButton: sgInitialButton)
+            if sgQuickAction == nil {
+                self.chatDisplayNode.dismissInput()
+            }
+            //
             
             let canByPassRestrictions = canBypassRestrictions(chatPresentationInterfaceState: self.presentationInterfaceState)
             
@@ -429,6 +434,17 @@ extension ChatControllerImpl {
                     }) ?? buttons.endIndex
                     buttons.insert(.richText, at: firstBotIndex)
                 }
+                // MARK: Swiftgram
+                if let sgQuickAction {
+                    if strongSelf.sgPerformQuickAttachmentAction(sgQuickAction, buttons: buttons, canSendPhotos: bannedSendPhotos == nil, canSendVideos: bannedSendVideos == nil) {
+                        return
+                    }
+                    strongSelf.chatDisplayNode.dismissInput()
+                }
+                if let sgInitialButton, buttons.contains(sgInitialButton) {
+                    initialButton = sgInitialButton
+                }
+                //
                 
                 guard let initialButton = initialButton else {
                     if case let .bot(botId, botPayload, botJustInstalled) = subject {
@@ -1641,7 +1657,8 @@ extension ChatControllerImpl {
         present(controller, mediaPickerContext)
     }
 
-    private func presentAttachmentCoverEditor(dimensions: CGSize, inOverlay: Bool, completion: @escaping (UIImage) -> Void, dismissed: @escaping () -> Void = {}) {
+    // MARK: Swiftgram, not private: the photo composer presents it, too
+    func presentAttachmentCoverEditor(dimensions: CGSize, inOverlay: Bool, completion: @escaping (UIImage) -> Void, dismissed: @escaping () -> Void = {}) {
         var dismissImpl: (() -> Void)?
         weak var overlayNavigationController: NavigationController?
         let mainController = coverMediaPickerController(

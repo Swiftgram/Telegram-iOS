@@ -389,6 +389,10 @@ public final class ChatMediaEditorScreen: ViewController, ChatMediaGalleryContro
                 }
                 self.view.addSubview(self.captionContainerView)
                 self.captionContainerView.addSubview(captionPanelView.view)
+            // MARK: Swiftgram
+            } else if let controller = self.controller, controller.gallery?.sgCaptionIsWrittenInChat == true, let captions = controller.captions {
+                // No caption panel, but the quality is still chosen here.
+                self.captionModel = ChatMediaEditorCaptionModel(adapter: captions, currentId: self.pageModel.currentItem.uniqueId)
             }
         }
 
