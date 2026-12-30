@@ -118,10 +118,10 @@ final class ChatMediaSendCameraRollTests: XCTestCase {
         return ChatMediaSendItem(uniqueId: id, source: .libraryAsset(identifier: id, pixelSize: self.photoSize, isVideo: false, duration: 0.0), values: values, stickers: values.flatMap { chatMediaSendCollectStickers(entities: $0.entities) } ?? [], options: ChatMediaSendItemOptions(timer: timer))
     }
 
-    private func send(_ items: [ChatMediaSendItem], save: Bool, renderer: CameraRollTestRenderer) throws -> ChatMediaSendOutcome {
+    private func send(_ items: [ChatMediaSendItem], save: Bool, savesTimedMedia: Bool = false, renderer: CameraRollTestRenderer) throws -> ChatMediaSendOutcome {
         let expectation = self.expectation(description: "outcome")
         var outcome: ChatMediaSendOutcome?
-        let disposable = chatMediaSendMessages(items: items, global: ChatMediaSendGlobalOptions(grouping: false, saveEditedPhotosToCameraRoll: save), renderer: renderer, makeGroupingKey: { 1 }, storeResourceData: { _, _ in }).start(next: { event in
+        let disposable = chatMediaSendMessages(items: items, global: ChatMediaSendGlobalOptions(grouping: false, saveEditedPhotosToCameraRoll: save, savesTimedMedia: savesTimedMedia), renderer: renderer, makeGroupingKey: { 1 }, storeResourceData: { _, _ in }).start(next: { event in
             if case let .outcome(value) = event {
                 outcome = value
                 expectation.fulfill()
@@ -192,6 +192,15 @@ final class ChatMediaSendCameraRollTests: XCTestCase {
         let offOutcome = try self.send(items, save: false, renderer: offRenderer)
         XCTAssertTrue(offOutcome.cameraRollImagePaths.isEmpty)
         XCTAssertEqual(offRenderer.renders, ["tools": false, "timer": false, "crop": false, "sticker": false])
+
+        // MARK: zxcgram: the user's own timed media is saved too, and only when saving is on
+        let timedRenderer = CameraRollTestRenderer()
+        let timedOutcome = try self.send(items, save: true, savesTimedMedia: true, renderer: timedRenderer)
+        XCTAssertEqual(timedOutcome.cameraRollImagePaths.count, 3)
+        XCTAssertEqual(timedOutcome.cameraRollUniqueIds, ["tools", "timer", "sticker"])
+        XCTAssertEqual(timedRenderer.renders, ["tools": true, "timer": true, "crop": false, "sticker": true])
+        chatMediaSendDiscardCameraRollImages(timedOutcome.cameraRollImagePaths)
+        XCTAssertTrue(try self.send(items, save: false, savesTimedMedia: true, renderer: CameraRollTestRenderer()).cameraRollImagePaths.isEmpty)
     }
 
     private func liveItem(_ id: String, mode: ChatMediaSendLivePhotoMode, values: MediaEditorValues?, timer: Int32? = nil) -> ChatMediaSendItem {

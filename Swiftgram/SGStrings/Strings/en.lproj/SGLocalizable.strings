@@ -331,6 +331,10 @@
 "ZXC.Edits.History" = "Edit History";
 "ZXC.Edits.Current" = "Now";
 "ZXC.Edits.Notice" = "When someone edits a message, you keep the earlier text. To see it, hold the message and choose Edit History. It is stored only on this device, the last 50 versions.\n\nOnly edits made after you turn this on are kept, and only their text. Messages from bots and messages with a timer are not kept.";
+"ZXC.OwnMedia.Save" = "Save My One-Time Media";
+"ZXC.OwnMedia.Notice" = "For this account. Photos, videos and round videos that you send with a timer or for one view are also saved to Photos on this device. A photo from the gallery is saved only if you edited it. One that is still on the device, or a voice message, can be saved from its menu. Only what you send yourself is saved, not what others send to you. Secret chats are not included.";
+"ZXC.OwnMedia.Denied" = "Not saved: zxcgram has no access to Photos. You can allow it in the iOS Settings.";
+"ZXC.OwnMedia.Failed" = "Not saved to Photos: %@. Check that the device has free space.";
 "ZXC.Ghost.EnabledUntil" = "Ghost Mode until %@";
 "ZXC.Ghost.For1Hour" = "Turn On for 1 Hour";
 "ZXC.Ghost.For8Hours" = "Turn On for 8 Hours";

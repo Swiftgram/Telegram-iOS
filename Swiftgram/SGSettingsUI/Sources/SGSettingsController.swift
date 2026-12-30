@@ -4,6 +4,7 @@ import SGLogging
 import SGSimpleSettings
 import SGStrings
 import ZXCGhost // MARK: zxcgram
+import ZXCOwnMedia // MARK: zxcgram
 import ZXCSpotify // MARK: zxcgram
 import PromptUI // MARK: zxcgram
 import SGAPIToken
@@ -37,6 +38,7 @@ private enum SGControllerSection: Int32, SGItemListSection {
     case zxcGhost
     case zxcDeleted
     case zxcEdits
+    case zxcOwnMedia
     case zxcSpotify
     case zxcLook
     case zxcText
@@ -119,6 +121,7 @@ private enum SGBoolSetting: String {
     case zxcSaveDeleted
     case zxcSaveDeletedInBotChats
     case zxcSaveEdits
+    case zxcSaveOwnTimedMedia
     case zxcSpotifyProfile
     case zxcChatCards
     case zxcSendMonospace
@@ -182,7 +185,7 @@ private struct SGSettingsControllerState: Equatable {
 
 private typealias SGControllerEntry = SGItemListUIEntry<SGControllerSection, SGBoolSetting, SGSliderSetting, SGOneFromManySetting, SGDisclosureLink, AnyHashable>
 
-private func SGControllerEntries(presentationData: PresentationData, callListSettings: CallListSettings, experimentalUISettings: ExperimentalUISettings, appConfiguration: AppConfiguration, isPremium: Bool, hideNewsTab: Bool, nameColors: PeerNameColors, spotify: SpotifyState, spotifyInProfile: Bool, state: SGSettingsControllerState) -> [SGControllerEntry] {
+private func SGControllerEntries(presentationData: PresentationData, callListSettings: CallListSettings, experimentalUISettings: ExperimentalUISettings, appConfiguration: AppConfiguration, isPremium: Bool, hideNewsTab: Bool, nameColors: PeerNameColors, spotify: SpotifyState, spotifyInProfile: Bool, savesOwnTimedMedia: Bool, state: SGSettingsControllerState) -> [SGControllerEntry] {
     
     let lang = presentationData.strings.baseLanguageCode
     let strings = presentationData.strings
@@ -223,6 +226,8 @@ private func SGControllerEntries(presentationData: PresentationData, callListSet
     entries.append(.notice(id: id.count, section: .zxcDeleted, text: i18n("ZXC.Deleted.Notice", lang)))
     entries.append(.toggle(id: id.count, section: .zxcEdits, settingName: .zxcSaveEdits, value: SGSimpleSettings.shared.zxcSaveEdits, text: i18n("ZXC.Edits.Save", lang), enabled: true))
     entries.append(.notice(id: id.count, section: .zxcEdits, text: i18n("ZXC.Edits.Notice", lang)))
+    entries.append(.toggle(id: id.count, section: .zxcOwnMedia, settingName: .zxcSaveOwnTimedMedia, value: savesOwnTimedMedia, text: i18n("ZXC.OwnMedia.Save", lang), enabled: true))
+    entries.append(.notice(id: id.count, section: .zxcOwnMedia, text: i18n("ZXC.OwnMedia.Notice", lang)))
     
     entries.append(.header(id: id.count, section: .zxcSpotify, text: "SPOTIFY", badge: nil))
     if spotify.isConnected {
@@ -639,6 +644,8 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
             ZXCSpotify.shared.setShowsInProfile(context.account.peerId, value)
         case .zxcSaveEdits:
             SGSimpleSettings.shared.zxcSaveEdits = value
+        case .zxcSaveOwnTimedMedia:
+            ZXCOwnMediaSettings.shared.setSavesTimed(context.account.peerId.toInt64(), value)
         case .zxcSaveDeletedInBotChats:
             SGSimpleSettings.shared.zxcSaveDeletedInBotChats = value
         case .zxcChatCards:
@@ -890,7 +897,7 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
         let callListSettings: CallListSettings = sharedData.entries[ApplicationSpecificSharedDataKeys.callListSettings]?.get(CallListSettings.self) ?? CallListSettings.defaultSettings
         let experimentalUISettings: ExperimentalUISettings = sharedData.entries[ApplicationSpecificSharedDataKeys.experimentalUISettings]?.get(ExperimentalUISettings.self) ?? ExperimentalUISettings.defaultSettings
         
-        let entries = SGControllerEntries(presentationData: presentationData, callListSettings: callListSettings, experimentalUISettings: experimentalUISettings, appConfiguration: appConfiguration, isPremium: isPremium, hideNewsTab: hideNewsTab, nameColors: PeerNameColors.with(availableReplyColors: availableReplyColors, availableProfileColors: availableProfileColors), spotify: simpleAndSpotify.1, spotifyInProfile: ZXCSpotify.shared.showsInProfile(context.account.peerId), state: state)
+        let entries = SGControllerEntries(presentationData: presentationData, callListSettings: callListSettings, experimentalUISettings: experimentalUISettings, appConfiguration: appConfiguration, isPremium: isPremium, hideNewsTab: hideNewsTab, nameColors: PeerNameColors.with(availableReplyColors: availableReplyColors, availableProfileColors: availableProfileColors), spotify: simpleAndSpotify.1, spotifyInProfile: ZXCSpotify.shared.showsInProfile(context.account.peerId), savesOwnTimedMedia: ZXCOwnMediaSettings.shared.savesTimed(context.account.peerId.toInt64()), state: state)
         
         let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("zxcgram"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         

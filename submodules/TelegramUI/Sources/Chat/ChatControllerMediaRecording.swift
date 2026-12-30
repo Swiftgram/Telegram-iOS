@@ -1,4 +1,5 @@
 import SGSimpleSettings
+import ZXCOwnMediaUI // MARK: zxcgram
 import Foundation
 import UIKit
 import SwiftSignalKit
@@ -234,6 +235,7 @@ extension ChatControllerImpl {
                         let transformedMessages = self.transformEnqueueMessages(messages, silentPosting: effectiveSilentPosting, scheduleTime: scheduleTime, repeatPeriod: repeatPeriod)
                         
                         self.sendMessages(transformedMessages)
+                        zxcSaveSentRoundVideo(context: self.context, message: message) // MARK: zxcgram
                     }
                 )
                 controller.onResume = { [weak self] in

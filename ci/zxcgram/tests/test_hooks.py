@@ -37,7 +37,13 @@ HOOKS = {
     CORE + 'SyncCore/SyncCore_StandaloneAccountTransaction.swift': {'zxcKeepEditHistory(': 1},
     CORE + 'TelegramEngine/Messages/DeleteMessagesInteractively.swift': {'zxcIsKeptDeletedMessage(': 1},
     UI + 'Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift': {'ZXCDeletedMessageAttribute': 1},
-    UI + 'Sources/ChatInterfaceStateContextMenus.swift': {'ZXCDeletedMessageAttribute': 2, 'zxcEditHistoryController(': 1},
+    UI + 'Sources/ChatInterfaceStateContextMenus.swift': {'ZXCDeletedMessageAttribute': 2, 'zxcEditHistoryController(': 1, 'zxcOwnTimedMedia(': 1},
+    # Own media with a timer
+    UI + 'Sources/ChatCameraFlow.swift': {'zxcSavesOwnTimedMedia(': 2, 'zxcSaveOwnMedia(': 1, 'ownMediaFiles(': 1, 'hasTimedMedia(': 1},
+    UI + 'Sources/Chat/ChatControllerMediaRecording.swift': {'zxcSaveSentRoundVideo(': 1},
+    UI + 'Components/LegacyCamera/Sources/LegacyCamera.swift': {'storeTimedAssets: ZXCOwnMediaSettings.shared.savesTimed(': 1},
+    'submodules/MediaPickerUI/Sources/MediaPickerScreen.swift': {'zxcSavesOwnTimedMedia(': 1, 'zxcSaveOwnMedia(': 1, 'hasTimedMedia(': 1},
+    UI + 'Components/ChatMediaSend/Sources/ChatMediaSendRender.swift': {'global.savesTimedMedia': 2},
     # Hidden chats
     'submodules/ChatListUI/Sources/ChatListSearchListPaneNode.swift': {'ZXCHiddenChats.shared.ids': 1, 'ZXCHiddenChats.shared.isHidden': 1},
     'submodules/ChatListUI/Sources/Node/ChatListNode.swift': {'ZXCHiddenChats.shared.signal': 1},

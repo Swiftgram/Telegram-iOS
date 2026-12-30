@@ -36,12 +36,14 @@ public struct ChatMediaSendGlobalOptions: Equatable {
     public var forcedCaption: NSAttributedString?
     public var forceHd: Bool
     public var saveEditedPhotosToCameraRoll: Bool
+    public var savesTimedMedia: Bool // MARK: zxcgram
 
-    public init(grouping: Bool, forcedCaption: NSAttributedString? = nil, forceHd: Bool = false, saveEditedPhotosToCameraRoll: Bool = false) {
+    public init(grouping: Bool, forcedCaption: NSAttributedString? = nil, forceHd: Bool = false, saveEditedPhotosToCameraRoll: Bool = false, savesTimedMedia: Bool = false) {
         self.grouping = grouping
         self.forcedCaption = forcedCaption
         self.forceHd = forceHd
         self.saveEditedPhotosToCameraRoll = saveEditedPhotosToCameraRoll
+        self.savesTimedMedia = savesTimedMedia
     }
 }
 

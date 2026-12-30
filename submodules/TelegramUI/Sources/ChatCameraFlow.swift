@@ -1,3 +1,5 @@
+import ZXCOwnMedia // MARK: zxcgram
+import ZXCOwnMediaUI // MARK: zxcgram
 import Foundation
 import UIKit
 import Display
@@ -434,7 +436,8 @@ final class ChatCameraFlow {
             grouping: self.session.selectionContext.grouping,
             forcedCaption: self.parameters.initialCaption.length > 0 ? self.parameters.initialCaption : nil,
             forceHd: editingContext.isHighQualityPhoto(),
-            saveEditedPhotosToCameraRoll: saveEdited
+            saveEditedPhotosToCameraRoll: saveEdited,
+            savesTimedMedia: zxcSavesOwnTimedMedia(self.context) // MARK: zxcgram
         )
         let sendParameters = ChatSendMessageActionSheetController.SendParameters(effect: nil, textIsAboveMedia: editingContext.isCaptionAbove())
 
@@ -551,6 +554,7 @@ final class ChatCameraFlow {
         self.sendAttempt += 1
         let attempt = self.sendAttempt
         let editedPaths = outcome.cameraRollImagePaths
+        let editedIds = outcome.cameraRollUniqueIds // MARK: zxcgram
         guard case let .messages(flowCompletion) = self.output else {
             return
         }
@@ -558,7 +562,7 @@ final class ChatCameraFlow {
             return nil
         }, { [weak self] in
             if let self {
-                self.finishSend(attempt: attempt, sent: sent, timers: timers, editedPaths: editedPaths)
+                self.finishSend(attempt: attempt, sent: sent, timers: timers, editedPaths: editedPaths, editedIds: editedIds)
             } else {
                 chatMediaSendDiscardCameraRollImages(editedPaths)
             }
@@ -574,7 +578,8 @@ final class ChatCameraFlow {
         }
     }
 
-    private func finishSend(attempt: Int, sent: Set<String>, timers: [String: Int32], editedPaths: [String]) {
+    private func finishSend(attempt: Int, sent: Set<String>, timers: [String: Int32], editedPaths: [String], editedIds: [String]) {
+        let editedById = Dictionary(zip(editedIds, editedPaths), uniquingKeysWith: { first, _ in first }) // MARK: zxcgram
         let editedPaths = editedPaths.filter { FileManager.default.fileExists(atPath: $0) }
         if self.sendAttempt == attempt {
             self.sendAttempt += 1
@@ -598,15 +603,18 @@ final class ChatCameraFlow {
 
         var sentPhotoPaths: [String] = []
         var originals: [ChatMediaSendCapturedOriginal] = []
+        var ownCaptures: [OwnCapture] = [] // MARK: zxcgram
         for item in sentItems {
             let savesOriginal = chatMediaSendSavesCapturedOriginal(saveCapturedMedia: self.parameters.camera.saveCapturedMedia, isSecretChat: self.parameters.isSecretChat, timer: timers[item.uniqueId])
             switch item.content {
             case let .image(path, _):
                 sentPhotoPaths.append(path)
+                ownCaptures.append(OwnCapture(id: item.uniqueId, file: OwnMediaFile(kind: .photo, path: path, isTemporary: false), timer: timers[item.uniqueId])) // MARK: zxcgram
                 if savesOriginal {
                     originals.append(.photo(URL(fileURLWithPath: path)))
                 }
             case let .video(path, _, _, _, _):
+                ownCaptures.append(OwnCapture(id: item.uniqueId, file: OwnMediaFile(kind: .video, path: path, isTemporary: false), timer: timers[item.uniqueId])) // MARK: zxcgram
                 if savesOriginal {
                     originals.append(.video(URL(fileURLWithPath: path)))
                 }
@@ -614,6 +622,15 @@ final class ChatCameraFlow {
             self.session.remove(uniqueId: item.uniqueId)
         }
 
+        // MARK: zxcgram: the account keeps what it sends with a timer
+        if self.parameters.camera.saveCapturedMedia && !self.parameters.isSecretChat && hasTimedMedia(ownCaptures.map { $0.timer }) && zxcSavesOwnTimedMedia(self.context) {
+            let edited = editedById.filter { FileManager.default.fileExists(atPath: $0.value) }.mapValues { OwnMediaFile(kind: .photo, path: $0, isTemporary: true) }
+            zxcSaveOwnMedia(context: self.context, files: ownMediaFiles(captures: ownCaptures, edited: edited, isSecretChat: false), completion: {
+                chatMediaSendDiscardCameraRollImages(editedPaths)
+                chatCameraDeleteFiles(sentPhotoPaths)
+            })
+            return
+        }
         chatMediaSendPreparePhotoLibraryAccess(hasMediaToSave: !originals.isEmpty || !editedPaths.isEmpty, completion: {
             Queue.mainQueue().async {
                 chatMediaSendSaveCapturedOriginals(originals, completion: {

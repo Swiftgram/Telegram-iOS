@@ -3110,6 +3110,12 @@ static UIImage *TGCameraControllerTurnedOverImage(UIImage *image)
 
 + (NSArray *)resultSignalsForSelectionContext:(TGMediaSelectionContext *)selectionContext editingContext:(TGMediaEditingContext *)editingContext currentItem:(id<TGMediaSelectableItem>)currentItem storeAssets:(bool)storeAssets saveEditedPhotos:(bool)saveEditedPhotos descriptionGenerator:(id (^)(id, NSAttributedString *, NSString *))descriptionGenerator
 {
+    // MARK: zxcgram: storeTimedAssets
+    return [self resultSignalsForSelectionContext:selectionContext editingContext:editingContext currentItem:currentItem storeAssets:storeAssets storeTimedAssets:false saveEditedPhotos:saveEditedPhotos descriptionGenerator:descriptionGenerator];
+}
+
++ (NSArray *)resultSignalsForSelectionContext:(TGMediaSelectionContext *)selectionContext editingContext:(TGMediaEditingContext *)editingContext currentItem:(id<TGMediaSelectableItem>)currentItem storeAssets:(bool)storeAssets storeTimedAssets:(bool)storeTimedAssets saveEditedPhotos:(bool)saveEditedPhotos descriptionGenerator:(id (^)(id, NSAttributedString *, NSString *))descriptionGenerator
+{
     NSMutableArray *signals = [[NSMutableArray alloc] init];
     NSMutableArray *selectedItems = selectionContext.selectedItems != nil ? [selectionContext.selectedItems mutableCopy] : [[NSMutableArray alloc] init];
     if (selectedItems.count == 0 && currentItem != nil)
@@ -3133,7 +3139,8 @@ static UIImage *TGCameraControllerTurnedOverImage(UIImage *image)
                 isScan = true;
             }
             
-            if ([editingContext timerForItem:item] == nil)
+            bool isTimed = [editingContext timerForItem:item] != nil; // MARK: zxcgram
+            if (!isTimed || storeTimedAssets)
             {
                 SSignal *saveMedia = [SSignal defer:^SSignal *
                 {
@@ -3152,6 +3159,20 @@ static UIImage *TGCameraControllerTurnedOverImage(UIImage *image)
                     
                     return [SSignal complete];
                 }];
+                
+                // MARK: zxcgram: what was sent with a timer is saved once, as it was sent
+                if (isTimed && saveEditedPhotos)
+                {
+                    SSignal *editedUrl = [[editingContext fullSizeImageUrlForItem:item] filter:^bool(id result)
+                    {
+                        return [result isKindOfClass:[NSURL class]];
+                    }];
+                    [fullSizeSignals addObject:[[[editedUrl then:[SSignal single:[NSNull null]]] take:1] mapToSignal:^SSignal *(id result)
+                    {
+                        return [result isKindOfClass:[NSURL class]] ? [SSignal single:@{@"type": @"photo", @"url": result}] : saveMedia;
+                    }]];
+                    continue;
+                }
                 
                 [fullSizeSignals addObject:saveMedia];
                 

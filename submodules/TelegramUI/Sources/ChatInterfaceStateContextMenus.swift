@@ -1,6 +1,7 @@
 import SGSimpleSettings // MARK: Swiftgram
 import SGStrings // MARK: zxcgram
 import ZXCEditHistory // MARK: zxcgram
+import ZXCOwnMediaUI // MARK: zxcgram
 import PeerInfoUI
 import Foundation
 import UIKit
@@ -1578,6 +1579,35 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 })))
                 if !SGSimpleSettings.shared.contextShowSaveMedia { sgActions.append(actions.removeLast()) } // MARK: Swiftgram
             }
+        }
+        
+        // MARK: zxcgram: the user's own media with a timer
+        if let ownMedia = zxcOwnTimedMedia(context: context, message: EngineMessage(message), isProtected: isCopyProtected) {
+            let strings = chatPresentationInterfaceState.strings
+            let text: String
+            switch ownMedia {
+            case .photo:
+                text = strings.Gallery_SaveImage
+            case .video:
+                text = strings.Gallery_SaveVideo
+            case .voice:
+                text = strings.Conversation_SaveToFiles
+            }
+            actions.append(.action(ContextMenuActionItem(text: text, icon: { theme in
+                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Save"), color: theme.actionSheet.primaryTextColor)
+            }, action: { _, f in
+                switch ownMedia {
+                case let .photo(_, resource):
+                    zxcSaveOwnPhoto(context: context, resource: resource)
+                case let .video(file):
+                    zxcSaveOwnVideo(context: context, file: file)
+                case let .voice(file):
+                    let _ = saveMediaToFiles(context: context, fileReference: .standalone(media: file), present: { c, a in
+                        controllerInteraction.presentController(c, a)
+                    })
+                }
+                f(.default)
+            })))
         }
         
         var downloadableMediaResourceInfos: [String] = []

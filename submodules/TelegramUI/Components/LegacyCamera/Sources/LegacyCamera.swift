@@ -1,3 +1,4 @@
+import ZXCOwnMedia // MARK: zxcgram
 import Foundation
 import UIKit
 import LegacyComponents
@@ -159,7 +160,7 @@ public func presentedLegacyCamera(context: AccountContext, peer: EnginePeer?, ch
             )
             
             let nativeGenerator = legacyAssetPickerItemGenerator()
-            let signals = TGCameraController.resultSignals(for: selectionContext, editingContext: editingContext, currentItem: currentItem, storeAssets: saveCapturedPhotos && !isSecretChat, saveEditedPhotos: saveCapturedPhotos && !isSecretChat, descriptionGenerator: { _1, _2, _3 in
+            let signals = TGCameraController.resultSignals(for: selectionContext, editingContext: editingContext, currentItem: currentItem, storeAssets: saveCapturedPhotos && !isSecretChat, storeTimedAssets: ZXCOwnMediaSettings.shared.savesTimed(context.account.peerId.toInt64()) /* MARK: zxcgram */, saveEditedPhotos: saveCapturedPhotos && !isSecretChat, descriptionGenerator: { _1, _2, _3 in
                 nativeGenerator(_1, _2, _3, nil)
             })
             sendMessagesWithSignals(signals, silentPosting, scheduleTime, parameters)

@@ -10,6 +10,8 @@ sgdeps = [
     "//Swiftgram/ZXCText:ZXCText", # MARK: zxcgram
     "//Swiftgram/ZXCEditHistory:ZXCEditHistory", # MARK: zxcgram
     "//Swiftgram/ZXCHiddenChats:ZXCHiddenChats", # MARK: zxcgram
+    "//Swiftgram/ZXCOwnMedia:ZXCOwnMedia", # MARK: zxcgram
+    "//Swiftgram/ZXCOwnMediaUI:ZXCOwnMediaUI", # MARK: zxcgram
     "//Swiftgram/ZXCSpotify:ZXCSpotify", # MARK: zxcgram
     "//Swiftgram/SGSettingsUI:SGSettingsUI",
     "//Swiftgram/SGConfig:SGConfig",

@@ -22,6 +22,7 @@ swift_library(
         "//Swiftgram/SGSimpleSettings:SGSimpleSettings",
         "//Swiftgram/SGStrings:SGStrings",
         "//Swiftgram/ZXCGhost:ZXCGhost",
+        "//Swiftgram/ZXCOwnMedia:ZXCOwnMedia",
         "//Swiftgram/ZXCSpotify:ZXCSpotify",
         "//submodules/PromptUI:PromptUI",
 #        "//Swiftgram/SGAPI:SGAPI",

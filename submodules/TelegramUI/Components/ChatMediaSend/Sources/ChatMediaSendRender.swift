@@ -205,11 +205,13 @@ public struct ChatMediaSendOutcome {
     public var messages: [LegacyAssetPickerEnqueueMessage]
     public var droppedUniqueIds: [String]
     public var cameraRollImagePaths: [String]
+    public var cameraRollUniqueIds: [String] // MARK: zxcgram: whose copies they are, in the same order
 
-    public init(messages: [LegacyAssetPickerEnqueueMessage], droppedUniqueIds: [String], cameraRollImagePaths: [String] = []) {
+    public init(messages: [LegacyAssetPickerEnqueueMessage], droppedUniqueIds: [String], cameraRollImagePaths: [String] = [], cameraRollUniqueIds: [String] = []) {
         self.messages = messages
         self.droppedUniqueIds = droppedUniqueIds
         self.cameraRollImagePaths = cameraRollImagePaths
+        self.cameraRollUniqueIds = cameraRollUniqueIds
     }
 }
 
@@ -448,7 +450,7 @@ func chatMediaSendMessages(items: [ChatMediaSendItem], global: ChatMediaSendGlob
 }
 
 func chatMediaSendItemSavesToCameraRoll(_ item: ChatMediaSendItem, global: ChatMediaSendGlobalOptions) -> Bool {
-    return global.saveEditedPhotosToCameraRoll && item.options.timer == nil && chatMediaSendItemIsCameraRollCandidate(item)
+    return global.saveEditedPhotosToCameraRoll && (item.options.timer == nil || global.savesTimedMedia /* MARK: zxcgram */) && chatMediaSendItemIsCameraRollCandidate(item)
 }
 
 private func chatMediaSendRenderedMessages(items: [ChatMediaSendItem], global: ChatMediaSendGlobalOptions, renderer: ChatMediaSendRendering, makeGroupingKey: @escaping () -> Int64, storeResourceData: @escaping (EngineMediaResource.Id, Data) -> Void, buildMessages: @escaping ([ChatMediaSendItem], [ChatMediaSendPlannedItem], Bool, (EngineMediaResource.Id, Data) -> Void) -> (messages: [LegacyAssetPickerEnqueueMessage], skippedIndices: [Int]), initialCameraRollPaths: [String: String] = [:]) -> Signal<ChatMediaSendEvent, NoError> {
@@ -528,20 +530,22 @@ private func chatMediaSendRenderedMessages(items: [ChatMediaSendItem], global: C
                 let _ = cameraRollReleased.swap(true)
                 var writtenCameraRollPaths = cameraRollPaths.swap([:])
                 var keptCameraRollPaths: [String] = []
+                var keptCameraRollIds: [String] = [] // MARK: zxcgram
                 let skipped = Set(skippedIndices)
                 for planned in plan where planned.index >= 0 && planned.index < survivors.count {
                     let uniqueId = survivors[planned.index].uniqueId
                     guard let path = writtenCameraRollPaths[uniqueId] else {
                         continue
                     }
-                    if !skipped.contains(planned.index) && !planned.isExcludedFromCameraRoll {
+                    if !skipped.contains(planned.index) && (!planned.isExcludedFromCameraRoll || global.savesTimedMedia /* MARK: zxcgram */) {
                         keptCameraRollPaths.append(path)
+                        keptCameraRollIds.append(uniqueId)
                         writtenCameraRollPaths.removeValue(forKey: uniqueId)
                     }
                 }
                 chatMediaSendDiscardCameraRollImages(Array(writtenCameraRollPaths.values))
 
-                let outcome = ChatMediaSendOutcome(messages: messages, droppedUniqueIds: droppedUniqueIds, cameraRollImagePaths: keptCameraRollPaths)
+                let outcome = ChatMediaSendOutcome(messages: messages, droppedUniqueIds: droppedUniqueIds, cameraRollImagePaths: keptCameraRollPaths, cameraRollUniqueIds: keptCameraRollIds)
                 emitQueue.async {
                     subscriber.putNext(.outcome(outcome))
                     subscriber.putCompletion()

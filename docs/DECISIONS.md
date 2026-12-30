@@ -245,9 +245,10 @@ The repository has 26 symlinks. Without Developer Mode they are left out of the 
 | `ProfileScreenComponent.swift`, `PeerInfoProfileItems.swift`, `PeerInfoScreen.swift` | The Spotify card in the user's own profile |
 | `NavigationButtonComponent.swift` | A long press on an image button |
 | `ChatListNodeEntries.swift`, `ChatListNode.swift`, `ChatListV2PageData.swift`, `ChatListSearchListPaneNode.swift`, `ChatContextMenus.swift`, `NavigateToChatController.swift`, `ApplicationContext.swift` | Hidden chats |
+| `ChatCameraFlow.swift`, `ChatControllerMediaRecording.swift`, `ChatInterfaceStateContextMenus.swift`, `MediaPickerScreen.swift`, `LegacyCamera.swift`, `TGCameraController.h/.m`, `ChatMediaSend` (`ChatMediaSendPlan.swift`, `ChatMediaSendRender.swift`, `MediaPickerChatMediaSendMapping.swift`, a test), their `BUILD` | Own media with a timer saved to Photos |
 | `ChatPresentationData.swift`, `Swiftgram/SGSimpleSettings` | Reading font, the text settings |
 
-New: `Swiftgram/SGAppGroupIdentifier/Sources/ZXCDataContainer*.swift`, `Swiftgram/ZXCText/`, `Swiftgram/ZXCGhost/`, `Swiftgram/ZXCGhostUI/`, `ZXCCorrectionTapeFont.swift`, `design/icons/`, `design/badge/`, `design/chat-list/`, `Swiftgram/ZXCDeletedMessages/`, `Swiftgram/ZXCChatCards/`, `Swiftgram/ZXCBadge/`, `Swiftgram/ZXCEditHistory/`, `Swiftgram/ZXCHiddenChats/`, `Swiftgram/ZXCHiddenChatsUI/`, `Swiftgram/ZXCSpotify/`, `ci/zxcgram/`, `.github/workflows/zxcgram-*.yml`.
+New: `Swiftgram/SGAppGroupIdentifier/Sources/ZXCDataContainer*.swift`, `Swiftgram/ZXCText/`, `Swiftgram/ZXCGhost/`, `Swiftgram/ZXCGhostUI/`, `ZXCCorrectionTapeFont.swift`, `design/icons/`, `design/badge/`, `design/chat-list/`, `Swiftgram/ZXCDeletedMessages/`, `Swiftgram/ZXCChatCards/`, `Swiftgram/ZXCBadge/`, `Swiftgram/ZXCEditHistory/`, `Swiftgram/ZXCHiddenChats/`, `Swiftgram/ZXCHiddenChatsUI/`, `Swiftgram/ZXCSpotify/`, `Swiftgram/ZXCOwnMedia/`, `Swiftgram/ZXCOwnMediaUI/`, `ci/zxcgram/`, `.github/workflows/zxcgram-*.yml`.
 
 ## Credits
 

@@ -1,4 +1,6 @@
 import SGStrings // MARK: Swiftgram
+import ZXCOwnMedia // MARK: zxcgram
+import ZXCOwnMediaUI // MARK: zxcgram
 import SGSimpleSettings // MARK: Swiftgram
 import Foundation
 import UIKit
@@ -2189,7 +2191,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 isSecretChat = true
             }
             let saveEditedPhotos = chatMediaSendSavesEditedPhotos(saveEditedPhotos: controller.saveEditedPhotos, isSecretChat: isSecretChat, isPasteboard: isPasteboard)
-            let global = mediaPickerChatMediaSendGlobalOptions(selection: legacyContext, editing: legacyContext, saveEditedPhotosToCameraRoll: saveEditedPhotos)
+            let global = mediaPickerChatMediaSendGlobalOptions(selection: legacyContext, editing: legacyContext, saveEditedPhotosToCameraRoll: saveEditedPhotos, savesTimedMedia: zxcSavesOwnTimedMedia(context) /* MARK: zxcgram */)
             let legacyOnlyIds = mediaPickerChatMediaSendLegacyOnlyIds(selection: legacyContext, editing: legacyContext, store: store, assetFor: { legacyContext.source(for: $0, thumbnail: nil) })
             if !legacyOnlyIds.isEmpty {
                 Logger.shared.log("MediaPicker", "chat media send routes \(legacyOnlyIds.count) items through legacy")
@@ -2234,7 +2236,11 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                         chatMediaSendDiscardCameraRollImages(outcome.cameraRollImagePaths)
                         return
                     }
-                    chatMediaSendSaveToCameraRoll(paths: outcome.cameraRollImagePaths)
+                    if global.savesTimedMedia && hasTimedMedia(outcome.cameraRollUniqueIds.map { legacyContext.timer(for: $0) }) { // MARK: zxcgram
+                        zxcSaveOwnMedia(context: context, files: outcome.cameraRollImagePaths.map { OwnMediaFile(kind: .photo, path: $0, isTemporary: true) })
+                    } else {
+                        chatMediaSendSaveToCameraRoll(paths: outcome.cameraRollImagePaths)
+                    }
                     preparedCompletion(fromGallery, .single(outcome.messages), Int32(outcome.messages.count), silently, scheduleTime, parameters, { [weak self] identifier in
                         return self?.getItemSnapshot(identifier)
                     }, { [weak self] in

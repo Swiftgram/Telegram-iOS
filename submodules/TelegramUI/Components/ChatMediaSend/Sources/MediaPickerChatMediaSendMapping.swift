@@ -134,8 +134,8 @@ public func mediaPickerChatMediaSendFallback(selection: MediaPickerChatMediaSend
     return firstReason
 }
 
-public func mediaPickerChatMediaSendGlobalOptions(selection: MediaPickerChatMediaSendSelection, editing: MediaPickerChatMediaSendEditing, saveEditedPhotosToCameraRoll: Bool = false) -> ChatMediaSendGlobalOptions {
-    return ChatMediaSendGlobalOptions(grouping: selection.grouping, forcedCaption: editing.forcedCaption, forceHd: editing.isHighQualityPhoto, saveEditedPhotosToCameraRoll: saveEditedPhotosToCameraRoll)
+public func mediaPickerChatMediaSendGlobalOptions(selection: MediaPickerChatMediaSendSelection, editing: MediaPickerChatMediaSendEditing, saveEditedPhotosToCameraRoll: Bool = false, savesTimedMedia: Bool = false /* MARK: zxcgram */) -> ChatMediaSendGlobalOptions {
+    return ChatMediaSendGlobalOptions(grouping: selection.grouping, forcedCaption: editing.forcedCaption, forceHd: editing.isHighQualityPhoto, saveEditedPhotosToCameraRoll: saveEditedPhotosToCameraRoll, savesTimedMedia: savesTimedMedia)
 }
 
 public func mediaPickerChatMediaSendItems(selection: MediaPickerChatMediaSendSelection, editing: MediaPickerChatMediaSendEditing, store: ChatMediaEditorItemStore, assetFor: (String) -> MediaPickerChatMediaSendSource?, fileNameFor: (String) -> String?, legacyMedia: [String: ChatMediaSendLegacyMedia] = [:]) -> [ChatMediaSendItem] {

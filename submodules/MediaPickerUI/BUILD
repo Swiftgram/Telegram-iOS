@@ -12,6 +12,8 @@ swift_library(
     deps = [
         "//Swiftgram/SGStrings:SGStrings", # MARK: Swiftgram
         "//Swiftgram/SGSimpleSettings:SGSimpleSettings", # MARK: Swiftgram
+        "//Swiftgram/ZXCOwnMedia:ZXCOwnMedia", # MARK: zxcgram
+        "//Swiftgram/ZXCOwnMediaUI:ZXCOwnMediaUI", # MARK: zxcgram
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
         "//submodules/Display:Display",

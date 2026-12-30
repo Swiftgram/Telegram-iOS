@@ -13,6 +13,7 @@ on:
       - 'Swiftgram/ZXCEditHistory/**'
       - 'Swiftgram/ZXCGhost/**'
       - 'Swiftgram/ZXCHiddenChats/**'
+      - 'Swiftgram/ZXCOwnMedia/**'
       - 'Swiftgram/ZXCSpotify/**'
       - 'Swiftgram/ZXCText/**'
       - 'Telegram/BUILD'
@@ -79,6 +80,13 @@ jobs:
             Swiftgram/ZXCHiddenChats/Sources/HiddenChats.swift ci/zxcgram/tests/HiddenChatsTests.swift \
             -o "$RUNNER_TEMP/hidden-chats-tests"
           "$RUNNER_TEMP/hidden-chats-tests"
+
+      - name: Own media with a timer
+        run: |
+          swiftc -swift-version 5 -warnings-as-errors -parse-as-library \
+            Swiftgram/ZXCOwnMedia/Sources/*.swift ci/zxcgram/tests/OwnMediaTests.swift \
+            -o "$RUNNER_TEMP/own-media-tests"
+          "$RUNNER_TEMP/own-media-tests"
 
       - name: Spotify track
         run: |
