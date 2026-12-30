@@ -5,6 +5,7 @@ sgdeps = [
     "//Swiftgram/SGSimpleSettings:SGSimpleSettings",
     "//Swiftgram/ZXCGhost:ZXCGhost", # MARK: zxcgram
     "//Swiftgram/ZXCGhostUI:ZXCGhostUI", # MARK: zxcgram
+    "//Swiftgram/ZXCHiddenChats:ZXCHiddenChats", # MARK: zxcgram
     "//submodules/SearchBarNode:SearchBarNode",
 ]
 #

@@ -152,7 +152,26 @@ Built on 2026-12-30 (run 6) and confirmed on the device, except the badge in pro
   parameters stay the list's own, or a relayout would add the margin twice.
 - The author's badge is drawn for one user id built into the app (`Swiftgram/ZXCBadge`). Nothing is requested or sent,
   other clients do not show it, and Telegram's own verified flag is not touched. Profile v2 has a header of its own and
-  takes the badge as `ProfileBadge.zxc`.
+  takes the badge as `ProfileBadge.zxc`. A tap on it in a profile says whose badge it is.
+
+## Edit history, ghost menu, hidden chats
+
+Written on 2026-12-30 on branch `stage-2-unique`. Not built and not checked on the device yet.
+
+- **Edit history** (`Swiftgram/ZXCEditHistory`), off by default. `zxcRecordingEdit` puts the replaced text into
+  `ZXCEditHistoryAttribute`, in the message itself, so it goes when the message goes. `mergeMessageAttributes` carries it
+  through every later update. Only text is kept, at most 50 versions. Not kept: messages with a timer (what was stored is
+  dropped too), secret chats, bots' messages, rich-text messages (their text is empty), replaced media.
+- **Ghost menu**: a long press on the ghost. An image button in the header had no menu, so `NavigationButtonComponent` got a
+  long press for `contextAction`. The timer is a wall-clock deadline in UserDefaults, checked at launch and by a timer. Its
+  end turns the mode off like the switch does: withheld reads stay withheld.
+- **Ghost per chat**: as in the settings, always, never. It covers reads, typing and stories. Telegram has one online
+  status for the account, so a chat cannot change it.
+- **Hidden chats** (`Swiftgram/ZXCHiddenChats`): a filter on this device, nothing is encrypted. A hidden chat leaves both
+  chat lists, the archive row, the search and the in-app banner; opening it from anywhere asks for Face ID or the passcode
+  once until the app goes to the background, which also closes it. Still visible: the folder and app badge counters, the
+  Contacts tab, system notifications, widgets, the share sheet's list, other devices.
+- **Messages with a timer and one-time media are not kept**, although AyuGram does it. The sender chose that they disappear.
 
 ## Working on Windows
 
@@ -186,9 +205,12 @@ The repository has 26 symlinks. Without Developer Mode they are left out of the 
 | `StringForMessageTimestampStatus.swift`, `ChatInterfaceStateContextMenus.swift` | Deleted messages: mark, menu |
 | `ChatListItem.swift`, `ChatListNode.swift`, `ChatListV2PageData.swift` | Chats as cards |
 | `ChatListItem.swift`, `ContactsPeerItem.swift`, `ChatTitleView`, `PeerInfoHeaderNode.swift`, `ChatMessageBubbleItemNode.swift`, `ProfileContent.swift`, `ProfileSnapshotAdapter.swift`, `ProfileHeaderView.swift` | The author's badge |
+| `ServerMessageMerge.swift`, `HistoryViewStateValidation.swift`, `SyncCore_StandaloneAccountTransaction.swift`, `AccountManager.swift`, `ChatInterfaceStateContextMenus.swift` | Edit history |
+| `NavigationButtonComponent.swift` | A long press on an image button |
+| `ChatListNodeEntries.swift`, `ChatListNode.swift`, `ChatListV2PageData.swift`, `ChatListSearchListPaneNode.swift`, `ChatContextMenus.swift`, `NavigateToChatController.swift`, `ApplicationContext.swift` | Hidden chats |
 | `ChatPresentationData.swift`, `Swiftgram/SGSimpleSettings` | Reading font, the text settings |
 
-New: `Swiftgram/SGAppGroupIdentifier/Sources/ZXCDataContainer*.swift`, `Swiftgram/ZXCText/`, `Swiftgram/ZXCGhost/`, `Swiftgram/ZXCGhostUI/`, `ZXCCorrectionTapeFont.swift`, `design/icons/`, `design/badge/`, `design/chat-list/`, `Swiftgram/ZXCDeletedMessages/`, `Swiftgram/ZXCChatCards/`, `Swiftgram/ZXCBadge/`, `ci/zxcgram/`, `.github/workflows/zxcgram-*.yml`.
+New: `Swiftgram/SGAppGroupIdentifier/Sources/ZXCDataContainer*.swift`, `Swiftgram/ZXCText/`, `Swiftgram/ZXCGhost/`, `Swiftgram/ZXCGhostUI/`, `ZXCCorrectionTapeFont.swift`, `design/icons/`, `design/badge/`, `design/chat-list/`, `Swiftgram/ZXCDeletedMessages/`, `Swiftgram/ZXCChatCards/`, `Swiftgram/ZXCBadge/`, `Swiftgram/ZXCEditHistory/`, `Swiftgram/ZXCHiddenChats/`, `Swiftgram/ZXCHiddenChatsUI/`, `ci/zxcgram/`, `.github/workflows/zxcgram-*.yml`.
 
 ## Credits
 

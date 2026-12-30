@@ -1,4 +1,5 @@
 import SGSimpleSettings // MARK: zxcgram
+import ZXCHiddenChats // MARK: zxcgram
 import Foundation
 import UIKit
 import Display
@@ -354,7 +355,12 @@ final class ChatListV2PageData {
         let animationHistory = ChatListV2AnimationHistory()
         let rowRefresh = ChatListV2RowRefresh<ChatListV2RowRefreshInputs>()
         let removingItemId = interactionHost.removingItemId
-        self.disposable = (combineLatest(queue: self.queue, views, hideArchivedFolderByDefault, interactionHost.statePromise.get(), self.sideInsets.get(), chatListFilters, accountIsPremium, extras)
+        // MARK: zxcgram: a hidden chat leaves the list at once
+        let zxcStates = combineLatest(interactionHost.statePromise.get(), ZXCHiddenChats.shared.signal)
+        |> map { state, _ -> ChatListNodeState in
+            return state
+        }
+        self.disposable = (combineLatest(queue: self.queue, views, hideArchivedFolderByDefault, zxcStates, self.sideInsets.get(), chatListFilters, accountIsPremium, extras)
         |> map { [weak interactionHost] viewAndRequest, hideArchivedFolderByDefault, state, sideInsets, chatListFilters, isPremium, extras -> (ChatListV2PageUpdate, Request)? in
             let (sideListParentPeer, displayArchiveIntro, contacts) = extras
             guard let interaction = interactionHost?.interaction else {

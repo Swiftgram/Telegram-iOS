@@ -7,6 +7,8 @@ sgdeps = [
     "//Swiftgram/ZXCBadge:ZXCBadge", # MARK: zxcgram
     "//Swiftgram/ZXCGhost:ZXCGhost", # MARK: zxcgram
     "//Swiftgram/ZXCGhostUI:ZXCGhostUI", # MARK: zxcgram
+    "//Swiftgram/ZXCHiddenChats:ZXCHiddenChats", # MARK: zxcgram
+    "//Swiftgram/ZXCHiddenChatsUI:ZXCHiddenChatsUI", # MARK: zxcgram
     "//Swiftgram/SGAPIWebSettings:SGAPIWebSettings",
     "//Swiftgram/SGAPIToken:SGAPIToken"
 ]

@@ -12,8 +12,13 @@ swift_library(
     deps = [
         "//Swiftgram/SGStrings:SGStrings",
         "//Swiftgram/ZXCGhost:ZXCGhost",
+        "//Swiftgram/ZXCHiddenChatsUI:ZXCHiddenChatsUI",
         "//submodules/AccountContext:AccountContext",
+        "//submodules/AppBundle:AppBundle",
+        "//submodules/ContextUI:ContextUI",
         "//submodules/Display:Display",
+        "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
+        "//submodules/TelegramCore:TelegramCore",
         "//submodules/TelegramPresentationData:TelegramPresentationData",
         "//submodules/TelegramUI/Components/NavigationBarComponent:NavigationBarComponent",
         "//submodules/UndoUI:UndoUI",

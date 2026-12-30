@@ -10,8 +10,12 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
+        "//Swiftgram/SGStrings:SGStrings",
+        "//submodules/AccountContext:AccountContext",
+        "//submodules/Display:Display",
         "//submodules/TelegramCore:TelegramCore",
         "//submodules/TelegramUI/Components/EmojiStatusComponent:EmojiStatusComponent",
+        "//submodules/UndoUI:UndoUI",
     ],
     visibility = [
         "//visibility:public",

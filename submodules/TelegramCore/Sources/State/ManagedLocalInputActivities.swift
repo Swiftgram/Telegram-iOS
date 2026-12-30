@@ -145,7 +145,7 @@ private func actionFromActivity(_ activity: PeerInputActivity?) -> Api.SendMessa
 private func requestActivity(postbox: Postbox, network: Network, accountPeerId: PeerId, peerId: PeerId, threadId: Int64?, activity: PeerInputActivity?) -> Signal<Void, NoError> {
     // MARK: zxcgram: the group call's own "speaking" stays
     if case .speakingInGroupCall? = activity {
-    } else if ZXCGhost.shared.current.hidesTyping {
+    } else if ZXCGhost.shared.current(for: peerId.toInt64()).hidesTyping {
         return .complete()
     }
     return postbox.transaction { transaction -> Signal<Void, NoError> in

@@ -1057,6 +1057,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                         if case .premium = strongSelf.currentCredibilityIcon {
                             strongSelf.displayPremiumIntro?(strongSelf.titleCredibilityIconView, currentEmojiStatus, strongSelf.emojiStatusFileAndPackTitle.get(), false)
                         }
+                        if case .zxc = strongSelf.currentCredibilityIcon { // MARK: zxcgram
+                            zxcPresentAuthorNote(context: strongSelf.context)
+                        }
                     }
                 )),
                 environment: {},
@@ -1078,6 +1081,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                         }
                         if case .premium = strongSelf.currentCredibilityIcon {
                             strongSelf.displayPremiumIntro?(strongSelf.titleExpandedCredibilityIconView, currentEmojiStatus, strongSelf.emojiStatusFileAndPackTitle.get(), true)
+                        }
+                        if case .zxc = strongSelf.currentCredibilityIcon { // MARK: zxcgram
+                            zxcPresentAuthorNote(context: strongSelf.context)
                         }
                     }
                 )),
@@ -2962,7 +2968,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         
         if !(self.state?.isEditing ?? false) {
             switch self.currentCredibilityIcon {
-            case .premium:
+            case .premium, .zxc: // MARK: zxcgram
                 let iconFrame = self.titleCredibilityIconView.convert(self.titleCredibilityIconView.bounds, to: self.view)
                 let expandedIconFrame = self.titleExpandedCredibilityIconView.convert(self.titleExpandedCredibilityIconView.bounds, to: self.view)
                 if expandedIconFrame.contains(point) && self.isAvatarExpanded {

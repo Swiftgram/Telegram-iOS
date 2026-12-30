@@ -1,3 +1,4 @@
+import ZXCHiddenChats // MARK: zxcgram
 import Foundation
 import UIKit
 import AsyncDisplayKit
@@ -3117,6 +3118,10 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                 adsHiddenPromise.get()
             )
             |> map { accountPeer, foundLocalPeers, foundRemotePeers, foundRemoteMessages, foundPublicMessages, presentationData, searchState, selectionState, resolvedMessage, recentPeers, allAndFoundThreads, adsHidden -> ([ChatListSearchEntry], Bool, String?)? in
+                // MARK: zxcgram
+                let zxcHiddenIds = ZXCHiddenChats.shared.ids
+                var foundLocalPeers = foundLocalPeers
+                foundLocalPeers.peers.removeAll(where: { zxcHiddenIds.contains($0.peerId.toInt64()) })
                 let isSearching = foundRemotePeers.3 || foundRemoteMessages.1 || foundPublicMessages.1
                 var entries: [ChatListSearchEntry] = []
                 var index = 0
@@ -3532,7 +3537,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
                         var hasAnyMessages = false
                         for foundRemoteMessageSet in foundRemoteMessages.0 {
                             for message in foundRemoteMessageSet.messages {
-                                if existingMessageIds.contains(message.id) {
+                                if existingMessageIds.contains(message.id) || zxcHiddenIds.contains(message.id.peerId.toInt64()) /* MARK: zxcgram */ {
                                     continue
                                 }
                                 existingMessageIds.insert(message.id)
@@ -4330,7 +4335,7 @@ final class ChatListSearchListPaneNode: ASDisplayNode, ChatListSearchPaneNode {
             var index = 0
             loop: for searchedPeer in peers {
                 if let peer = searchedPeer.peer.peers[searchedPeer.peer.peerId] {
-                    if peerIds.contains(peer.id) {
+                    if peerIds.contains(peer.id) || ZXCHiddenChats.shared.isHidden(peer.id.toInt64()) /* MARK: zxcgram */ {
                         continue loop
                     }
                     if !doesPeerMatchFilter(peer: EnginePeer(peer), filter: peersFilter) {

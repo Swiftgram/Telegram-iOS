@@ -34,6 +34,7 @@ private enum SGControllerSection: Int32, SGItemListSection {
     case trending
     case zxcGhost
     case zxcDeleted
+    case zxcEdits
     case zxcLook
     case zxcText
     case content
@@ -114,6 +115,7 @@ private enum SGBoolSetting: String {
     case zxcGhostReadOnReply
     case zxcSaveDeleted
     case zxcSaveDeletedInBotChats
+    case zxcSaveEdits
     case zxcChatCards
     case zxcSendMonospace
     case zxcSendBold
@@ -156,6 +158,7 @@ private enum SGDisclosureLink: String {
     case languageSettings
     case transcriptionSettings
     case sourceCode
+    case author
 }
 
 private struct PeerNameColorScreenState: Equatable {
@@ -208,6 +211,8 @@ private func SGControllerEntries(presentationData: PresentationData, callListSet
     entries.append(.toggle(id: id.count, section: .zxcDeleted, settingName: .zxcSaveDeleted, value: savesDeleted, text: i18n("ZXC.Deleted.Save", lang), enabled: true))
     entries.append(.toggle(id: id.count, section: .zxcDeleted, settingName: .zxcSaveDeletedInBotChats, value: SGSimpleSettings.shared.zxcSaveDeletedInBotChats, text: i18n("ZXC.Deleted.SaveInBotChats", lang), enabled: savesDeleted))
     entries.append(.notice(id: id.count, section: .zxcDeleted, text: i18n("ZXC.Deleted.Notice", lang)))
+    entries.append(.toggle(id: id.count, section: .zxcEdits, settingName: .zxcSaveEdits, value: SGSimpleSettings.shared.zxcSaveEdits, text: i18n("ZXC.Edits.Save", lang), enabled: true))
+    entries.append(.notice(id: id.count, section: .zxcEdits, text: i18n("ZXC.Edits.Notice", lang)))
     
     entries.append(.header(id: id.count, section: .zxcLook, text: i18n("ZXC.Look.Header", lang), badge: nil))
     entries.append(.toggle(id: id.count, section: .zxcLook, settingName: .zxcChatCards, value: SGSimpleSettings.shared.zxcChatCards, text: i18n("ZXC.Look.ChatCards", lang), enabled: true))
@@ -395,6 +400,7 @@ private func SGControllerEntries(presentationData: PresentationData, callListSet
     let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
     entries.append(.header(id: id.count, section: .about, text: i18n("ZXC.About.Header", lang), badge: nil))
+    entries.append(.disclosure(id: id.count, section: .about, link: .author, text: i18n("ZXC.About.Author", lang)))
     entries.append(.disclosure(id: id.count, section: .about, link: .sourceCode, text: i18n("ZXC.About.SourceCode", lang)))
     entries.append(.notice(id: id.count, section: .about, text: i18n("ZXC.About.Notice", lang, "Swiftgram") + "\n\nzxcgram \(version) (\(build))"))
     
@@ -606,6 +612,8 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
         case .zxcSaveDeleted:
             SGSimpleSettings.shared.zxcSaveDeleted = value
             simplePromise.set(true)
+        case .zxcSaveEdits:
+            SGSimpleSettings.shared.zxcSaveEdits = value
         case .zxcSaveDeletedInBotChats:
             SGSimpleSettings.shared.zxcSaveDeletedInBotChats = value
         case .zxcChatCards:
@@ -805,6 +813,8 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
                         action: { _ in return false }
                     ), nil)
                 }
+            case .author:
+                context.sharedContext.applicationBindings.openUrl(ZXC_AUTHOR_URL)
             case .sourceCode:
                 context.sharedContext.applicationBindings.openUrl(ZXC_SOURCE_CODE_URL)
             case .contentSettings:

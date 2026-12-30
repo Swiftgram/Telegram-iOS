@@ -1007,7 +1007,8 @@ public final class AccountViewTracker {
     }
     
     public func updateSeenLiveLocationForMessageIds(messageIds: Set<MessageId>) {
-        if ZXCGhost.shared.current.hidesReads { return } // MARK: zxcgram
+        let messageIds = messageIds.filter { !ZXCGhost.shared.current(for: $0.peerId.toInt64()).hidesReads } // MARK: zxcgram
+        if messageIds.isEmpty { return } // MARK: zxcgram
         self.queue.async { [self] in
             var addedMessageIds: [MessageId] = []
             let timestamp = Int32(CFAbsoluteTimeGetCurrent())

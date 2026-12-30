@@ -118,6 +118,24 @@ final class NavigationButtonComponent: Component {
             self.component?.pressed(self)
         }
 
+        // MARK: zxcgram: an image button's menu; only the "more" button had one
+        private var zxcLongPress: UILongPressGestureRecognizer?
+
+        private func zxcUpdateLongPress(isEnabled: Bool) {
+            if isEnabled, self.zxcLongPress == nil {
+                let recognizer = UILongPressGestureRecognizer(target: self, action: #selector(self.zxcLongPressed(_:)))
+                self.zxcLongPress = recognizer
+                self.addGestureRecognizer(recognizer)
+            }
+            self.zxcLongPress?.isEnabled = isEnabled
+        }
+
+        @objc private func zxcLongPressed(_ recognizer: UILongPressGestureRecognizer) {
+            if case .began = recognizer.state {
+                self.component?.contextAction?(self, nil)
+            }
+        }
+
         /// Takes the hosted node back once its loan has ended (`NavigationBarNodeLoan.end`).
         func reclaimHostedNode() {
             guard let node = self.hostedNode, !NavigationBarNodeLoan.isLent(node) else {
@@ -412,6 +430,8 @@ final class NavigationButtonComponent: Component {
                 self.moreButton = nil
                 moreButton.removeFromSupernode()
             }
+
+            self.zxcUpdateLongPress(isEnabled: component.contextAction != nil && self.iconView != nil) // MARK: zxcgram
 
             return size
         }

@@ -1,3 +1,5 @@
+import ZXCGhostUI // MARK: zxcgram
+import ZXCHiddenChatsUI // MARK: zxcgram
 import Foundation
 import UIKit
 import SwiftSignalKit
@@ -393,6 +395,14 @@ public func chatContextMenuItems(context: AccountContext, peerId: EnginePeer.Id,
                                     })))
                                 }
                             }
+                        }
+                        
+                        // MARK: zxcgram
+                        if case .chatList = source, !isCommunity, !isSavedMessages {
+                            items.append(zxcGhostChatMenuItem(context: context, peerId: peerId))
+                            items.append(zxcHideChatMenuItem(context: context, peerId: peerId, present: { [weak chatListController] controller in
+                                chatListController?.present(controller, in: .current)
+                            }))
                         }
                         
                         let archiveEnabled = !isSavedMessages && peerId != EnginePeer.Id(namespace: Namespaces.Peer.CloudUser, id: EnginePeer.Id.Id._internalFromInt64Value(777000)) /* && peerId == context.account.peerId // MARK: Swiftgram */

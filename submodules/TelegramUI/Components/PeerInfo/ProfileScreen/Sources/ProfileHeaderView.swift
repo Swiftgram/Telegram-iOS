@@ -735,8 +735,12 @@ final class ProfileHeaderView: UIView {
                     isVisibleForAnimations: true,
                     useSharedAnimation: true,
                     // Today's: the Premium star and an emoji status open something; verified, fake and scam do not.
-                    action: badge == .premium || ProfileHeaderView.isEmojiStatus(badge) ? { [weak self] in
+                    action: badge == .premium || badge == .zxc /* MARK: zxcgram */ || ProfileHeaderView.isEmojiStatus(badge) ? { [weak self] in
                         guard let self, let badgeView = self.badge.view else {
+                            return
+                        }
+                        if badge == .zxc { // MARK: zxcgram
+                            zxcPresentAuthorNote(context: context)
                             return
                         }
                         self.onBadgeTap?(badgeView)

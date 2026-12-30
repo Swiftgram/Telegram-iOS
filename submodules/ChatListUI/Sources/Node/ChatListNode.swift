@@ -1,4 +1,5 @@
 import SGSimpleSettings // MARK: zxcgram
+import ZXCHiddenChats // MARK: zxcgram
 import Foundation
 import UIKit
 import Display
@@ -2499,13 +2500,19 @@ public final class ChatListNode: ListViewImpl {
         }
         |> distinctUntilChanged
         
+        // MARK: zxcgram: a hidden chat leaves the list at once
+        let zxcStates = combineLatest(self.statePromise.get(), ZXCHiddenChats.shared.signal)
+        |> map { state, _ -> ChatListNodeState in
+            return state
+        }
+        
         let chatListNodeViewTransition = combineLatest(queue: viewProcessingQueue,
             hideArchivedFolderByDefault,
             displayArchiveIntro,
             storageInfo,
             savedMessagesPeer,
             chatListViewUpdate,
-            self.statePromise.get(),
+            zxcStates,
             contacts,
             chatListFilters,
             accountIsPremium

@@ -7335,8 +7335,8 @@ private final class ChatListLocationContext {
         guard case .chatList(.root) = self.location, self.rightButton != nil, let parentController = self.parentController, !parentController.previewing else {
             return nil
         }
-        return zxcGhostNavigationButton(context: self.context, present: { [weak parentController] controller in
-            parentController?.present(controller, in: .current)
+        return zxcGhostNavigationButton(context: self.context, controller: { [weak parentController] in
+            return parentController
         })
     }
     private var zxcGhostDisposable: Disposable?

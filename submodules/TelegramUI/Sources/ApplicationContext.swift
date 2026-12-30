@@ -3,6 +3,7 @@ import SGSimpleSettings
 import SGStrings
 //
 
+import ZXCHiddenChats // MARK: zxcgram
 import Foundation
 import UIKit
 import Intents
@@ -421,6 +422,9 @@ final class AuthorizedApplicationContext {
                             }
                             
                             if chatIsVisible {
+                                return
+                            }
+                            if ZXCHiddenChats.shared.isHidden(firstMessage.id.peerId.toInt64()) { // MARK: zxcgram
                                 return
                             }
                             

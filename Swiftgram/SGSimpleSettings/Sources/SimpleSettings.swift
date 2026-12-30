@@ -155,6 +155,7 @@ public class SGSimpleSettings {
         case defaultEmojisFirst
         case zxcSaveDeleted
         case zxcSaveDeletedInBotChats
+        case zxcSaveEdits
         case zxcChatCards
         case zxcSendMonospace
         case zxcSendBold
@@ -355,6 +356,7 @@ public class SGSimpleSettings {
         Keys.legacyNotificationsFix.rawValue: false,
         Keys.zxcSaveDeleted.rawValue: false,
         Keys.zxcSaveDeletedInBotChats.rawValue: false,
+        Keys.zxcSaveEdits.rawValue: false,
         Keys.pinnedMessageNotifications.rawValue: PinnedMessageNotificationsSettings.default.rawValue,
         Keys.mentionsAndRepliesNotifications.rawValue: MentionsAndRepliesNotificationsSettings.default.rawValue,
         Keys.status.rawValue: 1,
@@ -565,6 +567,9 @@ public class SGSimpleSettings {
     
     @UserDefault(key: Keys.zxcSaveDeletedInBotChats.rawValue, userDefaults: UserDefaults(suiteName: APP_GROUP_IDENTIFIER) ?? .standard)
     public var zxcSaveDeletedInBotChats: Bool
+
+    @UserDefault(key: Keys.zxcSaveEdits.rawValue, userDefaults: UserDefaults(suiteName: APP_GROUP_IDENTIFIER) ?? .standard)
+    public var zxcSaveEdits: Bool
     
     @UserDefault(key: Keys.zxcChatCards.rawValue)
     public var zxcChatCards: Bool

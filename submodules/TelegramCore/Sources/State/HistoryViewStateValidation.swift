@@ -981,7 +981,7 @@ private func validateBatch(postbox: Postbox, network: Network, transaction: Tran
                                             if currentMessage.localTags.contains(.OutgoingLiveLocation) {
                                                 updatedLocalTags.insert(.OutgoingLiveLocation)
                                             }
-                                            return .update(message.withUpdatedLocalTags(updatedLocalTags))
+                                            return .update(zxcRecordingEdit(previous: currentMessage, updated: message.withUpdatedLocalTags(updatedLocalTags))) // MARK: zxcgram
                                         } else {
                                             var storeForwardInfo: StoreMessageForwardInfo?
                                             if let forwardInfo = currentMessage.forwardInfo {
@@ -1216,7 +1216,7 @@ private func validateReplyThreadBatch(postbox: Postbox, network: Network, transa
                                         if currentMessage.localTags.contains(.OutgoingLiveLocation) {
                                             updatedLocalTags.insert(.OutgoingLiveLocation)
                                         }
-                                        return .update(message.withUpdatedLocalTags(updatedLocalTags))
+                                        return .update(zxcRecordingEdit(previous: currentMessage, updated: message.withUpdatedLocalTags(updatedLocalTags))) // MARK: zxcgram
                                     } else {
                                         var storeForwardInfo: StoreMessageForwardInfo?
                                         if let forwardInfo = currentMessage.forwardInfo {
@@ -1457,7 +1457,7 @@ private func syncCoreHistoryValidationStoreAnswer(transaction: Transaction, stor
                 if currentMessage.localTags.contains(.OutgoingLiveLocation) {
                     updatedLocalTags.insert(.OutgoingLiveLocation)
                 }
-                return .update(message.withUpdatedLocalTags(updatedLocalTags))
+                return .update(zxcRecordingEdit(previous: currentMessage, updated: message.withUpdatedLocalTags(updatedLocalTags))) // MARK: zxcgram
             }
             var storeForwardInfo: StoreMessageForwardInfo?
             if let forwardInfo = currentMessage.forwardInfo {

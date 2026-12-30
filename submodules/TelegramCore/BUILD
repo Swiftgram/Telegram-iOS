@@ -20,6 +20,7 @@ sgsrc = [
     "//Swiftgram/SGLocalizationInfoExtension:SGLocalizationInfoExtension",
     "//Swiftgram/ZXCGhost:ZXCGhostTelegramCore", # MARK: zxcgram
     "//Swiftgram/ZXCDeletedMessages:ZXCDeletedMessagesTelegramCore", # MARK: zxcgram
+    "//Swiftgram/ZXCEditHistory:ZXCEditHistoryTelegramCore", # MARK: zxcgram
     #
 ]
 

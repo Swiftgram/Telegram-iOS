@@ -76,8 +76,8 @@ final class ChatListV2HeaderModel {
         guard case .chatList(.root) = self.location, self.rightButton != nil, let screen = self.screen, !screen.previewing else {
             return nil
         }
-        return zxcGhostNavigationButton(context: self.context, present: { [weak screen] controller in
-            screen?.present(controller, in: .current)
+        return zxcGhostNavigationButton(context: self.context, controller: { [weak screen] in
+            return screen
         })
     }
     private var zxcGhostDisposable: Disposable?

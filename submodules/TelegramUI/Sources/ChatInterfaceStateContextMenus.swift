@@ -1,4 +1,6 @@
 import SGSimpleSettings // MARK: Swiftgram
+import SGStrings // MARK: zxcgram
+import ZXCEditHistory // MARK: zxcgram
 import PeerInfoUI
 import Foundation
 import UIKit
@@ -1703,6 +1705,23 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                     })
                 }
             })))
+        }
+        
+        // MARK: zxcgram
+        for message in messages {
+            guard let history = message.attributes.first(where: { $0 is ZXCEditHistoryAttribute }) as? ZXCEditHistoryAttribute, !history.versions.isEmpty else {
+                continue
+            }
+            let date = (message.attributes.first(where: { $0 is EditedMessageAttribute }) as? EditedMessageAttribute)?.date ?? message.timestamp
+            let current = ZXCMessageVersion(text: message.text, date: date)
+            let canCopy = !chatPresentationInterfaceState.copyProtectionEnabled && !message.isCopyProtected()
+            actions.append(.action(ContextMenuActionItem(text: i18n("ZXC.Edits.History", chatPresentationInterfaceState.strings.baseLanguageCode), icon: { theme in
+                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Time"), color: theme.actionSheet.primaryTextColor)
+            }, action: { _, f in
+                f(.dismissWithoutContent)
+                controllerInteraction.navigationController()?.pushViewController(zxcEditHistoryController(context: context, versions: history.versions, current: current, canCopy: canCopy))
+            })))
+            break
         }
         
         if let message = messages.first, message.id.namespace == Namespaces.Message.Cloud, let channel = message.peers[message.id.peerId] as? TelegramChannel, channel.isMonoForum {

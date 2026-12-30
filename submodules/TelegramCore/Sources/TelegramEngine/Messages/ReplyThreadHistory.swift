@@ -347,7 +347,7 @@ private class ReplyThreadHistoryContextImpl {
             }
 
             // The read itself is queued above and pushed by `managedThreadReadPushes` (R-6).
-            if subPeerId == nil && revalidate && !ZXCGhost.shared.current.hidesReads /* MARK: zxcgram: the server would answer with the unread count */ {
+            if subPeerId == nil && revalidate && !ZXCGhost.shared.current(for: peerId.toInt64()).hidesReads /* MARK: zxcgram: the server would answer with the unread count */ {
                 do {
                     let validateSignal = strongSelf.account.network.request(Api.functions.messages.getDiscussionMessage(peer: inputPeer, msgId: Int32(clamping: threadId)))
                     |> map { result -> (MessageId?, Int) in

@@ -6,7 +6,35 @@ struct GhostTests {
         reads()
         releases()
         threads()
+        chats()
         print("GhostTests passed")
+    }
+
+    static func chats() {
+        let everything = GhostSettings().setting(.enabled, true)
+        let never = everything.applying(.never)
+        precondition(!never.hidesReads && !never.hidesTyping && !never.hidesStoryViews)
+        // Online is one for the whole account.
+        precondition(never.hidesOnline)
+        precondition(everything.applying(nil) == everything)
+
+        // The mode is off, and hides in one chat only.
+        let always = GhostSettings(on: [.hideOnline, .offlineAfterSending]).applying(.always)
+        precondition(always.hidesReads && always.hidesTyping && always.hidesStoryViews)
+        precondition(!always.hidesOnline && !always.goesOfflineAfterSending)
+        // The choice fills in what the main settings leave visible, and keeps the rest.
+        let onlineOnly = GhostSettings(on: [.enabled, .hideOnline]).applying(.always)
+        precondition(onlineOnly.hidesReads && onlineOnly.hidesOnline)
+        precondition(!always.hidesPlayback(isSelfDestructing: true))
+
+        var chats = GhostChats(stored: ["1": 1, "-2": 2, "3": 9, "x": 1])
+        precondition(chats[1] == .always && chats[-2] == .never && chats[3] == nil)
+        chats[1] = nil
+        precondition(chats.stored == ["-2": 2])
+
+        precondition(!GhostTimer.isOver(until: nil, now: 100))
+        precondition(!GhostTimer.isOver(until: 101, now: 100))
+        precondition(GhostTimer.isOver(until: 100, now: 100))
     }
 
     static func settings() {

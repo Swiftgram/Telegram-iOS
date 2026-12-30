@@ -9,7 +9,9 @@ on:
       - 'Swiftgram/SGAppGroupIdentifier/**'
       - 'Swiftgram/SGStrings/**'
       - 'Swiftgram/ZXCDeletedMessages/**'
+      - 'Swiftgram/ZXCEditHistory/**'
       - 'Swiftgram/ZXCGhost/**'
+      - 'Swiftgram/ZXCHiddenChats/**'
       - 'Swiftgram/ZXCText/**'
       - 'Telegram/BUILD'
       - 'Telegram/Telegram-iOS/**'
@@ -58,5 +60,20 @@ jobs:
         run: |
           swiftc -swift-version 5 -warnings-as-errors -parse-as-library \
             Swiftgram/ZXCGhost/Sources/GhostSettings.swift Swiftgram/ZXCGhost/Sources/GhostReads.swift \
+            Swiftgram/ZXCGhost/Sources/GhostChats.swift \
             ci/zxcgram/tests/GhostTests.swift -o "$RUNNER_TEMP/ghost-tests"
           "$RUNNER_TEMP/ghost-tests"
+
+      - name: Edit history
+        run: |
+          swiftc -swift-version 5 -warnings-as-errors -parse-as-library \
+            Swiftgram/ZXCEditHistory/TelegramCore/ZXCEditHistoryRule.swift ci/zxcgram/tests/EditHistoryTests.swift \
+            -o "$RUNNER_TEMP/edit-history-tests"
+          "$RUNNER_TEMP/edit-history-tests"
+
+      - name: Hidden chats
+        run: |
+          swiftc -swift-version 5 -warnings-as-errors -parse-as-library \
+            Swiftgram/ZXCHiddenChats/Sources/HiddenChats.swift ci/zxcgram/tests/HiddenChatsTests.swift \
+            -o "$RUNNER_TEMP/hidden-chats-tests"
+          "$RUNNER_TEMP/hidden-chats-tests"

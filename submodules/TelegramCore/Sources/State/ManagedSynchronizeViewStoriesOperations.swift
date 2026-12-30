@@ -134,7 +134,7 @@ func managedSynchronizeViewStoriesOperations(postbox: Postbox, network: Network,
 }
 
 private func pushStoriesAreSeen(postbox: Postbox, network: Network, stateManager: AccountStateManager, peer: Peer, operation: SynchronizeViewStoriesOperation, once: SyncCoreOutboxAttempt? = nil) -> Signal<Void, NoError> {
-    if ZXCGhost.shared.current.hidesStoryViews { // MARK: zxcgram: dropped, never sent later
+    if ZXCGhost.shared.current(for: peer.id.toInt64()).hidesStoryViews { // MARK: zxcgram: dropped, never sent later
         return .complete()
     }
     guard let inputPeer = apiInputPeer(peer) else {

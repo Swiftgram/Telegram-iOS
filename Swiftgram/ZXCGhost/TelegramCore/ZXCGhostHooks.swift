@@ -52,7 +52,7 @@ private func localReadMark(transaction: Transaction, peerId: PeerId) -> Int32 {
 // MARK: Reads
 
 func zxcGhostReadPush(transaction: Transaction, peerId: PeerId, threadId: Int64 = 0, mark: Int32) -> GhostReadPush {
-    let hidesReads = ZXCGhost.shared.current.hidesReads
+    let hidesReads = ZXCGhost.shared.current(for: peerId.toInt64()).hidesReads
     return updateGhostReads(transaction: transaction, { reads in
         return reads.push(peerId: peerId.toInt64(), threadId: threadId, mark: mark, hidesReads: hidesReads)
     })
@@ -94,7 +94,7 @@ func zxcGhostReadSent<T, E>(postbox: Postbox, peerId: PeerId, threadId: Int64 = 
 /// The user reads a chat, or a thread of it, on purpose ("Mark as Read", a swipe, a reply): sent even in the ghost
 /// mode. `maxId` nil: up to the chat's local mark.
 func zxcGhostReleaseRead(transaction: Transaction, peerId: PeerId, threadId: Int64 = 0, maxId: Int32? = nil) {
-    let hidesReads = ZXCGhost.shared.current.hidesReads
+    let hidesReads = ZXCGhost.shared.current(for: peerId.toInt64()).hidesReads
     let mark = maxId ?? localReadMark(transaction: transaction, peerId: peerId)
     let released = updateGhostReads(transaction: transaction, { reads in
         return reads.release(peerId: peerId.toInt64(), threadId: threadId, mark: mark, hidesReads: hidesReads)
@@ -133,7 +133,7 @@ func zxcGhostHidesPlayback(_ message: Message) -> Bool {
         // Any timer of a secret chat counts: both sides delete the message by it.
         isSelfDestructing = isSelfDestructing || message.attributes.contains(where: { $0 is AutoremoveTimeoutMessageAttribute || $0 is AutoclearTimeoutMessageAttribute })
     }
-    return ZXCGhost.shared.current.hidesPlayback(isSelfDestructing: isSelfDestructing)
+    return ZXCGhost.shared.current(for: message.id.peerId.toInt64()).hidesPlayback(isSelfDestructing: isSelfDestructing)
 }
 
 public extension TelegramEngine.Messages {
@@ -166,13 +166,10 @@ func zxcGhostOnlinePresence(_ shouldKeepOnlinePresence: Signal<Bool, NoError>) -
 
 /// The server has the user's own messages of one chat.
 func zxcGhostDidSend(postbox: Postbox, network: Network, messages: [Message]) {
-    let settings = ZXCGhost.shared.current
-    guard settings.goesOfflineAfterSending || settings.readsOnReply else {
-        return
-    }
     guard let message = messages.first, message.id.namespace == Namespaces.Message.Local, message.scheduleTime == nil else {
         return
     }
+    let settings = ZXCGhost.shared.current(for: message.id.peerId.toInt64())
     if settings.goesOfflineAfterSending {
         let _ = network.request(Api.functions.account.updateStatus(offline: .boolTrue)).start()
     }
@@ -195,7 +192,7 @@ func zxcGhostDidSend(postbox: Postbox, network: Network, messages: [Message]) {
 
 /// The mark to store for the server's story mark `maxReadId`: a story seen in the ghost mode stays seen here.
 func zxcGhostStoryReadMark(transaction: Transaction, peerId: PeerId, maxReadId: Int32) -> Int32 {
-    guard ZXCGhost.shared.current.hidesStoryViews, let state = transaction.getPeerStoryState(peerId: peerId)?.entry.get(Stories.PeerState.self) else {
+    guard ZXCGhost.shared.current(for: peerId.toInt64()).hidesStoryViews, let state = transaction.getPeerStoryState(peerId: peerId)?.entry.get(Stories.PeerState.self) else {
         return maxReadId
     }
     return max(maxReadId, state.maxReadId)

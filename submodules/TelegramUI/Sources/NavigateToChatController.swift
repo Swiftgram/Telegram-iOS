@@ -1,3 +1,5 @@
+import SGStrings // MARK: zxcgram
+import ZXCHiddenChats // MARK: zxcgram
 import Foundation
 import UIKit
 import Display
@@ -21,7 +23,25 @@ import WallpaperGalleryScreen
 import ChatMessageNotificationItem
 import FaceScanScreen
 
+// MARK: zxcgram: a hidden chat asks for Face ID, wherever it is opened from, and closes with the app
+private func zxcUnlocking(context: AccountContext, peerId: EnginePeer.Id, navigationController: NavigationController, open: @escaping () -> Void) -> Bool {
+    guard ZXCHiddenChats.shared.needsUnlock(peerId.toInt64()) else {
+        return false
+    }
+    let lang = context.sharedContext.currentPresentationData.with({ $0 }).strings.baseLanguageCode
+    ZXCHiddenChats.shared.unlock(reason: i18n("ZXC.Hidden.Reason", lang), completion: { [weak navigationController] in
+        open()
+        ZXCHiddenChats.shared.whenLocked {
+            navigationController?.popToRoot(animated: false)
+        }
+    })
+    return true
+}
+
 public func navigateToChatControllerImpl(_ params: NavigateToChatControllerParams) {
+    if zxcUnlocking(context: params.context, peerId: params.chatLocation.peerId, navigationController: params.navigationController, open: { navigateToChatControllerImpl(params) }) { // MARK: zxcgram
+        return
+    }
     if case let .peer(peer) = params.chatLocation {
         let _ = params.context.engine.peers.ensurePeerIsLocallyAvailable(peer: peer).startStandalone()
     }
@@ -559,6 +579,9 @@ public func chatControllerForForumThreadImpl(context: AccountContext, peerId: En
 }
 
 public func navigateToForumChannelImpl(context: AccountContext, peerId: EnginePeer.Id, navigationController: NavigationController) {
+    if zxcUnlocking(context: context, peerId: peerId, navigationController: navigationController, open: { navigateToForumChannelImpl(context: context, peerId: peerId, navigationController: navigationController) }) { // MARK: zxcgram
+        return
+    }
     let controller = context.sharedContext.makeChatListController(context: context, location: .forum(peerId: peerId), controlsHistoryPreload: false, hideNetworkActivityStatus: false, previewing: false, enableDebugActions: false, isSideList: false)
     controller.navigationPresentation = .master
     navigationController.pushViewController(controller)

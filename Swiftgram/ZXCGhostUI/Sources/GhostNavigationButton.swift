@@ -12,8 +12,8 @@ import ZXCGhost
 private let ghostOnImage = ghostImage(filled: true)
 private let ghostOffImage = ghostImage(filled: false)
 
-/// The chat list's ghost: filled while the ghost mode is on. A tap switches it.
-public func zxcGhostNavigationButton(context: AccountContext, present: @escaping (ViewController) -> Void) -> NavigationBarComponent.Button {
+/// The chat list's ghost: filled while the ghost mode is on. A tap switches it, a long press opens its menu.
+public func zxcGhostNavigationButton(context: AccountContext, controller: @escaping () -> ViewController?) -> NavigationBarComponent.Button {
     let isEnabled = ZXCGhost.shared.current.isEnabled
     let strings = context.sharedContext.currentPresentationData.with({ $0 }).strings
     return NavigationBarComponent.Button(
@@ -25,13 +25,18 @@ public func zxcGhostNavigationButton(context: AccountContext, present: @escaping
             
             let presentationData = context.sharedContext.currentPresentationData.with({ $0 })
             let text = i18n(value ? "ZXC.Ghost.TurnedOn" : "ZXC.Ghost.TurnedOff", presentationData.strings.baseLanguageCode)
-            present(UndoOverlayController(
+            controller()?.present(UndoOverlayController(
                 presentationData: presentationData,
                 content: .info(title: nil, text: text, timeout: nil, customUndoText: nil),
                 elevatedLayout: false,
                 animateInAsReplacement: true,
                 action: { _ in return false }
-            ))
+            ), in: .current)
+        },
+        contextAction: { sourceView, gesture in
+            if let controller = controller() {
+                presentGhostMenu(context: context, controller: controller, sourceView: sourceView, gesture: gesture)
+            }
         },
         accessibilityValue: isEnabled ? strings.VoiceOver_Common_On : strings.VoiceOver_Common_Off,
         accessibilityLabel: i18n("ZXC.Ghost.Header", strings.baseLanguageCode)

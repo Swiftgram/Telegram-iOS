@@ -1,3 +1,4 @@
+import ZXCHiddenChats // MARK: zxcgram
 import Foundation
 import UIKit
 import TelegramCore
@@ -636,7 +637,17 @@ private func chatListItemIsPinned(_ item: EngineChatList.Item?) -> Bool {
 }
 
 public func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, savedMessagesPeer: EnginePeer?, foundPeers: [(EnginePeer, EnginePeer?)], hideArchivedFolderByDefault: Bool, displayArchiveIntro: Bool, mode: ChatListNodeMode, chatListLocation: ChatListControllerLocation, contacts: [ChatListContactPeer], accountPeerId: EnginePeer.Id, isMainTab: Bool) -> (entries: [ChatListNodeEntry], loading: Bool) {
-    var groupItems = view.groupItems
+    // MARK: zxcgram
+    let zxcHiddenIds = ZXCHiddenChats.shared.ids
+    var groupItems = zxcHiddenIds.isEmpty ? view.groupItems : view.groupItems.map { group in
+        let topPeerId = group.topMessage?.id.peerId.toInt64()
+        return EngineChatList.GroupItem(
+            id: group.id,
+            topMessage: topPeerId.map { zxcHiddenIds.contains($0) } == true ? nil : group.topMessage,
+            items: group.items.filter { !zxcHiddenIds.contains($0.peer.peerId.toInt64()) },
+            unreadCount: group.unreadCount
+        )
+    }
     if isMainTab && state.archiveStoryState != nil && groupItems.isEmpty {
         groupItems.append(EngineChatList.GroupItem(
             id: .archive,
@@ -656,7 +667,7 @@ public func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNode
         }
         
         for contact in contacts {
-            if existingPeerIds.contains(contact.peer.id) {
+            if existingPeerIds.contains(contact.peer.id) || zxcHiddenIds.contains(contact.peer.id.toInt64()) /* MARK: zxcgram */ {
                 continue
             }
             result.append(.ContactEntry(ChatListNodeEntry.ContactEntryData(
@@ -716,6 +727,9 @@ public func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNode
             threadId = threadIdValue
         }
         
+        if threadId == nil, let peerId, zxcHiddenIds.contains(peerId.toInt64()) { // MARK: zxcgram
+            continue loop
+        }
         if let savedMessagesPeer = savedMessagesPeer, let peerId = peerId, savedMessagesPeer.id == peerId || foundPeerIds.contains(peerId) {
             if threadId == nil {
                 if savedMessagesPeer.id == peerId {
