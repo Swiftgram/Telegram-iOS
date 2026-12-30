@@ -145,7 +145,7 @@ that act on the server's word.
 
 ## Chat cards and the author's badge
 
-Built on 2026-12-30 (run 6) and confirmed on the device, except the badge in profile v2, which was added after it.
+Built on 2026-12-30 (run 6) and confirmed on the device; the badge in profile v2 came with IPA 7, confirmed too.
 
 - Cards are on by default; the setting is "Chats as Cards" and needs a restart. A row's side insets grow by the card's
   margin (`zxcCardParams`), so the content, the swipe highlight and the card share one frame. The stored layout
@@ -156,7 +156,7 @@ Built on 2026-12-30 (run 6) and confirmed on the device, except the badge in pro
 
 ## Edit history, ghost menu, hidden chats
 
-Written on 2026-12-30 on branch `stage-2-unique`. Not built and not checked on the device yet.
+Written on 2026-12-30 on branch `stage-2-unique`. Built as IPA 7, confirmed on the iPhone.
 
 - **Edit history** (`Swiftgram/ZXCEditHistory`), off by default. `zxcRecordingEdit` puts the replaced text into
   `ZXCEditHistoryAttribute`, in the message itself, so it goes when the message goes. `mergeMessageAttributes` carries it
@@ -175,7 +175,7 @@ Written on 2026-12-30 on branch `stage-2-unique`. Not built and not checked on t
 
 ## Spotify
 
-Written on 2026-12-30 on branch `stage-2-unique`. Not built and not checked on the device yet.
+Written on 2026-12-30 on branch `stage-2-unique`. Built as IPA 7, confirmed on the iPhone.
 
 - `Swiftgram/ZXCSpotify` asks Spotify's Web API what plays now, every 20 s while the app is open. iOS does not tell an app
   what another app plays. Yandex Music has no official API, so it is left out.
