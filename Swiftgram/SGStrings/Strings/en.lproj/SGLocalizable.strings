@@ -138,6 +138,8 @@
 "Settings.PullToNextChannel" = "Pull to Next Unread Channel";
 /* Re-word like this string on offical app https://translations.telegram.org/en/ios/groups_and_channels/Chat.NextUnreadTopicSwipeProgress */
 "Settings.PullToNextTopic" = "Pull to Next Topic";
+"Settings.QuickAttachmentMenu" = "Quick Attachment Menu";
+"Settings.QuickAttachmentMenu.Notice" = "The attach button opens a compact menu over the chat instead of the attachment sheet. Photos open in place of the keyboard; hold the button to open them at once.";
 "Settings.GalleryCamera" = "Camera in Gallery";
 "Settings.GalleryCameraPreview" = "Camera Preview in Gallery";
 /* "Send Message As..." button */

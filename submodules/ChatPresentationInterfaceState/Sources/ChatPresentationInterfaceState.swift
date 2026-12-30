@@ -14,6 +14,7 @@ import AudioWaveform
 public enum ChatMediaInputMode {
     case gif
     case other
+    case sgPhotos // MARK: Swiftgram
 }
 
 public enum ChatMediaInputSearchMode {

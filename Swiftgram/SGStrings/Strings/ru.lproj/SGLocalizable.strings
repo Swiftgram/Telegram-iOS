@@ -131,6 +131,8 @@
 "Settings.PullToNextChannel" = "Свайп между каналами";
 /* Re-word like this string on offical app https://translations.telegram.org/en/ios/groups_and_channels/Chat.NextUnreadTopicSwipeProgress */
 "Settings.PullToNextTopic" = "Свайп между топиками";
+"Settings.QuickAttachmentMenu" = "Быстрое меню вложений";
+"Settings.QuickAttachmentMenu.Notice" = "Скрепка открывает небольшое меню поверх чата вместо окна вложений. Галерея открывается на месте клавиатуры, удержание скрепки открывает её сразу.";
 "Settings.GalleryCamera" = "Камера в галерее";
 "Settings.GalleryCameraPreview" = "Превью камеры в галерее";
 /* "Send Message As..." button */

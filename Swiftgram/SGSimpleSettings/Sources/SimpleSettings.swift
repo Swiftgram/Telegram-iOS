@@ -77,6 +77,7 @@ public class SGSimpleSettings {
             { let _ = self.startTelescopeWithRearCam },
             { let _ = self.hideRecordingButton },
             { let _ = self.inputToolbar },
+            { let _ = self.quickAttachmentMenu },
             { let _ = self.dismissedSGSuggestions },
             { let _ = self.customAppBadge }
         ]
@@ -165,6 +166,7 @@ public class SGSimpleSettings {
         case legacyNotificationsFix
         case messageFilterKeywords
         case inputToolbar
+        case quickAttachmentMenu
         case pinnedMessageNotifications
         case mentionsAndRepliesNotifications
         case primaryUserId
@@ -321,6 +323,7 @@ public class SGSimpleSettings {
         Keys.videoPIPSwipeDirection.rawValue: VideoPIPSwipeDirection.up.rawValue,
         Keys.messageFilterKeywords.rawValue: [],
         Keys.inputToolbar.rawValue: false,
+        Keys.quickAttachmentMenu.rawValue: false,
         Keys.primaryUserId.rawValue: "",
         Keys.dismissedSGSuggestions.rawValue: [],
         Keys.duckyAppIconAvailable.rawValue: true,
@@ -587,6 +590,9 @@ public class SGSimpleSettings {
     
     @UserDefault(key: Keys.inputToolbar.rawValue)
     public var inputToolbar: Bool
+
+    @UserDefault(key: Keys.quickAttachmentMenu.rawValue)
+    public var quickAttachmentMenu: Bool
 
     @UserDefault(key: Keys.sendWithReturnKey.rawValue)
     public var sendWithReturnKey: Bool

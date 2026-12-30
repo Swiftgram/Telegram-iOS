@@ -2,6 +2,7 @@ import TelegramUIPreferences // MARK: Swiftgram
 import SGSimpleSettings // MARK: Swiftgram
 import SwiftUI // MARK: Swiftgram
 import SGInputToolbar // MARK: Swiftgram
+import SGPhotoPicker // MARK: Swiftgram
 
 import Foundation
 import UniformTypeIdentifiers
@@ -322,6 +323,12 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
     private var useInputDecEngineEditor: Bool = false
     
     public var displayAttachmentMenu: () -> Void = { }
+    // MARK: Swiftgram
+    public var sgAttachmentButtonLongPress: () -> Void = { }
+    /// What is picked in the system photo picker, over the text. Lay the panel out after each change.
+    public var sgAttachmentStrip: SGAttachmentStripView?
+    private var sgPlaceholderIsCaption = false
+    //
     public var sendMessage: () -> Void = { }
     public var paste: (ChatTextInputPanelPasteData) -> Void = { _ in }
     public var updateHeight: (Bool) -> Void = { _ in }
@@ -1044,7 +1051,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         self.attachmentButtonDisabledNode.addTarget(self, action: #selector(self.attachmentButtonPressed), forControlEvents: .touchUpInside)
         // MARK: Swiftgram
         let longPressGesture = UILongPressGestureRecognizer(target: self, action: #selector(self.attachmentButtonLongPressed(_:)))
-        longPressGesture.minimumPressDuration = 1.0
+        longPressGesture.minimumPressDuration = SGSimpleSettings.shared.quickAttachmentMenu ? 0.35 : 1.0
         self.attachmentButton.addGestureRecognizer(longPressGesture)
         //
   
@@ -1684,7 +1691,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
     }
     
     private func calculateTextFieldMetrics(width: CGFloat, sendActionControlsWidth: CGFloat, maxHeight: CGFloat, metrics: LayoutMetrics, bottomInset: CGFloat, interfaceState: ChatPresentationInterfaceState) -> (accessoryButtonsWidth: CGFloat, textFieldHeight: CGFloat, isOverflow: Bool) {
-        let maxHeight = max(maxHeight, 40.0)
+        let maxHeight = max(maxHeight - (self.sgAttachmentStrip?.height(maxHeight: maxHeight) ?? 0.0) /* MARK: Swiftgram */, 40.0)
         
         let textFieldInsets = self.textFieldInsets(metrics: metrics, bottomInset: bottomInset)
         let fieldMaxHeight = self.textFieldMaxHeight(maxHeight, metrics: metrics, bottomInset: bottomInset)
@@ -2138,7 +2145,11 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         }
         hasMediaDraft = interfaceState.interfaceState.mediaDraftState != nil
         
-        let hasForward = interfaceState.interfaceState.forwardMessageIds != nil
+        // MARK: Swiftgram
+        self.sgAttachmentStrip?.isSuppressed = interfaceState.interfaceState.editMessage != nil
+        let sgHasAttachments = self.sgAttachmentStrip?.isEmpty == false
+        //
+        let hasForward = interfaceState.interfaceState.forwardMessageIds != nil || sgHasAttachments /* MARK: Swiftgram */
         
         var isRecording = false
         if let _ = interfaceState.inputTextPanelState.mediaRecordingState {
@@ -2386,7 +2397,12 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         
         var buttonTitleUpdated = false
         var menuTextSize = self.menuButtonTextNode.frame.size
-        if self.presentationInterfaceState != interfaceState || isFirstTime {
+        // MARK: Swiftgram
+        let sgPlaceholderIsCaption = self.sgAttachmentStrip?.isEmpty == false
+        let sgPlaceholderUpdated = self.sgPlaceholderIsCaption != sgPlaceholderIsCaption
+        self.sgPlaceholderIsCaption = sgPlaceholderIsCaption
+        //
+        if self.presentationInterfaceState != interfaceState || isFirstTime || sgPlaceholderUpdated /* MARK: Swiftgram */ {
             let previousState = self.presentationInterfaceState
             self.presentationInterfaceState = interfaceState
             
@@ -2587,7 +2603,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
                 peerUpdated = true
             }
             
-            if peerUpdated || previousState?.chatLocation != interfaceState.chatLocation || previousState?.interfaceState.silentPosting != interfaceState.interfaceState.silentPosting || themeUpdated || !self.initializedPlaceholder || previousState?.keyboardButtonsMessage?.id != interfaceState.keyboardButtonsMessage?.id || previousState?.keyboardButtonsMessage?.visibleReplyMarkupPlaceholder != interfaceState.keyboardButtonsMessage?.visibleReplyMarkupPlaceholder || dismissedButtonMessageUpdated || replyMessageUpdated || (previousState?.interfaceState.editMessage == nil) != (interfaceState.interfaceState.editMessage == nil) || previousState?.forumTopicData != interfaceState.forumTopicData || previousState?.replyMessage?.id != interfaceState.replyMessage?.id || previousState?.sendPaidMessageStars != interfaceState.sendPaidMessageStars {
+            if peerUpdated || sgPlaceholderUpdated /* MARK: Swiftgram */ || previousState?.chatLocation != interfaceState.chatLocation || previousState?.interfaceState.silentPosting != interfaceState.interfaceState.silentPosting || themeUpdated || !self.initializedPlaceholder || previousState?.keyboardButtonsMessage?.id != interfaceState.keyboardButtonsMessage?.id || previousState?.keyboardButtonsMessage?.visibleReplyMarkupPlaceholder != interfaceState.keyboardButtonsMessage?.visibleReplyMarkupPlaceholder || dismissedButtonMessageUpdated || replyMessageUpdated || (previousState?.interfaceState.editMessage == nil) != (interfaceState.interfaceState.editMessage == nil) || previousState?.forumTopicData != interfaceState.forumTopicData || previousState?.replyMessage?.id != interfaceState.replyMessage?.id || previousState?.sendPaidMessageStars != interfaceState.sendPaidMessageStars {
                 self.initializedPlaceholder = true
                 
                 var placeholder: String = ""
@@ -2666,6 +2682,12 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
                     placeholder = interfaceState.strings.Agent_InputPlaceholder
                 }
                 
+                // MARK: Swiftgram
+                if sgPlaceholderIsCaption {
+                    placeholder = interfaceState.strings.MediaPicker_AddCaption
+                    placeholderHasStar = false
+                }
+                //
                 updatedPlaceholder = placeholder
                 
                 self.sendActionButtons.sendButtonLongPressEnabled = !isScheduledMessages
@@ -3020,6 +3042,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
             //   the mic from the field stretched it into a pill at every other step.
             // The agent composer's send capsule is 42x36 (the design's), not fitted to the field.
             self.sendActionButtons.sendButtonWidth = isAgentLayout ? 42.0 : 40.0
+            self.sendActionButtons.sgAttachedMessageCount = self.sgAttachmentStrip?.count ?? 0 // MARK: Swiftgram
             sendActionButtonsSize = self.sendActionButtons.updateLayout(size: CGSize(width: 40.0, height: isAgentLayout ? 36.0 + 3.0 * 2.0 : minimalHeight), isMediaInputExpanded: isMediaInputExpanded, showTitle: showTitle, currentMessageEffectId: presentationInterfaceState.interfaceState.sendMessageEffect, transition: transition, interfaceState: presentationInterfaceState)
             self.mediaActionButtons.hidesMicBackground = isAgentLayout
             mediaActionButtonsSize = self.mediaActionButtons.updateLayout(size: CGSize(width: 40.0, height: 40.0), isMediaInputExpanded: isMediaInputExpanded, showTitle: false, currentMessageEffectId: presentationInterfaceState.interfaceState.sendMessageEffect, transition: transition, interfaceState: presentationInterfaceState)
@@ -3632,6 +3655,14 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
             
             contentHeight += accessoryPanelSize.height
         }
+        // MARK: Swiftgram
+        if let sgAttachmentStrip = self.sgAttachmentStrip {
+            if sgAttachmentStrip.superview == nil {
+                self.accessoryPanelContainer.addSubview(sgAttachmentStrip)
+            }
+            contentHeight += sgAttachmentStrip.update(origin: CGPoint(x: 0.0, y: contentHeight), width: textInputWidth, maxHeight: maxHeight, theme: interfaceState.theme, strings: interfaceState.strings, transition: transition)
+        }
+        //
         
         // The field's height once this layout is done (it grows for the text taken from a voice draft, or shrinks back to
         // the draft Undo returns): the draft's waveform goes or comes with it.
@@ -3995,7 +4026,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
             
             self.richTextInputNode?.inputAccessibilityHint = currentPlaceholder
                         
-            if transition.isAnimated, let snapshotView = self.textPlaceholderNode.view.snapshotView(afterScreenUpdates: false) {
+            if transition.isAnimated, !sgPlaceholderUpdated /* MARK: Swiftgram */, let snapshotView = self.textPlaceholderNode.view.snapshotView(afterScreenUpdates: false) {
                 snapshotView.frame = self.textPlaceholderNode.frame
                 self.textPlaceholderNode.view.superview?.insertSubview(snapshotView, aboveSubview: self.textPlaceholderNode.view)
                 snapshotView.layer.animateAlpha(from: snapshotView.alpha, to: 0.0, duration: 0.22, removeOnCompletion: false, completion: { [weak snapshotView] _ in
@@ -4100,7 +4131,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         // Recording or collapsed, there is no row and the mic stays at the container's right end, centred in what is left.
         let agentRowMidY = (isRecording || isAgentCollapsed) ? textInputContainerBackgroundFrame.midY : textInputContainerBackgroundFrame.maxY - self.agentToolbarHeight * 0.5
         var mediaActionButtonsFrame = CGRect(origin: CGPoint(x: textInputContainerBackgroundFrame.maxX + 6.0, y: textInputContainerBackgroundFrame.maxY - mediaActionButtonsSize.height), size: mediaActionButtonsSize)
-        let mediaActionButtonsHidden = inputHasText || self.extendedSearchLayout || hasMediaDraft || interfaceState.interfaceState.forwardMessageIds != nil || hasSlowmodeButton || isEditingMedia
+        let mediaActionButtonsHidden = inputHasText || self.extendedSearchLayout || hasMediaDraft || hasForward /* MARK: Swiftgram */ || hasSlowmodeButton || isEditingMedia
         if isAgentLayout {
             mediaActionButtonsFrame.origin = CGPoint(x: textInputContainerBackgroundFrame.maxX - 25.0 - mediaActionButtonsSize.width * 0.5, y: floor(agentRowMidY - mediaActionButtonsSize.height * 0.5))
         } else if mediaActionButtonsHidden {
@@ -4149,7 +4180,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         if let liveMicrophoneButtonView = self.liveMicrophoneButton?.view, let liveMicrophoneButtonSize {
             var liveMicrophoneButtonFrame = CGRect(origin: CGPoint(x: nextRightActionButtonX, y: textInputContainerBackgroundFrame.maxY - liveMicrophoneButtonSize.height), size: liveMicrophoneButtonSize)
             nextRightActionButtonX += 6.0 + liveMicrophoneButtonSize.width
-            if inputHasText || self.extendedSearchLayout || hasMediaDraft {
+            if inputHasText || self.extendedSearchLayout || hasMediaDraft || sgHasAttachments /* MARK: Swiftgram */ {
                 liveMicrophoneButtonFrame.origin.x = width + 8.0
             }
             
@@ -4167,7 +4198,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         if let starReactionButtonView = self.starReactionButton?.view, let starReactionButtonSize {
             var starReactionButtonFrame = CGRect(origin: CGPoint(x: nextRightActionButtonX, y: textInputContainerBackgroundFrame.maxY - starReactionButtonSize.height), size: starReactionButtonSize)
             nextRightActionButtonX += 6.0 + starReactionButtonSize.width
-            if inputHasText || self.extendedSearchLayout || hasMediaDraft {
+            if inputHasText || self.extendedSearchLayout || hasMediaDraft || sgHasAttachments /* MARK: Swiftgram */ {
                 starReactionButtonFrame.origin.x = width + 8.0
             }
             
@@ -5401,7 +5432,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
                 self.textPlaceholderNode.isHidden = true
                 self.slowmodePlaceholderNode?.isHidden = inputHasText
             } else {
-                self.textPlaceholderNode.isHidden = inputHasText
+                self.textPlaceholderNode.isHidden = inputHasText || self.sgAttachmentStrip?.isLeaving == true /* MARK: Swiftgram */
                 self.slowmodePlaceholderNode?.isHidden = true
             }
         }
@@ -5441,7 +5472,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         var keepSendButtonEnabled = self.keepSendButtonEnabled
         var hasForward = false
         if let presentationInterfaceState = self.presentationInterfaceState {
-            if case .media = presentationInterfaceState.inputMode {
+            if case let .media(mode, _, _) = presentationInterfaceState.inputMode, mode != .sgPhotos /* MARK: Swiftgram */ {
                 mediaInputIsActive = true
             }
             
@@ -5464,7 +5495,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
                     keepSendButtonEnabled = true
                 }
             }
-            hasForward = presentationInterfaceState.interfaceState.forwardMessageIds != nil
+            hasForward = presentationInterfaceState.interfaceState.forwardMessageIds != nil || self.sgAttachmentStrip?.isEmpty == false /* MARK: Swiftgram */
             
             hideMicButtonBackground = presentationInterfaceState.inputTextPanelState.mediaRecordingState != nil
         }
@@ -7213,6 +7244,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
     // MARK: Swiftgram
     @objc func attachmentButtonLongPressed(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began else { return }
+        self.sgAttachmentButtonLongPress()
     }
     //
     

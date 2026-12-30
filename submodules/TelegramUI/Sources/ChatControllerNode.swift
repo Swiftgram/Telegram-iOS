@@ -1,5 +1,6 @@
 import Foundation
 import CoreList
+import SGPhotoPicker // MARK: Swiftgram
 import SGSimpleSettings
 import UIKit
 import AsyncDisplayKit
@@ -1256,7 +1257,8 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         
         self.textInputPanelNode?.sendMessage = { [weak self] in
             if let self, let controller = self.controller {
-                if case .scheduledMessages = self.chatPresentationInterfaceState.subject, self.chatPresentationInterfaceState.editMessageState == nil {
+                if controller.sgSendPhotos() { // MARK: Swiftgram
+                } else if case .scheduledMessages = self.chatPresentationInterfaceState.subject, self.chatPresentationInterfaceState.editMessageState == nil {
                     self.controllerInteraction.scheduleCurrentMessage(nil)
                 } else {
                     self.maybeSendEphemeralMessage { [weak self] in
@@ -1293,6 +1295,14 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         self.textInputPanelNode?.displayAttachmentMenu = { [weak self] in
             self?.displayAttachmentMenu()
         }
+        // MARK: Swiftgram
+        self.textInputPanelNode?.sgAttachmentButtonLongPress = { [weak self] in
+            self?.controller?.sgAttachmentButtonLongPressed()
+        }
+        if let attachmentButton = self.textInputPanelNode?.attachmentButton {
+            self.controller?.sgPreparePhotoPickerAhead(attachmentButton: attachmentButton)
+        }
+        //
         self.textInputPanelNode?.updateActivity = { [weak self] in
             self?.updateTypingActivity(true)
         }
@@ -2403,7 +2413,14 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 inputNode.layer.removeAnimation(forKey: "opacity")
                 immediatelyLayoutInputNodeAndAnimateAppearance = true
                 
-                self.inputPanelClippingNode.insertSubnode(inputNode, belowSubnode: self.inputPanelBackgroundNode)
+                // MARK: Swiftgram
+                if inputNode is SGPhotoPickerInputNode {
+                    // The system drops all touches of its photo picker when views above cover too much of it, and the input
+                    // panel's glass reaches the further down over it the taller the panel is.
+                    self.inputPanelClippingNode.addSubnode(inputNode)
+                } else {
+                    self.inputPanelClippingNode.insertSubnode(inputNode, belowSubnode: self.inputPanelBackgroundNode)
+                }
                 
                 if let externalTopPanelContainer = inputNode.externalTopPanelContainer {
                     if let inputPanelNode = self.inputPanelNode, inputPanelNode.supernode != nil {
@@ -3170,7 +3187,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         }
         
         var isInputExpansionEnabled = false
-        if case .media = self.chatPresentationInterfaceState.inputMode, inputNodeForState != nil {
+        if case let .media(mode, _, _) = self.chatPresentationInterfaceState.inputMode, mode != .sgPhotos /* MARK: Swiftgram */, inputNodeForState != nil {
             isInputExpansionEnabled = true
         }
         
@@ -4577,6 +4594,11 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     }
     
     private func makeMediaInputNode() -> ChatInputNode? {
+        // MARK: Swiftgram
+        if case .media(mode: .sgPhotos, expanded: _, focused: _) = self.chatPresentationInterfaceState.inputMode {
+            return self.controller?.sgPhotoComposer.picker
+        }
+        //
         guard let inputMediaNodeData = self.inputMediaNodeData else {
             return nil
         }
@@ -5561,6 +5583,11 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         guard let textInputPanelNode = self.inputPanelNode as? ChatTextInputPanelNode else {
             return
         }
+        // MARK: Swiftgram
+        if self.controller?.sgSendPhotos(silentPosting: silentPosting, scheduleTime: scheduleTime, repeatPeriod: repeatPeriod, effect: messageEffect, completion: completion) == true {
+            return
+        }
+        //
         self.historyNode.justSentTextMessage = true
         
         if let richTextInputNode = textInputPanelNode.richTextInputNode, richTextInputNode.isInputFirstResponder {

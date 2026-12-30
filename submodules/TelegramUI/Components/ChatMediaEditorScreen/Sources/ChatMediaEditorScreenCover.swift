@@ -35,7 +35,9 @@ extension ChatMediaEditorScreen.Node {
 
     private func coverHeaderFrame(layout: ContainerViewLayout, safeInsets: UIEdgeInsets) -> CGRect {
         let toolbarMinY = chatMediaEditorBottomPanelFrame(size: layout.size, safeInsets: safeInsets, toolbarHeight: chatMediaEditorToolbarHeight).minY
-        return chatMediaEditorVideoHeaderFrame(size: layout.size, toolbarMinY: toolbarMinY, captionBaseHeight: self.captionPanelView?.baseHeight() ?? 0.0, safeInsets: safeInsets, toolbarSide: self.toolbarSide(layout: layout), reservedCorners: layout.reservedCorners)
+        // MARK: Swiftgram: without the caption panel the frames would be under the Save Cover button
+        let sgCaptionBaseHeight: CGFloat = self.controller?.gallery?.sgCaptionIsWrittenInChat == true && self.isEditingCover ? 45.0 : 0.0
+        return chatMediaEditorVideoHeaderFrame(size: layout.size, toolbarMinY: toolbarMinY, captionBaseHeight: self.captionPanelView?.baseHeight() ?? sgCaptionBaseHeight, safeInsets: safeInsets, toolbarSide: self.toolbarSide(layout: layout), reservedCorners: layout.reservedCorners)
     }
 
     func updateCoverLayout(layout: ContainerViewLayout, safeInsets: UIEdgeInsets, transition: ContainedViewLayoutTransition) {

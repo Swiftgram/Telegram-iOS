@@ -306,11 +306,21 @@ extension ChatMediaEditorScreen.Node {
         if let player = self.livePhotoPlayer, player.uniqueId == item.uniqueId {
             return player
         }
-        guard case let .asset(asset) = item.source, !self.isInvalidated else {
+        // MARK: Swiftgram
+        let identifier: String
+        if case let .asset(asset) = item.source {
+            identifier = asset.localIdentifier
+        } else if item.sgIsLivePhoto {
+            identifier = item.uniqueId
+        } else {
             return nil
         }
+        guard !self.isInvalidated else {
+            return nil
+        }
+        //
         self.destroyLivePhotoPlayer()
-        let player = ChatMediaEditorLivePhotoPlayer(context: self.context, uniqueId: item.uniqueId, identifier: asset.localIdentifier, photoValues: self.mediaEditor.values)
+        let player = ChatMediaEditorLivePhotoPlayer(context: self.context, uniqueId: item.uniqueId, identifier: identifier, photoValues: self.mediaEditor.values)
         player.reachedEnd = { [weak self] in
             guard let self else {
                 return

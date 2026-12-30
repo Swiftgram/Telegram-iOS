@@ -662,6 +662,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     
     // MARK: Swiftgram
     private var sgShowHiddenPinnedMessagesObserver: NSObjectProtocol?
+    /// What is picked in the system photo picker for the message being written.
+    lazy var sgPhotoComposer = SGPhotoComposer(controller: self)
     public var overlayTitle: String? {
          var title: String?
         if let threadInfo = self.contentData?.state.threadInfo {
@@ -2556,6 +2558,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             if let self {
                 if let _ = self.presentationInterfaceState.interfaceState.mediaDraftState {
                     self.sendMediaRecording(silentPosting: silentPosting, messageEffect: messageEffect)
+                } else if self.sgSendPhotos(silentPosting: silentPosting, effect: messageEffect) { // MARK: Swiftgram
                 } else {
                     self.chatDisplayNode.maybeSendEphemeralMessage(sendNormally: { [weak self] in
                         guard let self else {
@@ -9353,14 +9356,15 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         parameters: ChatSendMessageActionSheetController.SendParameters?,
         fromGallery: Bool = false,
         getAnimatedTransitionSource: ((String) -> UIView?)? = nil,
+        sgOptions: SGPreparedMediaSendOptions? = nil, // MARK: Swiftgram
         completion: @escaping () -> Void = {}
     ) {
         if let _ = self.presentationInterfaceState.sendPaidMessageStars {
             self.presentPaidMessageAlertIfNeeded(count: count, forceDark: fromGallery, completion: { [weak self] postpone in
-                self?.commitEnqueueMediaMessages(messages: messages, silentPosting: silentPosting, scheduleTime: scheduleTime, postpone: postpone, replyToSubject: replyToSubject, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, presentSchedulePickerInOverlay: fromGallery, completion: completion)
+                self?.commitEnqueueMediaMessages(messages: messages, silentPosting: silentPosting, scheduleTime: scheduleTime, postpone: postpone, replyToSubject: replyToSubject, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, sgOptions: sgOptions, presentSchedulePickerInOverlay: fromGallery, completion: completion)
             })
         } else {
-            self.commitEnqueueMediaMessages(messages: messages, silentPosting: silentPosting, scheduleTime: scheduleTime, replyToSubject: replyToSubject, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, presentSchedulePickerInOverlay: fromGallery, completion: completion)
+            self.commitEnqueueMediaMessages(messages: messages, silentPosting: silentPosting, scheduleTime: scheduleTime, replyToSubject: replyToSubject, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, sgOptions: sgOptions, presentSchedulePickerInOverlay: fromGallery, completion: completion)
         }
     }
     
@@ -9372,6 +9376,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         replyToSubject: ChatInterfaceState.ReplyMessageSubject? = nil,
         parameters: ChatSendMessageActionSheetController.SendParameters? = nil,
         getAnimatedTransitionSource: ((String) -> UIView?)? = nil,
+        sgOptions: SGPreparedMediaSendOptions? = nil, // MARK: Swiftgram
         presentSchedulePickerInOverlay: Bool = false,
         completion: @escaping () -> Void = {}
     ) {
@@ -9439,7 +9444,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                         message = message.withUpdatedCorrelationId(correlationId)
 
                         if addTransition {
-                            addedTransitions.append((correlationId, [uniqueId], addedTransitions.isEmpty ? completion : {}))
+                            addedTransitions.append((correlationId, [uniqueId], addedTransitions.isEmpty && sgOptions == nil /* MARK: Swiftgram */ ? completion : {}))
                         } else {
                             if let index = addedTransitions.firstIndex(where: { $0.0 == correlationId }) {
                                 var (correlationId, uniqueIds, completion) = addedTransitions[index]
@@ -9449,7 +9454,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                         }
                         
                         usedCorrelationId = correlationId
-                        completionImpl = nil
+                        if sgOptions == nil { // MARK: Swiftgram
+                            completionImpl = nil
+                        }
                     }
                     
                     if let parameters {
@@ -9472,7 +9479,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     mappedMessages.append(message)
                 }
                 
-                let messages = strongSelf.transformEnqueueMessages(mappedMessages, silentPosting: silentPosting, scheduleTime: scheduleTime, postpone: postpone)
+                let messages = strongSelf.transformEnqueueMessages(mappedMessages, silentPosting: silentPosting, scheduleTime: scheduleTime, repeatPeriod: sgOptions?.repeatPeriod /* MARK: Swiftgram */, postpone: postpone)
                 let replyMessageSubject = replyToSubject ?? strongSelf.presentationInterfaceState.interfaceState.replyMessageSubject
                 
                 var targetThreadId: Int64?
@@ -11555,6 +11562,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 self.chatDisplayNode.prepareSwitchToChatLocation(chatLocation: updatedChatLocation, historyNode: historyNode, animationDirection: animationDirection)
                 
                 apply(.animated(duration: transferInputState ? 0.3 : 0.4, curve: .spring))
+                self.sgOpenPhotosThread(threadId: updatedChatLocation.threadId, takesItems: transferInputState) // MARK: Swiftgram
                 
                 if let navigationSnapshot, let animationDirection {
                     let mappedAnimationDirection: ChatTitleView.AnimateFromSnapshotDirection

@@ -57,6 +57,7 @@ public struct ChatMediaEditorItem {
     public let isAnimation: Bool
     public let isMirrored: Bool
     public let thumbnail: UIImage?
+    public var sgIsLivePhoto = false // MARK: Swiftgram: a Live Photo in a file, with its video under the `uniqueId`
 
     public init(uniqueId: String, source: ChatMediaEditorItemSource, isAnimation: Bool = false, isMirrored: Bool = false, thumbnail: UIImage? = nil) {
         self.uniqueId = uniqueId

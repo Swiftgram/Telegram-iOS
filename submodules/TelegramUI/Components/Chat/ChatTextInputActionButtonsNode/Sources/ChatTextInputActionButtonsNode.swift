@@ -137,6 +137,7 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
     public let micButtonBackgroundView: GlassBackgroundView
     /// The send capsule's width; 40 unless the host sets its own (the agent composer's is 42).
     public var sendButtonWidth: CGFloat = 40.0
+    public var sgAttachedMessageCount: Int = 0 // MARK: Swiftgram
     /// The mic sits inside a glass container (the agent composer) and draws no circle of its own.
     public var hidesMicBackground = false
     public let micButtonTintMaskView: UIImageView
@@ -437,6 +438,11 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
                     amount = sendPaidMessageStars.value
                 }
             }
+            // MARK: Swiftgram: the text is their caption
+            if self.sgAttachedMessageCount > 0 {
+                amount = sendPaidMessageStars.value * Int64(self.sgAttachedMessageCount + (interfaceState.interfaceState.forwardMessageIds?.count ?? 0))
+            }
+            //
             starsAmount = amount
         }
         
