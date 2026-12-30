@@ -8,6 +8,10 @@ import ZXCGhost
 public struct SpotifyState: Equatable {
     public var isConnected: Bool
     public var track: NowPlaying?
+
+    public var isPlaying: Bool {
+        return self.track != nil
+    }
 }
 
 /// The user's Spotify: what plays now, and the line about it in the profile. Works only while the app is open. Main queue.
@@ -27,6 +31,7 @@ public final class ZXCSpotify {
         }
     }
 
+    private var cover: (url: URL, image: UIImage)?
     private var about: SpotifyAbout?
     private var accountPeerId: Int64?
     private var isInForeground = false
@@ -43,6 +48,11 @@ public final class ZXCSpotify {
 
     public var signal: Signal<SpotifyState, NoError> {
         return self.promise.get()
+    }
+
+    /// Whether the user's own profile has the card.
+    public var showsCard: Bool {
+        return self.state.track != nil
     }
 
     /// The Client ID of the user's own app at developer.spotify.com. It is not a secret.
@@ -114,6 +124,19 @@ public final class ZXCSpotify {
         self.updateProfile()
     }
 
+    func loadCover(_ url: URL, completion: @escaping (UIImage?) -> Void) {
+        if let cover = self.cover, cover.url == url {
+            completion(cover.image)
+            return
+        }
+        self.client.image(url, completion: { [weak self] image in
+            if let image {
+                self?.cover = (url, image)
+            }
+            completion(image)
+        })
+    }
+
     private func updateProfile() {
         guard let about = self.about else {
             return
@@ -142,6 +165,7 @@ public final class ZXCSpotify {
             switch answer {
             case let .playing(track):
                 self.state.track = track
+                delay = track?.nextRequest(interval: delay) ?? delay
             case let .failed(retryAfter):
                 delay = max(delay, retryAfter ?? 0.0)
             case .signedOut:

@@ -1,3 +1,4 @@
+import ZXCSpotify // MARK: zxcgram
 import Foundation
 import UIKit
 import Display
@@ -618,6 +619,8 @@ final class ProfileScreenComponent: Component {
         private var aboutButton: ProfileAboutButton?
         /// The cards before the info card, by id ("unofficialWarning", "calls").
         private var leadingCardViews: [String: ProfileLeadingCardView] = [:]
+        private var zxcSpotifyCard: ZXCProfileSpotifyCard? // MARK: zxcgram
+        private var zxcSpotifyDisposable: Disposable? // MARK: zxcgram
         /// The business hours row's content, and whether it shows the device's time zone (the switch's state, kept by
         /// the page so a rebuilt row keeps it; today's row node loses it).
         private var businessHoursContent: ProfileBusinessHoursRowContent?
@@ -1129,6 +1132,7 @@ final class ProfileScreenComponent: Component {
         }
 
         deinit {
+            self.zxcSpotifyDisposable?.dispose() // MARK: zxcgram
             self.paneStatusDisposable?.dispose()
         }
 
@@ -1509,6 +1513,14 @@ final class ProfileScreenComponent: Component {
                     view.theme = theme
                     leadingCardHeights.append(view.measure(content: card.content, width: cardWidth, colors: leadingColors, transition: transition))
                 }
+                // MARK: zxcgram: the Spotify track, before the other cards
+                let isOwnProfile = component.data?.peer?.id == component.context.account.peerId
+                let hasSpotifyCard = isOwnProfile && !snapshot.isMediaOnly && ZXCSpotify.shared.showsCard
+                let isNewSpotifyCard = hasSpotifyCard && self.zxcSpotifyCard == nil
+                self.updateSpotifyCard(isShown: hasSpotifyCard, isOwnProfile: isOwnProfile && !snapshot.isMediaOnly, context: component.context)
+                if hasSpotifyCard {
+                    leadingCardHeights.insert(ZXCSpotifyCardView.height, at: 0)
+                }
                 // The personal channel: a hosted chat-list row, after the other leading cards (today's order).
                 if content.leadingCards.contains(.personalChannel), let personalChannel = component.data?.personalChannel {
                     let view = self.personalChannelCardView ?? {
@@ -1534,7 +1546,7 @@ final class ProfileScreenComponent: Component {
                     // Its section title sits over the header's colours while it is the first card (no leading card above
                     // it) under a coloured header over a standard page: white, as the header's ink, until the header's
                     // look turns standard (the latch, the photo), its colour animating with that switch.
-                    let titleColor: UIColor? = gradient != nil && pageGradient == nil && leadingCards.isEmpty ? .white : nil
+                    let titleColor: UIColor? = gradient != nil && pageGradient == nil && leadingCards.isEmpty && !hasSpotifyCard ? .white : nil // MARK: zxcgram
                     leadingCardHeights.append(view.measure(content: ProfilePersonalChannelCardView.Content(context: component.context, data: personalChannel, title: environment.strings.Profile_PersonalChannelSectionTitle, subscribers: subscribers, presentationData: component.presentationData, rowTheme: rowTheme, colors: cardColors, titleColor: titleColor), width: cardWidth, transition: transition))
                 } else if let view = self.personalChannelCardView {
                     self.personalChannelCardView = nil
@@ -1605,15 +1617,21 @@ final class ProfileScreenComponent: Component {
                 self.headerColorFade = View.colorExtent == .header && ownGradient != nil ? headerColorFade : nil
                 self.updateHeaderColor(gradient: View.colorExtent == .header ? ownGradient : nil, fade: headerColorFade, width: availableSize.width, transition: self.isSwitchingLook ? transition : .immediate)
 
-                for (index, card) in leadingCards.enumerated() where index < layout.leadingCardFrames.count {
+                // MARK: zxcgram
+                let leadingCardFrames = Array(layout.leadingCardFrames.dropFirst(hasSpotifyCard ? 1 : 0))
+                if let view = self.zxcSpotifyCard, let frame = layout.leadingCardFrames.first {
+                    (isNewSpotifyCard ? .immediate : transition).setFrame(view: view, frame: frame)
+                    view.update(size: frame.size, colors: cardColors, language: environment.strings.baseLanguageCode, background: { cardBackground(frame.minY, $0) }, transition: transition)
+                }
+                for (index, card) in leadingCards.enumerated() where index < leadingCardFrames.count {
                     guard let view = self.leadingCardViews[card.id] else {
                         continue
                     }
-                    let frame = layout.leadingCardFrames[index]
+                    let frame = leadingCardFrames[index]
                     transition.setFrame(view: view, frame: frame)
                     view.update(size: frame.size, background: { cardBackground(frame.minY, $0) }, transition: transition)
                 }
-                if let view = self.personalChannelCardView, let frame = layout.leadingCardFrames.last, layout.leadingCardFrames.count == leadingCards.count + 1 {
+                if let view = self.personalChannelCardView, let frame = leadingCardFrames.last, leadingCardFrames.count == leadingCards.count + 1 {
                     transition.setFrame(view: view, frame: frame)
                     view.update(size: frame.size, background: { cardBackground(frame.minY, $0) }, transition: transition)
                 }
@@ -1742,6 +1760,8 @@ final class ProfileScreenComponent: Component {
                 self.leadingCardViews = [:]
                 self.personalChannelCardView?.removeFromSuperview()
                 self.personalChannelCardView = nil
+                self.zxcSpotifyCard?.removeFromSuperview() // MARK: zxcgram
+                self.zxcSpotifyCard = nil
             }
 
             // Through the switch's transition too (under the backdrop, it shows where the page overscrolls).
@@ -2101,9 +2121,38 @@ final class ProfileScreenComponent: Component {
             return self.buttonsView.isHidden ? [] : self.buttonsView.buttonViews
         }
 
+        // MARK: zxcgram
+        private func updateSpotifyCard(isShown: Bool, isOwnProfile: Bool, context: AccountContext) {
+            if isShown, self.zxcSpotifyCard == nil {
+                let view = ZXCProfileSpotifyCard(openUrl: { [weak context] url in
+                    context?.sharedContext.applicationBindings.openUrl(url)
+                })
+                view.isHidden = self.isEditing
+                view.alpha = self.areTabsPinned ? 0.0 : 1.0
+                self.pageContentView.insertSubview(view, aboveSubview: self.buttonsView)
+                self.zxcSpotifyCard = view
+            } else if !isShown, let view = self.zxcSpotifyCard {
+                self.zxcSpotifyCard = nil
+                view.removeFromSuperview()
+            }
+            // After the card: the first value comes at once, inside this layout, and must change nothing.
+            if isOwnProfile, self.zxcSpotifyDisposable == nil {
+                self.zxcSpotifyDisposable = (ZXCSpotify.shared.signal
+                |> deliverOnMainQueue).startStrict(next: { [weak self] state in
+                    guard let self, state.isPlaying != (self.zxcSpotifyCard != nil) else {
+                        return
+                    }
+                    self.state?.updated(transition: .immediate)
+                })
+            }
+        }
+
         func pageCoreCards() -> [ProfilePageCard] {
             var cards: [ProfilePageCard] = Array(self.leadingCardViews.values)
             if let view = self.personalChannelCardView {
+                cards.append(view)
+            }
+            if let view = self.zxcSpotifyCard { // MARK: zxcgram
                 cards.append(view)
             }
             cards.append(contentsOf: [self.infoCardView, self.sectionStackView] as [ProfilePageCard])
@@ -3219,6 +3268,7 @@ final class ProfileScreenComponent: Component {
                 self.balancePillView?.isHidden = false
             }
             self.personalChannelCardView?.isHidden = isEditing
+            self.zxcSpotifyCard?.isHidden = isEditing // MARK: zxcgram
         }
 
         /// The islands' source (`PeerInfoIslandView`): `colors` at `locations` (points from the screen's top), the last one
@@ -4694,6 +4744,9 @@ final class ProfileScreenComponent: Component {
             if let personalChannelCardView = self.personalChannelCardView {
                 views.append(personalChannelCardView)
             }
+            if let view = self.zxcSpotifyCard { // MARK: zxcgram
+                views.append(view)
+            }
             for view in views {
                 view.accessibilityElementsHidden = self.areTabsPinned
                 if view.alpha != alpha {
@@ -4937,6 +4990,9 @@ final class ProfileScreenComponent: Component {
             var listViews: [UIView] = []
             var ridingViews: [UIView] = Array(self.leadingCardViews.values)
             if let view = self.personalChannelCardView {
+                ridingViews.append(view)
+            }
+            if let view = self.zxcSpotifyCard { // MARK: zxcgram
                 ridingViews.append(view)
             }
             ridingViews.append(contentsOf: [self.infoCardView, self.sectionStackView])

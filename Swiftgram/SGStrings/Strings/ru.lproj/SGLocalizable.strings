@@ -339,13 +339,14 @@
 "ZXC.Hidden.NoPasscode" = "Сначала включи код-пароль на iPhone: без него тайные чаты нечем защитить.";
 "ZXC.About.Author" = "Создатель: zxcendre";
 "ZXC.Badge.Author" = "Создатель zxcgram";
-"ZXC.Spotify.InProfile" = "Показывать трек в «О себе»";
+"ZXC.Spotify.InProfile" = "Показывать трек и другим, в «О себе»";
 "ZXC.Spotify.Connect" = "Подключить Spotify";
 "ZXC.Spotify.Disconnect" = "Отключить Spotify";
 "ZXC.Spotify.Now" = "Сейчас играет: %@";
 "ZXC.Spotify.Nothing" = "ничего";
-"ZXC.Spotify.Notice" = "Пока zxcgram открыт, трек стоит вместо текста «О себе», и его видят все, кому виден этот текст. Когда ты ставишь паузу или сворачиваешь приложение, твой текст возвращается. Трек меняется не чаще раза в минуту. В режиме призрака он не показывается.";
+"ZXC.Spotify.Notice" = "Карточка с треком появляется в твоём профиле, и видишь её только ты.\n\nС переключателем трек видят и другие: пока zxcgram открыт, он стоит вместо текста «О себе». Когда ты ставишь паузу или сворачиваешь приложение, твой текст возвращается. Трек меняется не чаще раза в минуту. В режиме призрака он не показывается.";
 "ZXC.Spotify.Setup" = "1. Открой developer.spotify.com/dashboard и войди в свой Spotify. Нужен Premium.\n2. Нажми Create app. В поле Redirect URI впиши zxcgram://spotify и отметь Web API.\n3. Скопируй Client ID и вставь его здесь. Client Secret не нужен, никому его не показывай.\n\nzxcgram узнаёт только, что сейчас играет. Запросы идут прямо в Spotify.";
 "ZXC.Spotify.ClientId" = "Из настроек твоего приложения на developer.spotify.com";
 "ZXC.Spotify.WrongClientId" = "Это не похоже на Client ID: в нём 32 символа, цифры и буквы от a до f.";
 "ZXC.Spotify.Failed" = "Не получилось подключиться. Проверь Client ID и Redirect URI: zxcgram://spotify";
+"ZXC.Spotify.Listening" = "Слушает в Spotify";

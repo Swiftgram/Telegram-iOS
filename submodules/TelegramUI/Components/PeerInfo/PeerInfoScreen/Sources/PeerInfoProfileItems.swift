@@ -1,4 +1,5 @@
 import SGSimpleSettings // MARK: Swiftgram
+import ZXCSpotify // MARK: zxcgram
 import Foundation
 import UIKit
 import Display
@@ -42,6 +43,7 @@ private func peerVerificationDescriptionEntities(_ verification: PeerVerificatio
 
 enum InfoSection: Int, CaseIterable {
     case unofficial
+    case zxcSpotify // MARK: zxcgram
     case community
     // MARK: Swiftgram
     case swiftgram
@@ -142,6 +144,9 @@ func infoItems(
         
         if let cachedUserData = data.cachedData as? CachedUserData, cachedUserData.flags.contains(.unofficialSecurityRisk) {
             items[.unofficial]!.append(PeerInfoScreenInfoItem(id: 0, title: "", text: .plain(presentationData.strings.PeerInfo_UnofficialSecurityRisk(EnginePeer(user).compactDisplayTitle).string), style: .compact, linkAction: nil))
+        }
+        if user.id == context.account.peerId && ZXCSpotify.shared.showsCard { // MARK: zxcgram
+            items[.zxcSpotify]!.append(ZXCPeerInfoSpotifyItem())
         }
         if !callMessages.isEmpty {
             items[.calls]!.append(PeerInfoScreenCallListItem(id: ItemCallList, messages: callMessages))

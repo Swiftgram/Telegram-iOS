@@ -10,12 +10,20 @@ struct NowPlayingTests {
     }
 
     static func parse(_ json: String) -> NowPlaying? {
-        return NowPlaying(response: Data(json.utf8))
+        return NowPlaying(response: Data(json.utf8), time: 100.0)
     }
 
     static func answers() {
         let track = parse(#"{"is_playing": true, "progress_ms": 1, "item": {"name": "Song", "artists": [{"name": "A"}, {"name": "B"}]}}"#)
-        precondition(track == NowPlaying(title: "Song", artist: "A, B"))
+        precondition(track == NowPlaying(title: "Song", artist: "A, B", position: 0.001, time: 100.0))
+        let full = parse(#"{"is_playing": true, "progress_ms": 39000, "item": {"name": "Song", "artists": [{"name": "A"}], "duration_ms": 89000, "external_urls": {"spotify": "https://open.spotify.com/track/1"}, "album": {"images": [{"url": "https://i.scdn.co/640", "width": 640}, {"url": "https://i.scdn.co/300", "width": 300}, {"url": "https://i.scdn.co/64", "width": 64}]}}}"#)!
+        precondition(full.coverUrl?.absoluteString == "https://i.scdn.co/300" && full.pageUrl?.absoluteString == "https://open.spotify.com/track/1")
+        precondition(full.position(at: 110.0) == 49.0 && full.position(at: 500.0) == 89.0)
+        precondition(full.nextRequest(interval: 20.0) == 20.0)
+        precondition(NowPlaying(title: "", artist: "", duration: 89.0, position: 80.0).nextRequest(interval: 20.0) == 10.0)
+        precondition(NowPlaying(title: "", artist: "", duration: 89.0, position: 89.0).nextRequest(interval: 20.0) == 3.0)
+        precondition(track?.nextRequest(interval: 20.0) == 20.0)
+        precondition(NowPlaying.clock(39.9) == "0:39" && NowPlaying.clock(3725.0) == "62:05")
         precondition(parse(#"{"is_playing": false, "item": {"name": "Song", "artists": [{"name": "A"}]}}"#) == nil)
         precondition(parse(#"{"is_playing": true, "item": null}"#) == nil)
         precondition(parse(#"{"is_playing": true, "item": {"name": "Episode"}}"#) == nil)

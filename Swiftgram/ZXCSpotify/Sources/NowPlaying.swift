@@ -4,31 +4,87 @@ import Foundation
 public struct NowPlaying: Equatable {
     public let title: String
     public let artist: String
+    let coverUrl: URL?
+    let pageUrl: URL?
+    let duration: Double
+    /// Where the track was at `time` (the system's uptime).
+    let position: Double
+    let time: Double
 
-    init(title: String, artist: String) {
+    init(title: String, artist: String, coverUrl: URL? = nil, pageUrl: URL? = nil, duration: Double = 0.0, position: Double = 0.0, time: Double = 0.0) {
         self.title = title
         self.artist = artist
+        self.coverUrl = coverUrl
+        self.pageUrl = pageUrl
+        self.duration = duration
+        self.position = position
+        self.time = time
     }
 
     /// From the answer of `/me/player/currently-playing`; nil on a pause, an ad or a podcast.
-    init?(response: Data) {
+    init?(response: Data, time: Double) {
         struct Response: Decodable {
             struct Item: Decodable {
                 struct Artist: Decodable {
                     let name: String
                 }
 
+                struct Album: Decodable {
+                    struct Image: Decodable {
+                        let url: String
+                        let width: Int?
+                    }
+
+                    let images: [Image]?
+                }
+
                 let name: String
                 let artists: [Artist]?
+                let album: Album?
+                let external_urls: [String: String]?
+                let duration_ms: Double?
             }
 
             let is_playing: Bool
+            let progress_ms: Double?
             let item: Item?
         }
         guard let response = try? JSONDecoder().decode(Response.self, from: response), response.is_playing, let item = response.item, let artists = item.artists else {
             return nil
         }
-        self.init(title: item.name, artist: artists.map(\.name).joined(separator: ", "))
+        // The largest comes first. The smallest one that is sharp in the card is enough.
+        let images = item.album?.images ?? []
+        let cover = images.last(where: { ($0.width ?? 0) >= 228 }) ?? images.first
+        self.init(
+            title: item.name,
+            artist: artists.map(\.name).joined(separator: ", "),
+            coverUrl: cover.flatMap { NowPlaying.secureUrl($0.url) },
+            pageUrl: item.external_urls?["spotify"].flatMap(NowPlaying.secureUrl),
+            duration: (item.duration_ms ?? 0.0) / 1000.0,
+            position: (response.progress_ms ?? 0.0) / 1000.0,
+            time: time
+        )
+    }
+
+    private static func secureUrl(_ string: String) -> URL? {
+        return URL(string: string).flatMap { $0.scheme == "https" ? $0 : nil }
+    }
+
+    func position(at time: Double) -> Double {
+        return max(0.0, min(self.duration, self.position + time - self.time))
+    }
+
+    /// Seconds until the next request: soon after the track's end, so that the next one does not come late.
+    func nextRequest(interval: Double) -> Double {
+        guard self.duration > 0.0 else {
+            return interval
+        }
+        return max(3.0, min(interval, self.duration - self.position + 1.0))
+    }
+
+    static func clock(_ seconds: Double) -> String {
+        let seconds = Int(seconds)
+        return String(format: "%d:%02d", seconds / 60, seconds % 60)
     }
 
     /// One line for the profile, at most `limit` UTF-16 units: the artists are cut first.

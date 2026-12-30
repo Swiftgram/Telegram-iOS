@@ -113,13 +113,20 @@ final class SpotifyClient {
         })
     }
 
+    /// `completion` on the main queue.
+    func image(_ url: URL, completion: @escaping (UIImage?) -> Void) {
+        self.send(URLRequest(url: url)) { status, data, _ in
+            completion(status == 200 ? UIImage(data: data) : nil)
+        }
+    }
+
     private func requestPlayer(token: String, completion: @escaping (PlayerAnswer) -> Void) {
         var request = URLRequest(url: URL(string: "https://api.spotify.com/v1/me/player/currently-playing")!)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         self.send(request) { [weak self] status, data, retryAfter in
             switch status {
             case 200:
-                completion(.playing(NowPlaying(response: data)))
+                completion(.playing(NowPlaying(response: data, time: ProcessInfo.processInfo.systemUptime)))
             case 204:
                 completion(.playing(nil))
             case 401:

@@ -184,7 +184,10 @@ Written on 2026-12-30 on branch `stage-2-unique`. Not built and not checked on t
   is in the keychain of this device. It ends 180 days after the sign-in.
 - The Redirect URI is `zxcgram://spotify`. `ASWebAuthenticationSession` catches it, so the app's own link handling is not
   involved.
-- **The track is shown in the "About" text**, since we have no server to tell it to others. It is off until turned on, for
+- **The card** (`ZXCSpotifyCardView`: cover, name, artist, progress) is the first one in the user's own profile, the old and
+  the new. Telegram does not know about it and we have no server, so only the user sees it. The cover is not cropped and a
+  tap opens the track in Spotify, as Spotify's design rules ask. Requests come sooner when a track is about to end.
+- **Others can see the track only in the "About" text**. It is off until turned on, for
   one account. The user's text is stored before the first change and comes back on a pause, on leaving the app, on turning
   it off and in the ghost mode (`AboutPlan`, tested). A text the user wrote meanwhile is never overwritten by the old one.
 - At most one new track a minute, or Telegram answers with a flood wait.
@@ -225,6 +228,7 @@ The repository has 26 symlinks. Without Developer Mode they are left out of the 
 | `ChatListItem.swift`, `ContactsPeerItem.swift`, `ChatTitleView`, `PeerInfoHeaderNode.swift`, `ChatMessageBubbleItemNode.swift`, `ProfileContent.swift`, `ProfileSnapshotAdapter.swift`, `ProfileHeaderView.swift` | The author's badge |
 | `ServerMessageMerge.swift`, `HistoryViewStateValidation.swift`, `SyncCore_StandaloneAccountTransaction.swift`, `AccountManager.swift`, `ChatInterfaceStateContextMenus.swift` | Edit history |
 | `ApplicationContext.swift`, `AppDelegate.swift` | Spotify: start, time in the background to bring the text back |
+| `ProfileScreenComponent.swift`, `PeerInfoProfileItems.swift`, `PeerInfoScreen.swift` | The Spotify card in the user's own profile |
 | `NavigationButtonComponent.swift` | A long press on an image button |
 | `ChatListNodeEntries.swift`, `ChatListNode.swift`, `ChatListV2PageData.swift`, `ChatListSearchListPaneNode.swift`, `ChatContextMenus.swift`, `NavigateToChatController.swift`, `ApplicationContext.swift` | Hidden chats |
 | `ChatPresentationData.swift`, `Swiftgram/SGSimpleSettings` | Reading font, the text settings |

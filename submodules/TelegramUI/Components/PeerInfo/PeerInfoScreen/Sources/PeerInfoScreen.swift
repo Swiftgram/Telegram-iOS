@@ -1,4 +1,5 @@
 // MARK: Swiftgram
+import ZXCSpotify // MARK: zxcgram
 import SGDebugUI
 import SGSimpleSettings
 import SGSettingsUI
@@ -402,6 +403,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
     let sourceMessageId: EngineMessage.Id?
     var canDeleteReaction = false
     var dataDisposable: Disposable?
+    private var zxcSpotifyDisposable: Disposable? // MARK: zxcgram
     
     let activeActionDisposable = MetaDisposable()
     let logoutConfirmationDisposable = MetaDisposable()
@@ -2624,6 +2626,16 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
             return true
         }
         //
+        
+        // MARK: zxcgram
+        if peerId == context.account.peerId {
+            self.zxcSpotifyDisposable = (ZXCSpotify.shared.signal
+            |> map { $0.isPlaying }
+            |> distinctUntilChanged
+            |> deliverOnMainQueue).startStrict(next: { [weak self] _ in
+                self?.requestLayout(animated: false)
+            })
+        }
 
         self.dataDisposable = combineLatest(
             queue: Queue.mainQueue(),
@@ -2799,6 +2811,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
     }
     
     deinit {
+        self.zxcSpotifyDisposable?.dispose() // MARK: zxcgram
         self.dataDisposable?.dispose()
         self.walletStickersPreloadDisposable.dispose()
         self.hiddenMediaDisposable?.dispose()

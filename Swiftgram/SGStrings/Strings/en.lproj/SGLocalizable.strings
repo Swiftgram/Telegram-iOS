@@ -347,13 +347,14 @@
 "ZXC.Hidden.NoPasscode" = "Set a passcode on your iPhone first: without it nothing protects hidden chats.";
 "ZXC.About.Author" = "Author: zxcendre";
 "ZXC.Badge.Author" = "The author of zxcgram";
-"ZXC.Spotify.InProfile" = "Show the Track in Bio";
+"ZXC.Spotify.InProfile" = "Show the Track to Others, in Bio";
 "ZXC.Spotify.Connect" = "Connect Spotify";
 "ZXC.Spotify.Disconnect" = "Disconnect Spotify";
 "ZXC.Spotify.Now" = "Now playing: %@";
 "ZXC.Spotify.Nothing" = "nothing";
-"ZXC.Spotify.Notice" = "While zxcgram is open, the track stands in place of your bio, and everyone who can see your bio sees it. Your own text comes back when you pause or leave the app. The track changes at most once a minute. It is not shown in Ghost Mode.";
+"ZXC.Spotify.Notice" = "The card with the track is in your profile, and only you see it.\n\nWith the switch on, others see the track too: while zxcgram is open, it stands in place of your bio. Your own text comes back when you pause or leave the app. The track changes at most once a minute. It is not shown in Ghost Mode.";
 "ZXC.Spotify.Setup" = "1. Open developer.spotify.com/dashboard and sign in to your Spotify. Premium is required.\n2. Tap Create app. Enter zxcgram://spotify as the Redirect URI and select Web API.\n3. Copy the Client ID and paste it here. The Client Secret is not needed: do not show it to anyone.\n\nzxcgram learns only what is playing now. The requests go straight to Spotify.";
 "ZXC.Spotify.ClientId" = "From the settings of your app at developer.spotify.com";
 "ZXC.Spotify.WrongClientId" = "This does not look like a Client ID: it has 32 characters, digits and letters from a to f.";
 "ZXC.Spotify.Failed" = "Could not connect. Check the Client ID and the Redirect URI: zxcgram://spotify";
+"ZXC.Spotify.Listening" = "Listening on Spotify";
