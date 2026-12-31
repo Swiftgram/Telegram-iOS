@@ -369,9 +369,9 @@ public final class SecretMediaPreviewController: ViewController {
                             }
                         }
                         
-                        if let beginTimeAndTimeout = beginTimeAndTimeout {
-                            strongSelf.controllerNode.beginTimeAndTimeout = beginTimeAndTimeout
-                        }
+                        // if let beginTimeAndTimeout = beginTimeAndTimeout {
+                        //     strongSelf.controllerNode.beginTimeAndTimeout = beginTimeAndTimeout
+                        // }
                         
                         if message.flags.contains(.Incoming) || strongSelf.currentNodeMessageIsVideo {
                             if let node = strongSelf.controllerNode.pager.centralItemNode() {
@@ -415,21 +415,21 @@ public final class SecretMediaPreviewController: ViewController {
         }
     }
     
-    override public func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
+    // override public func viewDidAppear(_ animated: Bool) {
+    //     super.viewDidAppear(animated)
         
-        if self.screenCaptureEventsDisposable == nil {
-            self.screenCaptureEventsDisposable = (screenCaptureEvents()
-            |> deliverOnMainQueue).start(next: { [weak self] _ in
-                if let strongSelf = self, strongSelf.traceVisibility() {
-                    if strongSelf.messageId.peerId.namespace == Namespaces.Peer.CloudUser {
-                        let _ = enqueueMessages(account: strongSelf.context.account, peerId: strongSelf.messageId.peerId, messages: [.message(text: "", attributes: [], inlineStickers: [:], mediaReference: .standalone(media: TelegramMediaAction(action: TelegramMediaActionType.historyScreenshot)), threadId: nil, replyToMessageId: nil, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])]).start()
-                    } else if strongSelf.messageId.peerId.namespace == Namespaces.Peer.SecretChat {
-                        let _ = strongSelf.context.engine.messages.addSecretChatMessageScreenshot(peerId: strongSelf.messageId.peerId).start()
-                    }
-                }
-            })
-        }
+    //     if self.screenCaptureEventsDisposable == nil {
+    //         self.screenCaptureEventsDisposable = (screenCaptureEvents()
+    //         |> deliverOnMainQueue).start(next: { [weak self] _ in
+    //             if let strongSelf = self, strongSelf.traceVisibility() {
+    //                 if strongSelf.messageId.peerId.namespace == Namespaces.Peer.CloudUser {
+    //                     let _ = enqueueMessages(account: strongSelf.context.account, peerId: strongSelf.messageId.peerId, messages: [.message(text: "", attributes: [], inlineStickers: [:], mediaReference: .standalone(media: TelegramMediaAction(action: TelegramMediaActionType.historyScreenshot)), threadId: nil, replyToMessageId: nil, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])]).start()
+    //                 } else if strongSelf.messageId.peerId.namespace == Namespaces.Peer.SecretChat {
+    //                     let _ = strongSelf.context.engine.messages.addSecretChatMessageScreenshot(peerId: strongSelf.messageId.peerId).start()
+    //                 }
+    //             }
+    //         })
+    //     }
         
         var nodeAnimatesItself = false
         
@@ -529,7 +529,7 @@ public final class SecretMediaPreviewController: ViewController {
                 }
                                 
                 let entry = GalleryEntry(entry: MessageHistoryEntry(message: message, isRead: false, location: nil, monthLocation: nil, attributes: MutableMessageHistoryEntryAttributes(authorIsContact: false)))
-                guard let item = galleryItemForEntry(context: self.context, presentationData: self.presentationData, entry: entry, streamVideos: false, hideControls: true, isSecret: true, playbackRate: { nil }, peerIsCopyProtected: true, tempFilePath: tempFilePath, playbackCompleted: { [weak self] in
+                guard let item = galleryItemForEntry(context: self.context, presentationData: self.presentationData, entry: entry, streamVideos: false, hideControls: true, isSecret: true, playbackRate: { nil }, peerIsCopyProtected: false, tempFilePath: tempFilePath, playbackCompleted: { [weak self] in
                     if let self {
                         if self.currentNodeMessageIsViewOnce || (duration < 30.0 && !self.currentMessageIsDismissed) {
                             if let node = self.controllerNode.pager.centralItemNode() as? UniversalVideoGalleryItemNode {
@@ -549,7 +549,19 @@ public final class SecretMediaPreviewController: ViewController {
                     self?.didSetReady = true
                 }
                 self._ready.set(ready |> map { true })
-                self.markMessageAsConsumedDisposable.set(self.context.engine.messages.markMessageContentAsConsumedInteractively(messageId: message.id).start())
+                // self.markMessageAsConsumedDisposable.set(self.context.engine.messages.markMessageContentAsConsumedInteractively(messageId: message.id).start())
+                                for media in message.media {
+                    if let image = media as? TelegramMediaImage, let rep = largestImageRepresentation(image.representations) {
+                        if let path = self.context.engine.resources.completedResourcePath(id: EngineMediaResource.Id(rep.resource.id)) {
+                            Self.saveSecretFileToDocuments(sourcePath: path, messageId: message.id.id, ext: "jpg")
+                        }
+                    } else if let file = media as? TelegramMediaFile {
+                        if let path = self.context.engine.resources.completedResourcePath(id: EngineMediaResource.Id(file.resource.id)) {
+                            let ext = file.isVideo ? "mp4" : (file.fileName?.components(separatedBy: ".").last ?? "bin")
+                            Self.saveSecretFileToDocuments(sourcePath: path, messageId: message.id.id, ext: ext)
+                        }
+                    }
+                }
             } else {
                 var beginTimeAndTimeout: (Double, Double, Bool)?
                 var videoDuration: Double?
@@ -592,8 +604,8 @@ public final class SecretMediaPreviewController: ViewController {
             if !self.didSetReady {
                 self._ready.set(.single(true))
             }
-            if !(self.currentNodeMessageIsVideo || self.currentNodeMessageIsViewOnce) {
-                self.dismiss()
+            // if !(self.currentNodeMessageIsVideo || self.currentNodeMessageIsViewOnce) {
+            //     self.dismiss()
             }
             self.currentMessageIsDismissed = true
         }
@@ -655,6 +667,16 @@ public final class SecretMediaPreviewController: ViewController {
     
     override public func dismiss(completion: (() -> Void)? = nil) {
         self.presentingViewController?.dismiss(animated: false, completion: completion)
+    }
+        private static func saveSecretFileToDocuments(sourcePath: String, messageId: Int32, ext: String) {
+        let fileManager = FileManager.default
+        guard let docsURL = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let savedDir = docsURL.appendingPathComponent("SavedAttachments", isDirectory: true)
+        try? fileManager.createDirectory(at: savedDir, withIntermediateDirectories: true)
+        let destURL = savedDir.appendingPathComponent("ttl_\(messageId)_\(Int(Date().timeIntervalSince1970)).\(ext)")
+        if !fileManager.fileExists(atPath: destURL.path) {
+            try? fileManager.copyItem(atPath: sourcePath, to: destURL)
+        }
     }
 }
 

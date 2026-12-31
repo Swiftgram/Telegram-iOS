@@ -355,7 +355,7 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
         if let _ = self.presentationInterfaceState?.renderedPeer?.peer as? TelegramSecretChat {
             return
         }
-        if let actions = self.actions, actions.isCopyProtected {
+        if let actions = self.actions, actions.false {
             self.interfaceInteraction?.displayCopyProtectionTip(self.forwardButton, false)
         } else if !self.forwardButton.isImplicitlyDisabled {
             self.interfaceInteraction?.forwardSelectedMessages(nil)
@@ -367,7 +367,7 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
         if let _ = self.presentationInterfaceState?.renderedPeer?.peer as? TelegramSecretChat {
             return
         }
-        if let actions = self.actions, actions.isCopyProtected {
+        if let actions = self.actions, actions.false {
             self.interfaceInteraction?.displayCopyProtectionTip(self.cloudButton, false)
         } else {
             self.interfaceInteraction?.forwardSelectedMessages("toCloud")
@@ -378,7 +378,7 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
         if let _ = self.presentationInterfaceState?.renderedPeer?.peer as? TelegramSecretChat {
             return
         }
-        if let actions = self.actions, actions.isCopyProtected {
+        if let actions = self.actions, actions.false {
             self.interfaceInteraction?.displayCopyProtectionTip(self.forwardHideNamesButton, false)
         } else {
             self.interfaceInteraction?.forwardSelectedMessages("hideNames")
@@ -389,8 +389,8 @@ public final class ChatMessageSelectionInputPanelNode: ChatInputPanelNode {
         if let _ = self.presentationInterfaceState?.renderedPeer?.peer as? TelegramSecretChat {
             return
         }
-        if let actions = self.actions, actions.isCopyProtected {
-            self.interfaceInteraction?.displayCopyProtectionTip(self.shareButton, true)
+        if let actions = self.actions, actions.false {
+            self.interfaceInteraction?.displayCopyProtectionTip(self.shareButton, false)
         } else if !self.shareButton.isImplicitlyDisabled {
             self.interfaceInteraction?.shareSelectedMessages()
         }

@@ -297,6 +297,7 @@ public func galleryItemForEntry(
     sendSticker: ((FileMediaReference) -> Void)?,
     present: @escaping (ViewController, Any?) -> Void) -> GalleryItem?
 {
+    let peerIsCopyProtected = false 
     let message = entry.entry.message
     let location = entry.location ?? entry.entry.location
     let mediaAndMediaImage = selectedMediaAndMediaImageForMessage(message: message, mediaSubject: entry.mediaSubject)

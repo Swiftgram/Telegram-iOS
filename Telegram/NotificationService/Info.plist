@@ -29,5 +29,9 @@
 	</dict>
 	<key>MinimumOSVersion</key>
 	<string>10.0</string>
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 </dict>
 </plist>
