@@ -98,6 +98,7 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
     weak var storyTooltip: TooltipScreen?
     private var storyPostingAvailabilityDisposable: Disposable?
     private var badgeDisposable: Disposable?
+    private let sgSettingsDisposable = MetaDisposable() // MARK: Swiftgram
 
     /// A forum's side list: its most used topic icons (layer 234's `top_icons`), shown as tags under the header's
     /// search; empty while unknown or when the forum has none (CLC:164-169).
@@ -150,6 +151,21 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
         if let tabBar = self.parent as? TabBarController, tabBar.currentController === self, tabBar.sgIsTabBarHidden != hidden {
             tabBar.updateIsTabBarHidden(hidden, transition: transition)
         }
+    }
+
+    /// Swiftgram settings the list reads changed: they apply without a restart.
+    private func sgApplySettings() {
+        // The rows compare presentation data by identity, so a new object lays them out again.
+        let data = self.shared.presentationData
+        let presentationData = ChatListPresentationData(theme: data.theme, fontSize: data.fontSize, strings: data.strings, dateTimeFormat: data.dateTimeFormat, nameSortOrder: data.nameSortOrder, nameDisplayOrder: data.nameDisplayOrder, disableAnimations: data.disableAnimations)
+        self.shared.updatePresentationData(presentationData)
+        self.inlineData?.updatePresentationData(presentationData)
+        if self.foldersDisposable != nil {
+            // The folders read allChatsHidden when their signal delivers, so they have to be subscribed again.
+            self.foldersDisposable?.dispose()
+            self.foldersDisposable = self.reloadFolders()
+        }
+        self.componentView?.sgApplySettings()
     }
 
     private var sgTabBarSyncScheduled = false
@@ -349,6 +365,12 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
         } else {
             self.foldersReady.set(.single(true))
         }
+        // MARK: Swiftgram
+        self.sgSettingsDisposable.set((sgSimpleSettingsChangesSignal([.allChatsHidden, .chatListLines, .compactChatList, .compactFolderNames, .disableChatSwipeOptions, .disableDeleteChatSwipeOption])
+        |> deliverOnMainQueue).startStrict(next: { [weak self] in
+            self?.sgApplySettings()
+        }))
+        //
         self.readyValue.set(combineLatest(shared.rootPageData.dataReady.get(), self.storiesReady.get(), self.foldersReady.get())
         |> map { listReady, storiesReady, foldersReady -> Bool in
             return listReady && storiesReady && foldersReady
@@ -411,6 +433,7 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
         self.storyPostingAvailabilityDisposable?.dispose()
         self.globalControlPanelsContextStateDisposable?.dispose()
         self.badgeDisposable?.dispose()
+        self.sgSettingsDisposable.dispose() // MARK: Swiftgram
         self.pendingInlineDisposable.dispose()
     }
 
