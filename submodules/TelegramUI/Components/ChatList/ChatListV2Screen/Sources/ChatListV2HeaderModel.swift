@@ -47,6 +47,11 @@ final class ChatListV2HeaderModel {
 
     var rightButtons: [NavigationBarComponent.Button] {
         var result: [NavigationBarComponent.Button] = []
+        // MARK: Swiftgram — First is the corner, as on the old screen.
+        if let settingsButton = self.sgSettingsButton {
+            result.append(settingsButton)
+        }
+        //
         if let rightButton = self.rightButton {
             result.append(rightButton)
         }
@@ -59,9 +64,6 @@ final class ChatListV2HeaderModel {
         if let proxyButton = self.proxyButton {
             result.append(proxyButton)
         }
-        if let settingsButton = self.sgSettingsButton { // MARK: Swiftgram
-            result.append(settingsButton) // MARK: Swiftgram
-        } // MARK: Swiftgram
         return result
     }
 
@@ -70,12 +72,14 @@ final class ChatListV2HeaderModel {
         guard case .chatList(.root) = self.location, SGSimpleSettings.shared.hideTabBar, self.screen?.previewing == false else {
             return nil
         }
-        return NavigationBarComponent.Button(id: "settings", content: .more, action: { [weak self] _ in
+        return NavigationBarComponent.Button(id: "settings", content: .more, requiresOwnSection: true /* Its own capsule; New Message and Stories share the next one. */, action: { [weak self] _ in
             guard let self, let accountSettings = (self.context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface)?.accountSettingsController else {
                 return
             }
             (self.screen?.navigationController as? NavigationController)?.pushViewController(accountSettings)
         }, contextAction: { [weak self] sourceView, gesture in
+            // The menu morphs out of the button's capsule, as a navigation bar menu does.
+            let sourceView = self?.screen?.chatListHeaderView()?.navigationButtonContextContainer(sourceView: sourceView) ?? sourceView
             let root = self?.context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface
             (root?.accountSettingsController as? SGAccountSwitcherContextActionProvider)?.tabBarItemContextActionRawUIView(sourceView: sourceView, gesture: gesture)
         })
@@ -739,7 +743,7 @@ final class ChatListV2HeaderModel {
                         content: .icon(imageName: "Chat List/ComposeIcon"),
                         // MARK: Swiftgram — Compose is a neutral action, not an accented confirmation.
                         tint: .generic,
-                        requiresOwnSection: true,
+                        requiresOwnSection: !SGSimpleSettings.shared.hideTabBar,
                         //
                         action: { [weak self] _ in
                             self?.screen?.composePressed()
