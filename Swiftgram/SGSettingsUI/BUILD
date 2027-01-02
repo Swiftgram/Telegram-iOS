@@ -38,6 +38,8 @@ swift_library(
         "//submodules/TelegramUI/Components/Chat/ChatInputDictation",
         "//submodules/TelegramUI/Components/News/NewsFeedSupport",
         "//submodules/UndoUI:UndoUI",
+        "//submodules/ItemListPeerItem:ItemListPeerItem",
+        "//submodules/AccountUtils:AccountUtils",
     ],
     visibility = [
         "//visibility:public",
