@@ -1,3 +1,4 @@
+import SGSimpleSettings // MARK: Swiftgram
 import Foundation
 import UIKit
 import Display
@@ -2342,7 +2343,7 @@ final class RichTextAttachmentScreenComponent: Component {
                 )
 
             }
-            let aiButtonWidth = aiButtonSize.width > 0 ? aiButtonSize.width + actionBarSpacing : 0
+            let aiButtonWidth = aiButtonSize.width > 0 && !SGSimpleSettings.shared.hideAIButton /* MARK: Swiftgram */ ? aiButtonSize.width + actionBarSpacing : 0
 
             var isSendEnabled = true
             let content = chatInputContent(fromDocument: self.currentDocument, media: self.currentMedia, emojiFiles: self.currentEmojiFiles)
@@ -2394,6 +2395,7 @@ final class RichTextAttachmentScreenComponent: Component {
                 if aiButtonView.superview == nil {
                     self.addSubview(aiButtonView)
                 }
+                aiButtonView.isHidden = SGSimpleSettings.shared.hideAIButton // MARK: Swiftgram
                 transition.setFrame(view: aiButtonView, frame: aiButtonFrame)
             }
             
