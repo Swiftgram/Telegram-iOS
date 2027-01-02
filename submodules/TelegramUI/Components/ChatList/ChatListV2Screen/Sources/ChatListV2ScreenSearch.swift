@@ -122,6 +122,11 @@ extension ChatListV2Screen {
                 let transition: ContainedViewLayoutTransition = .animated(duration: 0.4, curve: .spring)
                 let tabBar = self.parent as? TabBarController
                 let sgUsesTabBarSearch = sgFromTabBar && tabBar?.sgIsTabBarHidden == false && tabBar?.verticalTabBarFrame(for: layout) == nil && self.currentTabBarSearchNode != nil
+                if !sgUsesTabBarSearch, let headerHost = self.componentView?.headerHost, headerHost.headerView?.searchContentNode == nil {
+                    // The hidden field comes back for the search, which opens from it and takes its style.
+                    headerHost.sgShowsHiddenSearchField = true
+                    self.headerContentUpdated(transition: .immediate)
+                }
                 let placeholderNode = sgUsesTabBarSearch ? nil : (searchContentNode ?? self.componentView?.headerHost?.headerView?.searchContentNode)?.placeholderNode
                 //
                 if self.isSideList, case .forum = self.location, !self.sideListTopicIconFileIds.isEmpty, placeholderNode != nil {
@@ -188,6 +193,7 @@ extension ChatListV2Screen {
         // (reference 13, "Deactivation reverses it, in this order").
         let sgWasTabBarSearch = self.tabBarSearchState?.isActive == true // MARK: Swiftgram
         self.componentView?.activeSearch = nil
+        self.componentView?.headerHost?.sgShowsHiddenSearchField = false // MARK: Swiftgram
         self.headerContentUpdated(transition: .animated(duration: 0.5, curve: .spring))
         let placeholderNode = sgWasTabBarSearch ? nil : self.componentView?.headerHost?.headerView?.searchContentNode?.placeholderNode // MARK: Swiftgram
         v2SearchDisplayController.deactivate(placeholder: placeholderNode, animated: animated, completion: { [weak self, weak v2SearchDisplayController] in
