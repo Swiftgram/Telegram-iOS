@@ -195,19 +195,19 @@ public func chatListV2PagerReleaseIndex(translation: CGFloat, velocity: CGFloat,
 /// The offset a page that is not current goes to so that switching to it leaves the header as it is (CLCN:825-842,
 /// `ChatListNavigationOffset`), or nil to leave it: with the header unfolded, the header's own offset (loading the
 /// page's top when it is scrolled past it); with the header folded, the fold for a page inside it.
-public func chatListV2MatchedOffset(current: ChatListV2ScrollOffset, other: ChatListV2ScrollOffset) -> CGFloat? {
+public func chatListV2MatchedOffset(current: ChatListV2ScrollOffset, other: ChatListV2ScrollOffset, /* MARK: Swiftgram */ searchFold: CGFloat = ChatListV2HeaderMetrics.searchFold) -> CGFloat? {
     if case .none = other {
         return nil
     }
-    let header = chatListV2HeaderInput(current)
-    if header < ChatListV2HeaderMetrics.searchFold {
+    let header = chatListV2HeaderInput(current, searchFold: searchFold) // MARK: Swiftgram
+    if header < searchFold { // MARK: Swiftgram
         if case let .known(value) = other, abs(value - header) < 0.5 {
             return nil
         }
         return header
     }
-    if case let .known(value) = other, value < ChatListV2HeaderMetrics.searchFold {
-        return ChatListV2HeaderMetrics.searchFold
+    if case let .known(value) = other, value < searchFold { // MARK: Swiftgram
+        return searchFold // MARK: Swiftgram
     }
     return nil
 }

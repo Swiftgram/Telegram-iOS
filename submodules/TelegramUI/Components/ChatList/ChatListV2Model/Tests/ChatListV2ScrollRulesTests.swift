@@ -129,4 +129,18 @@ final class ChatListV2ScrollRulesTests: XCTestCase {
         XCTAssertFalse(pull.storiesVanished(offset: .none))
         XCTAssertEqual(pull.inset, ChatListV2HeaderMetrics.storiesHeight)
     }
+
+    // MARK: Swiftgram — The root without its search field: nothing folds, so the header stays at 0 and only the stories
+    // strip moves it.
+    func testNoSearchField() {
+        XCTAssertEqual(chatListV2HeaderInput(.known(30.0), searchFold: 0.0), 0.0)
+        XCTAssertEqual(chatListV2HeaderInput(.unknown, searchFold: 0.0), 0.0)
+        XCTAssertEqual(chatListV2HeaderInput(.known(-40.0), searchFold: 0.0), -40.0)
+        XCTAssertNil(chatListV2SnapTarget(offset: .known(30.0), storiesInset: 0.0, storiesUnlocked: false, searchFold: 0.0))
+        XCTAssertFalse(chatListV2ReleaseStops(offset: .known(30.0), velocityPointsPerMs: 0.1, storiesInset: 0.0, searchFold: 0.0))
+        XCTAssertEqual(ChatListV2HeaderMetrics.kinks(allowsAvatarsExpansion: false, searchFold: 0.0), [0.0])
+        XCTAssertNil(chatListV2RestPin(offset: .known(30.0), isMoving: false, searchFold: 0.0))
+        XCTAssertNil(chatListV2MatchedOffset(current: .known(200.0), other: .known(30.0), searchFold: 0.0))
+        XCTAssertEqual(chatListV2MatchedOffset(current: .known(200.0), other: .known(-40.0), searchFold: 0.0), 0.0)
+    }
 }

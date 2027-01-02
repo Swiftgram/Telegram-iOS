@@ -46,6 +46,11 @@ final class ChatListV2HeaderHost {
     /// The search field was tapped.
     var onActivateSearch: ((NavigationBarSearchContentNode) -> Void)?
 
+    /// How far the search field folds: 0 without the field. // MARK: Swiftgram
+    var sgSearchFold: CGFloat = ChatListV2HeaderMetrics.searchFold // MARK: Swiftgram
+    /// A hidden search field shows while the search opened over the header needs it. // MARK: Swiftgram
+    var sgShowsHiddenSearchField = false // MARK: Swiftgram
+
     private(set) var height: CGFloat = 0.0
     /// The header recorded onto the list's flights; made with the header's view.
     private(set) var bake: MotionBake?
@@ -134,7 +139,7 @@ final class ChatListV2HeaderHost {
                 leftInset: environment.safeInsets.left,
                 rightInset: environment.safeInsets.right,
                 trailingButtonsInset: environment.navigationBarTrailingButtonsInset,
-                search: ChatListNavigationBar.Search(isEnabled: true),
+                search: self.sgSearchFold == 0.0 && !self.sgShowsHiddenSearchField ? nil : ChatListNavigationBar.Search(isEnabled: true), // MARK: Swiftgram
                 activeSearch: self.activeSearch,
                 primaryContent: content,
                 secondaryContent: self.secondaryModel.flatMap { model in
@@ -196,14 +201,14 @@ final class ChatListV2HeaderHost {
                     // resizes as the search field folds. Unrecorded, it stayed laid out for where the flight ends, so a
                     // flight to the top showed the tint at full strength under the folded tabs, ending in a hard line.
                     captures: [.masks],
-                    inputKey: { offset in
-                        return chatListV2HeaderInput(.known(offset))
+                    inputKey: { [weak self] offset in // MARK: Swiftgram
+                        return chatListV2HeaderInput(.known(offset), searchFold: self?.sgSearchFold ?? ChatListV2HeaderMetrics.searchFold) // MARK: Swiftgram
                     },
                     kinks: { [weak self] in
                         guard let self else {
                             return []
                         }
-                        return ChatListV2HeaderMetrics.kinks(allowsAvatarsExpansion: self.currentAllowsAvatarsExpansion)
+                        return ChatListV2HeaderMetrics.kinks(allowsAvatarsExpansion: self.currentAllowsAvatarsExpansion, /* MARK: Swiftgram */ searchFold: self.sgSearchFold)
                     },
                     excludedSubtrees: { [weak self] in
                         // Without the stories expansion the title row's component is the same at every offset, so
@@ -233,7 +238,7 @@ final class ChatListV2HeaderHost {
         guard let headerView = self.headerView else {
             return false
         }
-        let input = chatListV2HeaderInput(.known(offset))
+        let input = chatListV2HeaderInput(.known(offset), /* MARK: Swiftgram */ searchFold: self.sgSearchFold)
         let allowsAvatarsExpansion = self.currentAllowsAvatarsExpansion
         switch mode {
         case .record:
@@ -257,6 +262,6 @@ final class ChatListV2HeaderHost {
             return
         }
         let allowsAvatarsExpansion = chatListV2AllowsAvatarsExpansion(startedAtTop: self.allowsAvatarsExpansion, storiesUnlocked: headerView.storiesUnlocked)
-        headerView.applyScroll(offset: chatListV2HeaderInput(offset), allowAvatarsExpansion: allowsAvatarsExpansion, forceUpdate: forceUpdate, transition: transition)
+        headerView.applyScroll(offset: chatListV2HeaderInput(offset, /* MARK: Swiftgram */ searchFold: self.sgSearchFold), allowAvatarsExpansion: allowsAvatarsExpansion, forceUpdate: forceUpdate, transition: transition)
     }
 }
