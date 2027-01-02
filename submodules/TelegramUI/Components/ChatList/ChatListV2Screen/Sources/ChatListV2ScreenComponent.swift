@@ -255,7 +255,7 @@ final class ChatListV2ScreenComponent: Component {
             // MARK: Swiftgram
             let pagerRecognizer = InteractiveTransitionGestureRecognizer(target: self, action: #selector(self.pagerGesture(_:)), allowedDirections: { [weak self] point in
                 return self?.pagerDirections(at: point) ?? []
-            }, edgeWidth: SGSimpleSettings.shared.disableChatSwipeOptions ? .constant(0.0) : .widthMultiplier(factor: Self.sgPagerEdgeFraction, min: Self.sgPagerEdgeMin, max: Self.sgPagerEdgeMax))
+            }, edgeWidth: Self.sgPagerEdgeWidth())
             //
             pagerRecognizer.delegate = self
             pagerRecognizer.delaysTouchesBegan = false
@@ -274,6 +274,16 @@ final class ChatListV2ScreenComponent: Component {
         }
 
         // MARK: Swiftgram
+        private static func sgPagerEdgeWidth() -> InteractiveTransitionGestureRecognizerEdgeWidth {
+            return SGSimpleSettings.shared.disableChatSwipeOptions ? .constant(0.0) : .widthMultiplier(factor: Self.sgPagerEdgeFraction, min: Self.sgPagerEdgeMin, max: Self.sgPagerEdgeMax)
+        }
+
+        /// Settings the pager and the pages read have changed.
+        func sgApplySettings() {
+            self.pagerRecognizer?.edgeWidth = Self.sgPagerEdgeWidth()
+            self.requestUpdate(transition: .immediate)
+        }
+
         private let sgBottomFoldersView = ComponentView<Empty>()
 
         var sgFolderTabsView: HorizontalTabsComponent.View? {

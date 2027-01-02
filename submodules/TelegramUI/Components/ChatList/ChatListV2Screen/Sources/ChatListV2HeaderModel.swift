@@ -179,9 +179,11 @@ final class ChatListV2HeaderModel {
         |> distinctUntilChanged
 
         // MARK: Swiftgram
-        let visibleStoryPosting = combineLatest(storyPostingAvailable, sgSimpleSettingsBoolSignal(.hideStories, defaultValue: false))
+        // A hidden Tab bar moves Settings into this header, so that setting rebuilds the header too.
+        let visibleStoryPosting = combineLatest(combineLatest(storyPostingAvailable, sgSimpleSettingsBoolSignal(.hideStories, defaultValue: false))
         |> map { available, hidden in available && !hidden }
-        |> distinctUntilChanged
+        |> distinctUntilChanged, sgSimpleSettingsBoolSignal(.hideTabBar, defaultValue: false))
+        |> map { visible, _ in visible }
         //
 
         let presentationDataSignal = context.sharedContext.presentationData
